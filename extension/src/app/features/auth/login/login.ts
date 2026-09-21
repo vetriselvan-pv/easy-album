@@ -1,55 +1,56 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
 import { ApiService } from '../../../core/services/api.service';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
-  imports: [FormsModule, CommonModule],
+  imports: [ReactiveFormsModule, CommonModule],
   templateUrl: './login.html'
 })
 export class Login {
   private router = inject(Router);
   private auth = inject(AuthService);
   private api = inject(ApiService);
+  private fb = inject(FormBuilder);
 
-  isLoginMode = true;
-  isLoading = false;
-  error = '';
+  isLoginMode = signal(true);
+  isLoading = signal(false);
+  error = signal('');
 
-  formData = {
-    email: '',
-    password: '',
-    fullName: ''
-  };
+  authForm = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required],
+    fullName: ['']
+  });
 
   toggleMode() {
-    this.isLoginMode = !this.isLoginMode;
-    this.error = '';
+    this.isLoginMode.set(!this.isLoginMode());
+    this.error.set('');
   }
 
   onSubmit() {
-    this.isLoading = true;
-    this.error = '';
+    if (this.authForm.invalid) return;
 
-    const path = this.isLoginMode ? '/auth/login' : '/auth/register';
-    const payload = this.isLoginMode 
-      ? { email: this.formData.email, password: this.formData.password }
-      : this.formData;
+    this.isLoading.set(true);
+    this.error.set('');
+
+    const path = this.isLoginMode() ? '/auth/login' : '/auth/register';
+    const payload = this.isLoginMode() 
+      ? { email: this.authForm.value.email, password: this.authForm.value.password }
+      : this.authForm.value;
 
     this.api.post<any>(path, payload).subscribe({
       next: (res) => {
         this.auth.setToken(res.token);
         this.router.navigate(['/dashboard']);
-        this.isLoading = false;
+        this.isLoading.set(false);
       },
       error: (err) => {
-        this.error = err.error?.error || 'Authentication failed';
-        this.isLoading = false;
+        this.error.set(err.error?.error || 'Authentication failed');
+        this.isLoading.set(false);
       }
     });
   }

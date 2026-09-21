@@ -1,47 +1,51 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { GalleryService } from '../../../core/services/gallery.service';
 
 @Component({
   selector: 'app-gallery-create',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './gallery-create.html'
 })
 export class GalleryCreate {
   private galleryService = inject(GalleryService);
   private router = inject(Router);
+  private fb = inject(FormBuilder);
 
-  formData = {
-    clientName: '',
-    clientEmail: '',
-    eventDate: '',
-    albumLimit: 50
-  };
+  createForm = this.fb.group({
+    clientName: ['', Validators.required],
+    clientEmail: [''],
+    eventDate: [''],
+    albumLimit: [50, [Validators.required, Validators.min(1)]]
+  });
 
-  isLoading = false;
-  error = '';
+  isLoading = signal(false);
+  error = signal('');
 
   onSubmit() {
-    this.isLoading = true;
-    this.error = '';
+    if (this.createForm.invalid) return;
+
+    this.isLoading.set(true);
+    this.error.set('');
+
+    const formValue = this.createForm.value;
 
     // Convert date string to ISO if provided
     const payload = {
-      ...this.formData,
-      eventDate: this.formData.eventDate ? new Date(this.formData.eventDate).toISOString() : undefined
+      ...formValue,
+      eventDate: formValue.eventDate ? new Date(formValue.eventDate).toISOString() : undefined
     };
 
     this.galleryService.createGallery(payload as any).subscribe({
       next: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
-        this.isLoading = false;
-        this.error = err.error?.error || 'Failed to create gallery';
+        this.isLoading.set(false);
+        this.error.set(err.error?.error || 'Failed to create gallery');
       }
     });
   }

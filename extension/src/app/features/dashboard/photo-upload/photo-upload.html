@@ -1,13 +1,13 @@
-<div class="min-h-screen bg-gray-900 p-6">
+<div class="min-h-screen bg-brand-base p-6 lg:p-10">
   
   <header class="mb-8">
-    <button routerLink="/dashboard" class="flex items-center text-gray-400 hover:text-white transition-colors mb-4 group">
-      <svg class="w-5 h-5 mr-1 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <button routerLink="/dashboard" class="flex items-center text-brand-accent hover:text-brand-text transition-colors mb-4 text-sm font-medium">
+      <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
       </svg>
       Back to Dashboard
     </button>
-    <h1 class="text-3xl font-bold text-white tracking-tight">Upload Photos</h1>
+    <h1 class="text-3xl font-light text-brand-text tracking-tight pb-4 border-b border-brand-dark/30">Upload Photos.</h1>
   </header>
 
   <div class="grid lg:grid-cols-2 gap-8">
@@ -20,102 +20,102 @@
         (dragover)="onDragOver($event)" 
         (dragleave)="onDragLeave($event)" 
         (drop)="onDrop($event)"
-        [ngClass]="isDragging ? 'border-purple-500 bg-purple-500/10' : 'border-gray-700 hover:border-gray-500 bg-gray-800/50'"
-        class="border-2 border-dashed rounded-3xl p-12 text-center transition-all duration-200 relative overflow-hidden backdrop-blur-sm group cursor-pointer">
+        [class]="isDragging() ? 'border-brand-text bg-brand-dark/10' : 'border-brand-dark bg-brand-white hover:border-brand-accent'"
+        class="border border-dashed p-12 text-center transition-all duration-200 relative cursor-pointer">
         
         <input type="file" multiple accept="image/*" (change)="onFileSelected($event)" 
-               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" [disabled]="isUploading">
+               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" [disabled]="isUploading()">
                
         <div class="relative z-0">
-          <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-800 mb-6 group-hover:scale-110 transition-transform">
-            <svg class="w-10 h-10 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-            </svg>
-          </div>
-          <h3 class="text-xl font-bold text-white mb-2">Click or drag images here</h3>
-          <p class="text-sm text-gray-400">High-resolution JPEG, PNG, or WEBP</p>
+          <svg class="w-8 h-8 text-brand-accent mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+          </svg>
+          <h3 class="text-lg font-medium text-brand-text mb-1">Select or drag images</h3>
+          <p class="text-xs text-brand-accent uppercase tracking-wider">JPEG, PNG, or WEBP</p>
         </div>
       </div>
 
       <!-- Actions -->
-      <div class="flex items-center justify-between p-4 bg-gray-800/60 backdrop-blur-md rounded-2xl border border-gray-700/50">
-        <div class="text-sm text-gray-300">
-          <span class="font-bold text-white">{{ files.length }}</span> files selected
-          <span *ngIf="successfulUploads > 0" class="text-green-400 ml-2">({{ successfulUploads }} uploaded)</span>
+      <div class="flex items-center justify-between p-5 bg-brand-white border border-brand-dark/30 shadow-sm">
+        <div class="text-sm text-brand-text">
+          <span class="font-semibold">{{ files().length }}</span> files ready
+          @if (successfulUploads() > 0) {
+            <span class="text-green-700 ml-1">({{ successfulUploads() }} done)</span>
+          }
         </div>
-        <button (click)="uploadAll()" [disabled]="isUploading || files.length === 0"
-          class="px-6 py-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-medium rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-600/20">
-          {{ isUploading ? 'Uploading...' : 'Start Upload' }}
+        <button (click)="uploadAll()" [disabled]="isUploading() || files().length === 0"
+          class="px-6 py-2 bg-brand-text hover:bg-black text-brand-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          {{ isUploading() ? 'Uploading...' : 'Start Upload' }}
         </button>
       </div>
 
     </div>
 
     <!-- Right Column: File List -->
-    <div class="bg-gray-800/60 backdrop-blur-xl rounded-3xl border border-gray-700/50 overflow-hidden flex flex-col h-[600px]">
-      <div class="p-6 border-b border-gray-700/50">
-        <h3 class="text-lg font-bold text-white">Upload Queue</h3>
+    <div class="bg-brand-white border border-brand-dark/30 flex flex-col h-[600px] shadow-sm">
+      <div class="p-5 border-b border-brand-base">
+        <h3 class="text-sm font-medium text-brand-accent uppercase tracking-wider">Queue</h3>
       </div>
       
-      <div class="flex-1 overflow-y-auto p-2">
+      <div class="flex-1 overflow-y-auto p-4">
         
-        <div *ngIf="files.length === 0" class="flex flex-col items-center justify-center h-full text-gray-500 p-6 text-center">
-          <svg class="w-12 h-12 mb-3 opacity-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-          </svg>
-          <p>No files in queue.<br>Select images to begin.</p>
-        </div>
+        @if (files().length === 0) {
+          <div class="flex flex-col items-center justify-center h-full text-brand-accent text-sm text-center">
+            <p>No files in queue.</p>
+          </div>
+        }
 
         <!-- File Items -->
-        <ul class="space-y-2">
-          <li *ngFor="let item of files; let i = index" class="p-4 bg-gray-900/50 rounded-xl border border-gray-700/50 flex items-center gap-4">
-            
-            <div class="w-10 h-10 rounded bg-gray-800 flex items-center justify-center flex-shrink-0">
-              <!-- Simple icon placeholder, in real app could be thumbnail -->
-              <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-              </svg>
-            </div>
-
-            <div class="flex-1 min-w-0">
-              <div class="flex justify-between items-center mb-1">
-                <p class="text-sm font-medium text-white truncate">{{ item.file.name }}</p>
-                <button *ngIf="!isUploading && item.status !== 'success'" (click)="removeFile(i)" class="text-gray-500 hover:text-red-400 transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                  </svg>
-                </button>
-              </div>
+        <ul class="space-y-3">
+          @for (item of files(); track item.file.name; let i = $index) {
+            <li class="p-4 bg-brand-base/50 border border-brand-base flex items-center gap-4">
               
-              <!-- Progress Bar -->
-              <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-300"
-                  [ngClass]="{
-                    'bg-purple-500': item.status === 'uploading',
-                    'bg-green-500': item.status === 'success',
-                    'bg-red-500': item.status === 'error',
-                    'bg-gray-600': item.status === 'pending'
-                  }"
-                  [style.width]="item.status === 'success' ? '100%' : item.progress + '%'">
+              <div class="flex-1 min-w-0">
+                <div class="flex justify-between items-center mb-2">
+                  <p class="text-sm text-brand-text truncate">{{ item.file.name }}</p>
+                  @if (!isUploading() && item.status !== 'success') {
+                    <button (click)="removeFile(i)" class="text-brand-accent hover:text-red-600 transition-colors">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                      </svg>
+                    </button>
+                  }
                 </div>
+                
+                <!-- Progress Bar -->
+                <div class="h-1 w-full bg-brand-dark/30 overflow-hidden">
+                  <div class="h-full transition-all duration-300"
+                    [class.bg-brand-text]="item.status === 'uploading'"
+                    [class.bg-green-600]="item.status === 'success'"
+                    [class.bg-red-600]="item.status === 'error'"
+                    [class.bg-brand-accent]="item.status === 'pending'"
+                    [style.width]="item.status === 'success' ? '100%' : item.progress + '%'">
+                  </div>
+                </div>
+                
+                @if (item.status === 'error') {
+                  <div class="text-xs text-red-600 mt-1.5">
+                    {{ item.errorMsg }}
+                  </div>
+                }
               </div>
-              
-              <div *ngIf="item.status === 'error'" class="text-xs text-red-400 mt-1">
-                {{ item.errorMsg }}
+
+              <!-- Status Icon -->
+              <div class="w-5 flex-shrink-0 flex justify-center">
+                @if (item.status === 'success') {
+                  <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                }
+                @if (item.status === 'error') {
+                  <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                }
               </div>
-            </div>
 
-            <!-- Status Icon -->
-            <div class="w-6 flex-shrink-0 flex justify-center">
-              <svg *ngIf="item.status === 'success'" class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-              </svg>
-              <svg *ngIf="item.status === 'error'" class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            </div>
-
-          </li>
+            </li>
+          }
         </ul>
       </div>
 
