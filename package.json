@@ -1,0 +1,16 @@
+{
+  "name": "easy-album",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "extension"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w backend\" \"npm run watch -w extension\"",
+    "build": "npm run build -w backend && npm run build -w extension"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Photo Curation",
+  "version": "1.0.0",
+  "description": "Chrome Extension for Photo Curation",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "identity"
+  ],
+  "action": {
+    "default_popup": "index.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "host_permissions": [
+    "http://localhost:3000/*"
+  ]
+}

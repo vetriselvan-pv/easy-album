@@ -1,0 +1,75 @@
+<div class="flex items-center justify-center min-h-screen bg-gray-900 p-4">
+  <div class="w-full max-w-md p-8 space-y-8 bg-gray-800/60 backdrop-blur-xl rounded-3xl border border-gray-700/50 shadow-2xl relative overflow-hidden">
+    
+    <!-- Background Glow -->
+    <div class="absolute -top-24 -right-24 w-48 h-48 bg-purple-600/30 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-blue-600/30 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="text-center relative z-10">
+      <h2 class="text-3xl font-bold tracking-tight text-white">
+        {{ isLoginMode ? 'Welcome back' : 'Create an account' }}
+      </h2>
+      <p class="mt-2 text-sm text-gray-400">
+        {{ isLoginMode ? 'Sign in to access your galleries' : 'Start sharing your photos with clients' }}
+      </p>
+    </div>
+
+    <form class="space-y-6 relative z-10" (ngSubmit)="onSubmit()" #authForm="ngForm">
+      
+      <!-- Full Name (Register Only) -->
+      <div *ngIf="!isLoginMode" class="relative group">
+        <input id="fullName" name="fullName" type="text" required [(ngModel)]="formData.fullName"
+          class="w-full px-4 py-3 bg-gray-900/50 border border-gray-700 rounded-xl text-white placeholder-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all peer"
+          placeholder="Full Name">
+        <label for="fullName" class="absolute left-4 -top-2.5 bg-gray-800 px-1 text-xs font-medium text-gray-400 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-base peer-placeholder-shown:bg-transparent peer-focus:-top-2.5 peer-focus:text-xs peer-focus:bg-gray-800 peer-focus:text-purple-400">
+          Full Name
+        </label>
+      </div>
+
+      <!-- Email -->
+      <div class="relative group">
+        <input id="email" name="email" type="email" required [(ngModel)]="formData.email"
+          class="w-full px-4 py-3 bg-gray-900/50 border border-gray-700 rounded-xl text-white placeholder-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all peer"
+          placeholder="Email address">
+        <label for="email" class="absolute left-4 -top-2.5 bg-gray-800 px-1 text-xs font-medium text-gray-400 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-base peer-placeholder-shown:bg-transparent peer-focus:-top-2.5 peer-focus:text-xs peer-focus:bg-gray-800 peer-focus:text-purple-400">
+          Email address
+        </label>
+      </div>
+
+      <!-- Password -->
+      <div class="relative group">
+        <input id="password" name="password" type="password" required [(ngModel)]="formData.password"
+          class="w-full px-4 py-3 bg-gray-900/50 border border-gray-700 rounded-xl text-white placeholder-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all peer"
+          placeholder="Password">
+        <label for="password" class="absolute left-4 -top-2.5 bg-gray-800 px-1 text-xs font-medium text-gray-400 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-base peer-placeholder-shown:bg-transparent peer-focus:-top-2.5 peer-focus:text-xs peer-focus:bg-gray-800 peer-focus:text-purple-400">
+          Password
+        </label>
+      </div>
+
+      <!-- Error Message -->
+      <div *ngIf="error" class="text-red-400 text-sm text-center bg-red-900/20 py-2 rounded-lg border border-red-900/50">
+        {{ error }}
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" [disabled]="!authForm.form.valid || isLoading"
+        class="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+        <span *ngIf="isLoading" class="mr-2">
+          <!-- Spinner icon -->
+          <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </span>
+        {{ isLoginMode ? 'Sign In' : 'Sign Up' }}
+      </button>
+    </form>
+
+    <div class="text-center mt-6 relative z-10">
+      <button type="button" (click)="toggleMode()" class="text-sm font-medium text-purple-400 hover:text-purple-300 transition-colors">
+        {{ isLoginMode ? "Don't have an account? Sign up" : 'Already have an account? Sign in' }}
+      </button>
+    </div>
+
+  </div>
+</div>
