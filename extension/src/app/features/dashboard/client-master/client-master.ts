@@ -4,6 +4,16 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
+import { EventService, PhotoEvent } from '../../../core/services/event.service';
+
+interface ShareInviteBundle {
+  clientId: string;
+  clientName: string;
+  contact: string;
+  url: string;
+  existingUser: boolean;
+  defaultPassword?: string;
+}
 
 @Component({
   selector: 'app-client-master',
@@ -12,16 +22,18 @@ import { Client, ClientService } from '../../../core/services/client.service';
 })
 export class ClientMaster implements OnInit {
   private clientService = inject(ClientService);
+  private eventService = inject(EventService);
   private authService = inject(AuthService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
 
   clients = signal<Client[]>([]);
+  events = signal<PhotoEvent[]>([]);
   editingClientId = signal<string | null>(null);
   isLoading = signal(true);
   isSaving = signal(false);
   invitingClientId = signal<string | null>(null);
-  lastInviteUrl = signal<{ clientId: string; url: string; phoneNumber: string } | null>(null);
+  lastInviteUrl = signal<ShareInviteBundle | null>(null);
   error = signal('');
   successMessage = signal('');
 
@@ -30,6 +42,7 @@ export class ClientMaster implements OnInit {
     email: ['', [Validators.email, Validators.maxLength(254)]],
     phoneNumber: ['', [Validators.maxLength(30)]],
     address: ['', [Validators.maxLength(300)]],
+    eventId: [''],
   });
 
   async ngOnInit() {
@@ -39,6 +52,14 @@ export class ClientMaster implements OnInit {
       return;
     }
     this.loadClients();
+    this.loadEvents();
+  }
+
+  loadEvents() {
+    this.eventService.getEvents().subscribe({
+      next: (list) => this.events.set(list),
+      error: () => {},
+    });
   }
 
   loadClients() {
@@ -74,29 +95,61 @@ export class ClientMaster implements OnInit {
       email: (this.clientForm.value.email ?? '').trim() || undefined,
       phoneNumber: (this.clientForm.value.phoneNumber ?? '').trim() || undefined,
       address: (this.clientForm.value.address ?? '').trim() || undefined,
+      eventId: (this.clientForm.value.eventId ?? '').trim() || undefined,
     };
 
     const editingId = this.editingClientId();
-    const request$ = editingId
-      ? this.clientService.updateClient(editingId, {
+    if (editingId) {
+      this.clientService
+        .updateClient(editingId, {
           name: payload.name,
           email: (this.clientForm.value.email ?? '').trim(),
           phoneNumber: (this.clientForm.value.phoneNumber ?? '').trim(),
           address: (this.clientForm.value.address ?? '').trim(),
         })
-      : this.clientService.createClient(payload);
+        .subscribe({
+          next: (saved) => {
+            this.clients.update((list) =>
+              list.map((item) => (item.id === saved.id ? saved : item)),
+            );
+            this.successMessage.set('Client updated.');
+            this.resetForm();
+            this.isSaving.set(false);
+          },
+          error: (err) => {
+            if (err.status === 401) {
+              this.authService.logout();
+              this.router.navigate(['/login']);
+              return;
+            }
+            this.error.set(this.extractError(err, 'Failed to save client'));
+            this.isSaving.set(false);
+          },
+        });
+      return;
+    }
 
-    request$.subscribe({
+    this.clientService.createClient(payload).subscribe({
       next: (saved) => {
-        if (editingId) {
-          this.clients.update((list) =>
-            list.map((item) => (item.id === saved.id ? saved : item)),
+        this.clients.update((list) =>
+          [...list, saved].sort((a, b) => a.name.localeCompare(b.name)),
+        );
+        if (saved.invitePath) {
+          const url = `${window.location.origin}${saved.invitePath}`;
+          this.lastInviteUrl.set({
+            clientId: saved.id,
+            clientName: saved.name,
+            contact: saved.phoneNumber || saved.email || '',
+            url,
+            existingUser: Boolean(saved.existingUser),
+            defaultPassword: saved.defaultPassword,
+          });
+          this.successMessage.set(
+            saved.existingUser
+              ? `Client already exists as a user. Share the join link so ${saved.name} can sign in and join.`
+              : `Client account created for ${saved.name}. Share the join link and temporary default password below.`,
           );
-          this.successMessage.set('Client updated.');
         } else {
-          this.clients.update((list) =>
-            [...list, saved].sort((a, b) => a.name.localeCompare(b.name)),
-          );
           this.successMessage.set('Client added.');
         }
         this.resetForm();
@@ -123,6 +176,7 @@ export class ClientMaster implements OnInit {
       email: client.email ?? '',
       phoneNumber: client.phoneNumber ?? '',
       address: client.address ?? '',
+      eventId: '',
     });
   }
 
@@ -132,8 +186,8 @@ export class ClientMaster implements OnInit {
   }
 
   generateInvite(client: Client) {
-    if (!client.phoneNumber) {
-      this.error.set('Add a mobile number to this client before generating a login invite.');
+    if (!client.phoneNumber && !client.email) {
+      this.error.set('Add a mobile number or email to this client before generating a login invite.');
       return;
     }
 
@@ -144,15 +198,23 @@ export class ClientMaster implements OnInit {
     this.clientService.generateInvite(client.id).subscribe({
       next: (res) => {
         const url = `${window.location.origin}${res.invitePath}`;
-        this.lastInviteUrl.set({ clientId: client.id, url, phoneNumber: res.phoneNumber });
+        this.lastInviteUrl.set({
+          clientId: client.id,
+          clientName: client.name,
+          contact: res.phoneNumber || client.email || '',
+          url,
+          existingUser: Boolean(res.existingUser),
+          defaultPassword: res.defaultPassword,
+        });
         this.clients.update((list) =>
           list.map((item) => (item.id === client.id ? { ...item, loginEnabled: true } : item)),
         );
         this.invitingClientId.set(null);
-        if (navigator.clipboard?.writeText) {
-          navigator.clipboard.writeText(url).catch(() => {});
-        }
-        this.successMessage.set(`Invite link generated for ${client.name}. Share it with ${res.phoneNumber}.`);
+        this.successMessage.set(
+          res.defaultPassword
+            ? `Join link & new temporary password generated for ${client.name}. Share both below.`
+            : `Join link generated for ${client.name}. Share it so they can sign in and join.`,
+        );
       },
       error: (err) => {
         if (err.status === 401) {
@@ -166,10 +228,21 @@ export class ClientMaster implements OnInit {
     });
   }
 
-  copyInviteUrl(url: string) {
-    navigator.clipboard?.writeText(url).then(() => {
-      this.successMessage.set('Invite link copied to clipboard.');
+  copyText(text: string, label: string) {
+    navigator.clipboard?.writeText(text).then(() => {
+      this.successMessage.set(`${label} copied to clipboard.`);
     });
+  }
+
+  copyShareMessage(invite: ShareInviteBundle) {
+    const message = invite.defaultPassword
+      ? `Hello ${invite.clientName}, please join your Easy Album gallery using this link:\n${invite.url}\n\nLogin ID: ${invite.contact}\nTemporary Password: ${invite.defaultPassword}\n(You will be asked to set a new password on first entry.)`
+      : `Hello ${invite.clientName}, please join your Easy Album gallery using this link and sign in with your existing account:\n${invite.url}`;
+    this.copyText(message, 'Share message');
+  }
+
+  dismissInvite() {
+    this.lastInviteUrl.set(null);
   }
 
   deleteClient(client: Client) {
@@ -196,7 +269,7 @@ export class ClientMaster implements OnInit {
 
   private resetForm() {
     this.editingClientId.set(null);
-    this.clientForm.reset({ name: '', email: '', phoneNumber: '', address: '' });
+    this.clientForm.reset({ name: '', email: '', phoneNumber: '', address: '', eventId: '' });
   }
 
   private extractError(err: unknown, fallback: string): string {

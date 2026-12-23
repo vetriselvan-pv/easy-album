@@ -12,6 +12,7 @@ export interface AuthUser {
   fullName?: string;
   studioName?: string;
   role?: UserRole;
+  mustChangePassword?: boolean;
 }
 
 export interface AuthResponse {
@@ -36,11 +37,22 @@ export interface RegisterRequest {
   role?: UserRole;
 }
 
+export interface InviteEventSummary {
+  id: string;
+  eventName: string;
+  eventDate?: string;
+  eventLocation?: string;
+}
+
 export interface InviteInfoResponse {
   clientName: string;
-  phoneNumber: string;
+  phoneNumber?: string;
+  email?: string;
   studioName: string;
   existingAccount: boolean;
+  mustChangePassword?: boolean;
+  hasAccount?: boolean;
+  event?: InviteEventSummary;
   expiresAt: string;
 }
 
@@ -54,7 +66,15 @@ export interface JoinLinkInfoResponse {
   phoneHint?: string;
   requiresPhoneMatch: boolean;
   existingAccount: boolean;
+  mustChangePassword?: boolean;
   expiresAt: string;
+}
+
+export interface SetPasswordJoinResponse extends AuthResponse {
+  eventId?: string;
+  eventName?: string;
+  studioName?: string;
+  selectionOpen?: boolean;
 }
 
 export interface SendOtpResponse {
@@ -191,6 +211,40 @@ export class AuthService {
       .post<AuthResponse>(`${this.authBaseUrl}/accept-invite`, {
         inviteToken,
         password,
+        ...(trimmedName ? { fullName: trimmedName } : {}),
+      })
+      .pipe(tap((res) => this.saveSession(res)));
+  }
+
+  setPasswordFromInvite(
+    inviteToken: string,
+    defaultPassword: string,
+    newPassword: string,
+    fullName?: string,
+  ): Observable<SetPasswordJoinResponse> {
+    const trimmedName = fullName?.trim();
+    return this.http
+      .post<SetPasswordJoinResponse>(`${this.authBaseUrl}/invite/set-password`, {
+        inviteToken,
+        defaultPassword,
+        newPassword,
+        ...(trimmedName ? { fullName: trimmedName } : {}),
+      })
+      .pipe(tap((res) => this.saveSession(res)));
+  }
+
+  setPasswordFromJoin(
+    joinToken: string,
+    defaultPassword: string,
+    newPassword: string,
+    fullName?: string,
+  ): Observable<SetPasswordJoinResponse> {
+    const trimmedName = fullName?.trim();
+    return this.http
+      .post<SetPasswordJoinResponse>(`${this.authBaseUrl}/join/set-password`, {
+        joinToken,
+        defaultPassword,
+        newPassword,
         ...(trimmedName ? { fullName: trimmedName } : {}),
       })
       .pipe(tap((res) => this.saveSession(res)));

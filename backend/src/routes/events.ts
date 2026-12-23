@@ -36,7 +36,14 @@ const createEventSchema = z.object({
     .optional()
     .transform((value) => (value ? value : undefined)),
   eventDate: futureDateSchema,
-  eventContact: z.string().trim().min(1, 'Event contact is required').max(120),
+  eventContact: z.string().trim().min(1, 'Primary phone number is required').max(120),
+  alternatePhone: z
+    .string()
+    .trim()
+    .max(30, 'Alternative phone number must be at most 30 characters')
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+  feeAmount: z.coerce.number().finite().min(0, 'Fee amount cannot be negative').default(0),
   eventLocation: z.string().trim().min(1, 'Event location is required').max(200),
   services: servicesSchema,
   notes: z
@@ -52,7 +59,9 @@ const updateEventSchema = z
     clientId: objectIdSchema.optional(),
     eventName: z.string().trim().max(160).optional(),
     eventDate: futureDateSchema.optional(),
-    eventContact: z.string().trim().min(1, 'Event contact is required').max(120).optional(),
+    eventContact: z.string().trim().min(1, 'Primary phone number is required').max(120).optional(),
+    alternatePhone: z.string().trim().max(30, 'Alternative phone number must be at most 30 characters').optional(),
+    feeAmount: z.coerce.number().finite().min(0, 'Fee amount cannot be negative').optional(),
     eventLocation: z.string().trim().min(1, 'Event location is required').max(200).optional(),
     services: z
       .array(z.enum(eventServices))
@@ -75,6 +84,8 @@ function serializeEvent(doc: {
   eventName?: string;
   eventDate: Date;
   eventContact: string;
+  alternatePhone?: string;
+  feeAmount?: number;
   eventLocation: string;
   services: EventService[];
   notes?: string;
@@ -100,6 +111,8 @@ function serializeEvent(doc: {
     eventName: doc.eventName,
     eventDate: doc.eventDate,
     eventContact: doc.eventContact,
+    alternatePhone: doc.alternatePhone,
+    feeAmount: doc.feeAmount ?? 0,
     eventLocation: doc.eventLocation,
     services: doc.services ?? [],
     notes: doc.notes,
@@ -127,6 +140,8 @@ const eventRoutes: FastifyPluginAsync = async (fastify) => {
       eventName: parsed.data.eventName,
       eventDate: parsed.data.eventDate,
       eventContact: parsed.data.eventContact,
+      alternatePhone: parsed.data.alternatePhone,
+      feeAmount: parsed.data.feeAmount,
       eventLocation: parsed.data.eventLocation,
       services: parsed.data.services,
       notes: parsed.data.notes,
@@ -189,6 +204,8 @@ const eventRoutes: FastifyPluginAsync = async (fastify) => {
         eventName: event.eventName,
         eventDate: event.eventDate,
         eventContact: event.eventContact,
+        alternatePhone: event.alternatePhone,
+        feeAmount: event.feeAmount,
         eventLocation: event.eventLocation,
         services: event.services,
         notes: event.notes,

@@ -252,23 +252,73 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.code(404).send({ error: 'Invite link is invalid or has expired' });
     }
 
+    const requiredPhone =
+      client.normalizedPhone || (client.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : '');
+    const userPhone = getCustomerPhone(user);
+
+    if (requiredPhone && userPhone !== requiredPhone) {
+      return reply.code(403).send({
+        error: `Please sign in with the invited mobile number ending in ${requiredPhone.slice(-4)} to join.`,
+      });
+    }
+    if (!requiredPhone && client.email && user.email?.toLowerCase() !== client.email.toLowerCase()) {
+      return reply.code(403).send({
+        error: 'Please sign in with the invited email address to join.',
+      });
+    }
+
     if (client.customerUserId && client.customerUserId.toString() !== user.userId) {
       return reply.code(409).send({ error: 'This client invite is already linked to another account' });
     }
 
+    const eventId = client.inviteEventId;
     client.customerUserId = user.userId as never;
     client.loginEnabled = true;
     client.inviteTokenHash = undefined;
     client.inviteExpiresAt = undefined;
     await client.save();
 
-    const photographer = await User.findById(client.photographerId, { fullName: 1, studioName: 1 }).lean();
+    const [photographer, linkedEvent, openShootExists] = await Promise.all([
+      User.findById(client.photographerId, { fullName: 1, studioName: 1, phoneNumber: 1 }).lean(),
+      eventId ? Event.findById(eventId, { eventName: 1 }).lean() : Promise.resolve(null),
+      eventId
+        ? Shoot.exists({
+            photographerId: client.photographerId,
+            eventId,
+            status: 'SELECTION_OPEN',
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const eventLabel = linkedEvent?.eventName || 'gallery';
+    await Promise.all([
+      appNotificationService.notifySafe({
+        recipientUserId: client.photographerId,
+        recipientRole: 'photographer',
+        type: 'CUSTOMER_JOINED_EVENT',
+        title: eventId ? 'Customer Joined Event' : 'Client Linked Gallery',
+        body: `${client.name} joined ${eventId ? `"${eventLabel}"` : 'your studio'}.`,
+        eventId: eventId ?? undefined,
+      }),
+      photographer?.phoneNumber
+        ? whatsappService.notifySafe({
+            to: photographer.phoneNumber,
+            recipientRole: 'photographer',
+            eventType: 'CUSTOMER_JOINED_EVENT',
+            photographerId: client.photographerId,
+            eventId: eventId ?? undefined,
+            message: `${client.name} (${userPhone || user.email || 'customer'}) has joined ${eventId ? `"${eventLabel}"` : 'your studio'}.`,
+          })
+        : Promise.resolve(null),
+    ]);
 
     return reply.send({
       linked: true,
       clientId: client.id,
       clientName: client.name,
       studioName: photographer?.studioName || photographer?.fullName || 'Photography Studio',
+      eventId: eventId?.toString(),
+      selectionOpen: Boolean(openShootExists),
     });
   });
 

@@ -67,6 +67,21 @@
             placeholder="Street, city, pincode"></textarea>
         </div>
 
+        @if (!editingClientId() && events().length > 0) {
+          <div class="space-y-1">
+            <label for="clientEventId" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+              Link Join Invite to Event (optional)
+            </label>
+            <select id="clientEventId" formControlName="eventId"
+              class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none text-sm">
+              <option value="">No specific event yet</option>
+              @for (ev of events(); track ev.id) {
+                <option [value]="ev.id">{{ ev.eventName || ev.client?.name || 'Event' }} ({{ ev.eventDate | date:'mediumDate':'UTC' }})</option>
+              }
+            </select>
+          </div>
+        }
+
         @if (error()) {
           <div class="text-red-600 text-sm bg-red-50 border border-red-200 p-3">{{ error() }}</div>
         }
@@ -136,10 +151,10 @@
                   <button
                     type="button"
                     (click)="generateInvite(client)"
-                    [disabled]="!client.phoneNumber || invitingClientId() === client.id"
-                    [title]="client.phoneNumber ? 'Generate login invite link' : 'Add a mobile number first'"
+                    [disabled]="(!client.phoneNumber && !client.email) || invitingClientId() === client.id"
+                    [title]="(client.phoneNumber || client.email) ? 'Generate login join link' : 'Add a mobile number or email first'"
                     class="px-3.5 py-1.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-lg text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-                    {{ invitingClientId() === client.id ? 'Generating...' : (client.isLinked ? 'Re-invite' : 'Enable Login') }}
+                    {{ invitingClientId() === client.id ? 'Generating...' : (client.isLinked ? 'Re-invite' : 'Share Join Link') }}
                   </button>
                   <button type="button" (click)="startEdit(client)"
                     class="px-3.5 py-1.5 bg-brand-soft hover:bg-brand-dark/60 text-brand-primary rounded-lg text-xs font-medium border border-brand-dark/50 transition-colors">
@@ -152,14 +167,54 @@
                 </div>
               </div>
 
-              @if (lastInviteUrl()?.clientId === client.id) {
-                <div class="p-3 rounded-xl bg-brand-soft border border-brand-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <span class="truncate text-brand-text">{{ lastInviteUrl()!.url }}</span>
-                  <button type="button" (click)="copyInviteUrl(lastInviteUrl()!.url)"
-                    class="shrink-0 px-3 py-1 rounded-lg bg-brand-primary text-white font-medium hover:bg-brand-primaryHover">
-                    Copy Link
-                  </button>
-                </div>
+              @if (lastInviteUrl(); as invite) {
+                @if (invite.clientId === client.id) {
+                  <div class="p-4 rounded-xl bg-brand-soft border border-brand-primary/25 space-y-3 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <p class="font-semibold text-brand-primaryDark">
+                          {{ invite.existingUser ? 'Existing user found — Join Link Ready' : 'New customer account created — Share Link & Default Password' }}
+                        </p>
+                        <p class="text-[11px] text-brand-accent mt-0.5">
+                          {{ invite.existingUser
+                            ? 'Share this link so the client can sign in with their existing account and join.'
+                            : 'Shown once only. The client will verify this temporary password and set their own password on entry.' }}
+                        </p>
+                      </div>
+                      <button type="button" (click)="dismissInvite()" class="text-brand-accent hover:text-brand-primary font-medium">
+                        Dismiss
+                      </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-brand-dark/50 rounded-lg px-3 py-2">
+                      <span class="truncate text-brand-text font-mono">{{ invite.url }}</span>
+                      <button type="button" (click)="copyText(invite.url, 'Join link')"
+                        class="shrink-0 px-3 py-1 rounded-lg bg-brand-primary text-white font-medium hover:bg-brand-primaryHover">
+                        Copy Link
+                      </button>
+                    </div>
+
+                    @if (invite.defaultPassword) {
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                        <div class="text-amber-950">
+                          <span class="font-medium">Default Password:</span>
+                          <code class="ml-1.5 font-mono font-semibold text-sm tracking-wide select-all">{{ invite.defaultPassword }}</code>
+                        </div>
+                        <button type="button" (click)="copyText(invite.defaultPassword, 'Default password')"
+                          class="shrink-0 px-3 py-1 rounded-lg bg-amber-600 text-white font-medium hover:bg-amber-700">
+                          Copy Password
+                        </button>
+                      </div>
+                    }
+
+                    <div class="flex justify-end">
+                      <button type="button" (click)="copyShareMessage(invite)"
+                        class="px-3.5 py-1.5 rounded-lg bg-white border border-brand-primary/30 text-brand-primary font-medium hover:bg-brand-primary hover:text-white transition-colors">
+                        Copy Full Share Message
+                      </button>
+                    </div>
+                  </div>
+                }
               }
             </li>
           }

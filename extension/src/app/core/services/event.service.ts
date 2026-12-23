@@ -19,6 +19,8 @@ export interface PhotoEvent {
   eventName?: string;
   eventDate: string;
   eventContact: string;
+  alternatePhone?: string;
+  feeAmount?: number;
   eventLocation: string;
   services: EventServiceType[];
   notes?: string;
@@ -31,6 +33,8 @@ export interface CreateEventRequest {
   eventName?: string;
   eventDate: string;
   eventContact: string;
+  alternatePhone?: string;
+  feeAmount?: number;
   eventLocation: string;
   services: EventServiceType[];
   notes?: string;
@@ -41,6 +45,8 @@ export interface UpdateEventRequest {
   eventName?: string;
   eventDate?: string;
   eventContact?: string;
+  alternatePhone?: string;
+  feeAmount?: number;
   eventLocation?: string;
   services?: EventServiceType[];
   notes?: string;

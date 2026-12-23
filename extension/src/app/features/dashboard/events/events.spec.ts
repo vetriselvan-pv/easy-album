@@ -45,7 +45,15 @@ describe('Events', () => {
     localStorage.clear();
   });
 
-  it('creates an event with selected coverage checkboxes and notes', () => {
+  it('pre-populates primary phone number when a client is selected', () => {
+    component.onClientSelected({ target: { value: 'client-1' } } as unknown as Event);
+    expect(component.eventForm.controls.eventContact.value).toBe('+91 98765 43210');
+
+    component.onClientSelected({ target: { value: '' } } as unknown as Event);
+    expect(component.eventForm.controls.eventContact.value).toBe('');
+  });
+
+  it('creates an event with selected coverage checkboxes, alternative phone, and notes', () => {
     const futureDate = new Date();
     futureDate.setDate(futureDate.getDate() + 10);
     const dateStr = futureDate.toISOString().slice(0, 10);
@@ -54,7 +62,9 @@ describe('Events', () => {
       clientId: 'client-1',
       eventName: 'Reception',
       eventDate: dateStr,
-      eventContact: 'Arun - 9876543210',
+      eventContact: '+91 98765 43210',
+      alternatePhone: '+91 91234 56789',
+      feeAmount: 1000,
       eventLocation: 'Taj Coromandel',
       notes: 'Stage lighting arrives at 5pm',
     });
@@ -75,7 +85,9 @@ describe('Events', () => {
       clientId: 'client-1',
       eventName: 'Reception',
       eventDate: `${dateStr}T00:00:00.000Z`,
-      eventContact: 'Arun - 9876543210',
+      eventContact: '+91 98765 43210',
+      alternatePhone: '+91 91234 56789',
+      feeAmount: 1000,
       eventLocation: 'Taj Coromandel',
       services: ['CAMERA', 'CANDID', 'VIDEO'],
       notes: 'Stage lighting arrives at 5pm',
@@ -89,5 +101,6 @@ describe('Events', () => {
 
     expect(component.events().length).toBe(1);
     expect(component.events()[0].services).toEqual(['CAMERA', 'CANDID', 'VIDEO']);
+    expect(component.events()[0].alternatePhone).toBe('+91 91234 56789');
   });
 });

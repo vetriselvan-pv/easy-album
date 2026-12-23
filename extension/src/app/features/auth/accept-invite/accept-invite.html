@@ -7,10 +7,18 @@
       <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-primary text-white flex items-center justify-center text-base font-semibold tracking-wider shadow-md">
         EA
       </div>
-      <h1 class="text-2xl font-semibold text-brand-text tracking-tight">Gallery Invite</h1>
+      <h1 class="text-2xl font-semibold text-brand-text tracking-tight">
+        @if (inviteInfo()?.mustChangePassword) {
+          Set Your Password
+        } @else if (inviteInfo()?.existingAccount) {
+          Sign In to Join
+        } @else {
+          Join Studio Gallery
+        }
+      </h1>
       @if (inviteInfo(); as info) {
         <p class="text-sm text-brand-accent">
-          <strong class="text-brand-primary">{{ info.studioName }}</strong> invited you to view your galleries.
+          <strong class="text-brand-primary">{{ info.studioName }}</strong> invited you to join.
         </p>
       }
     </div>
@@ -24,7 +32,20 @@
     } @else if (inviteInfo(); as info) {
       <div class="p-4 rounded-xl bg-brand-soft border border-brand-primary/20 text-sm space-y-1">
         <p><span class="text-brand-accent">Client:</span> <strong class="text-brand-text">{{ info.clientName }}</strong></p>
-        <p><span class="text-brand-accent">Mobile:</span> <strong class="text-brand-text">{{ info.phoneNumber }}</strong></p>
+        @if (info.phoneNumber) {
+          <p><span class="text-brand-accent">Mobile:</span> <strong class="text-brand-text">{{ info.phoneNumber }}</strong></p>
+        }
+        @if (info.email) {
+          <p><span class="text-brand-accent">Email:</span> <strong class="text-brand-text">{{ info.email }}</strong></p>
+        }
+        @if (info.event; as ev) {
+          <p class="pt-1 border-t border-brand-primary/15 mt-1.5">
+            <span class="text-brand-accent">Event:</span> <strong class="text-brand-primary">{{ ev.eventName }}</strong>
+            @if (ev.eventDate) {
+              <span class="text-xs text-brand-accent ml-1">({{ ev.eventDate | date:'mediumDate':'UTC' }})</span>
+            }
+          </p>
+        }
       </div>
 
       @if (linkedMessage()) {
@@ -39,26 +60,85 @@
         </div>
       }
 
-      @if (isLoggedIn()) {
+      @if (info.mustChangePassword) {
+        <form class="space-y-4" [formGroup]="setPasswordForm" (ngSubmit)="submitSetPassword()">
+          <p class="text-xs text-brand-accent">
+            Enter the temporary default password shared by your photographer, then choose your own password to join.
+          </p>
+
+          <div class="space-y-1.5">
+            <label for="spName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Your Name</label>
+            <input id="spName" formControlName="fullName" type="text"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all">
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="spDefault" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Default Password *</label>
+            <input id="spDefault" formControlName="defaultPassword" type="password" autocomplete="current-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="Temporary password from photographer">
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="spNew" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">New Password *</label>
+            <input id="spNew" formControlName="newPassword" type="password" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="At least 12 characters">
+            @if (setPasswordForm.controls.newPassword.touched && setPasswordForm.controls.newPassword.hasError('minlength')) {
+              <p class="text-xs text-brand-primary pt-0.5">Password must be at least 12 characters.</p>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="spConfirm" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Confirm New Password *</label>
+            <input id="spConfirm" formControlName="confirmPassword" type="password" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="Re-enter your new password">
+          </div>
+
+          <button type="submit" [disabled]="setPasswordForm.invalid || isSubmitting()"
+            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
+            {{ isSubmitting() ? 'Updating & Joining...' : 'Set Password & Join' }}
+          </button>
+        </form>
+      } @else if (isLoggedIn()) {
         <div class="space-y-3">
           <p class="text-sm text-brand-accent">
-            You're already signed in. Link this studio's galleries to your account to view everything in one place.
+            You're signed in. Confirm below to join {{ info.event ? '"' + info.event.eventName + '"' : info.studioName + "'s gallery" }}.
           </p>
           <button type="button" (click)="linkToCurrentAccount()" [disabled]="isSubmitting()"
             class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50">
-            {{ isSubmitting() ? 'Linking...' : 'Link Gallery to My Account' }}
+            {{ isSubmitting() ? 'Joining...' : 'Join & View Gallery' }}
+          </button>
+          <button type="button" (click)="switchAccount()"
+            class="w-full py-2 px-4 rounded-xl text-xs font-medium text-brand-primary hover:bg-brand-soft border border-brand-dark/50 transition-colors">
+            Switch Account
           </button>
         </div>
       } @else if (info.existingAccount) {
-        <div class="space-y-3">
-          <p class="text-sm text-brand-accent">
-            An account already exists for <strong>{{ info.phoneNumber }}</strong>. Sign in to merge this studio's galleries into your account.
+        <form class="space-y-4" [formGroup]="loginJoinForm" (ngSubmit)="signInAndJoin()">
+          <p class="text-xs text-brand-accent">
+            Your account already exists. Sign in below to join {{ info.event ? '"' + info.event.eventName + '"' : info.studioName }}.
           </p>
-          <button type="button" (click)="goToLogin()"
-            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors">
-            Sign In to Link Gallery
+
+          <div class="space-y-1.5">
+            <label for="ljIdentifier" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Mobile Number or Email</label>
+            <input id="ljIdentifier" formControlName="identifier" type="text" autocomplete="username"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all">
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="ljPassword" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Password</label>
+            <input id="ljPassword" formControlName="password" type="password" autocomplete="current-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="Enter your account password">
+          </div>
+
+          <button type="submit" [disabled]="loginJoinForm.invalid || isSubmitting()"
+            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
+            {{ isSubmitting() ? 'Signing In & Joining...' : 'Sign In & Join' }}
           </button>
-        </div>
+        </form>
       } @else {
         <form class="space-y-4" [formGroup]="activateForm" (ngSubmit)="activateAccount()">
           <div class="space-y-1.5">

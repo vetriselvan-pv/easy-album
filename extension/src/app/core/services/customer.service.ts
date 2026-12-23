@@ -29,6 +29,8 @@ export interface LinkInviteResponse {
   clientId: string;
   clientName: string;
   studioName: string;
+  eventId?: string;
+  selectionOpen?: boolean;
 }
 
 export interface JoinEventResponse {

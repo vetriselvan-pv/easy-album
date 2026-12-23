@@ -10,6 +10,8 @@ export interface IEvent extends Document {
   eventName?: string;
   eventDate: Date;
   eventContact: string;
+  alternatePhone?: string;
+  feeAmount: number;
   eventLocation: string;
   services: EventService[];
   notes?: string;
@@ -26,6 +28,8 @@ const EventSchema = new Schema<IEvent>(
     eventName: { type: String, trim: true, maxlength: 160 },
     eventDate: { type: Date, required: true },
     eventContact: { type: String, required: true, trim: true, maxlength: 120 },
+    alternatePhone: { type: String, trim: true, maxlength: 30 },
+    feeAmount: { type: Number, default: 0, min: 0 },
     eventLocation: { type: String, required: true, trim: true, maxlength: 200 },
     services: { type: [String], enum: eventServices, default: [] },
     notes: { type: String, trim: true, maxlength: 2000 },

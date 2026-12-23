@@ -6,7 +6,9 @@ import { env } from "../config/env";
 import { Client } from "../models/Client";
 import { Event } from "../models/Event";
 import { OtpCode } from "../models/OtpCode";
+import { Shoot } from "../models/Shoot";
 import { User } from "../models/User";
+import { appNotificationService } from "../services/app-notifications";
 import { whatsappService } from "../services/whatsapp";
 import {
   isEmailIdentifier,
@@ -139,6 +141,51 @@ function signUserToken(
   );
 }
 
+const setPasswordFromInviteSchema = z.object({
+  inviteToken: z.string().trim().min(16, "Invalid invite token").max(200),
+  defaultPassword: z.string().min(1, "Default password is required").max(128),
+  newPassword: z
+    .string()
+    .min(12, "New password must be at least 12 characters")
+    .max(128, "New password must be at most 128 characters"),
+  fullName: z
+    .string()
+    .trim()
+    .max(120, "Full name must be at most 120 characters")
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+});
+
+const setPasswordFromJoinSchema = z.object({
+  joinToken: z.string().trim().min(16, "Invalid join token").max(200),
+  defaultPassword: z.string().min(1, "Default password is required").max(128),
+  newPassword: z
+    .string()
+    .min(12, "New password must be at least 12 characters")
+    .max(128, "New password must be at most 128 characters"),
+  fullName: z
+    .string()
+    .trim()
+    .max(120, "Full name must be at most 120 characters")
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+});
+
+async function findUserByClientContact(normalizedPhone?: string, email?: string, selectPassword = false) {
+  const applySelect = <T,>(query: any): Promise<T> =>
+    selectPassword ? query.select("+passwordHash") : query;
+
+  if (normalizedPhone) {
+    const byPhone = await applySelect<any>(User.findOne({ phoneNumber: normalizedPhone }));
+    if (byPhone) return byPhone;
+  }
+  if (email) {
+    const byEmail = await applySelect<any>(User.findOne({ email: email.toLowerCase() }));
+    if (byEmail) return byEmail;
+  }
+  return null;
+}
+
 function serializeUser(user: {
   id: string;
   email?: string;
@@ -146,6 +193,7 @@ function serializeUser(user: {
   fullName?: string;
   studioName?: string;
   role?: string;
+  mustChangePassword?: boolean;
 }) {
   return {
     id: user.id,
@@ -154,6 +202,7 @@ function serializeUser(user: {
     fullName: user.fullName,
     studioName: user.studioName,
     role: user.role ?? "photographer",
+    mustChangePassword: Boolean(user.mustChangePassword),
   };
 }
 
@@ -425,9 +474,11 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         "photographerId",
         "fullName studioName",
       )
-      .populate<{ clientId: { name: string; phoneNumber?: string; normalizedPhone?: string } }>(
+      .populate<{
+        clientId: { name: string; email?: string; phoneNumber?: string; normalizedPhone?: string };
+      }>(
         "clientId",
-        "name phoneNumber normalizedPhone",
+        "name email phoneNumber normalizedPhone",
       )
       .lean();
 
@@ -446,9 +497,12 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       client?.normalizedPhone ||
       (client?.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : "");
     const phoneHint = normalizedPhone ? `••••${normalizedPhone.slice(-4)}` : undefined;
-    const existingAccount = normalizedPhone
-      ? Boolean(await User.exists({ phoneNumber: normalizedPhone }))
-      : false;
+    const matchingUser =
+      normalizedPhone || client?.email
+        ? await findUserByClientContact(normalizedPhone || undefined, client?.email)
+        : null;
+    const mustChangePassword = Boolean(matchingUser?.mustChangePassword);
+    const existingAccount = Boolean(matchingUser && !mustChangePassword);
 
     return {
       eventId: event._id.toString(),
@@ -460,11 +514,120 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       phoneHint,
       requiresPhoneMatch: Boolean(normalizedPhone),
       existingAccount,
+      mustChangePassword,
       expiresAt: event.joinExpiresAt,
     };
   });
 
-  // Public invite lookup so /invite/:token can display studio name and whether to create a password or sign in to merge.
+  // Set permanent password using photographer-shared temporary password on an event join link.
+  fastify.post("/join/set-password", async (request, reply) => {
+    try {
+      const parsed = setPasswordFromJoinSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: "Invalid password setup data",
+          details: parsed.error.issues,
+        });
+      }
+
+      const { joinToken, defaultPassword, newPassword, fullName } = parsed.data;
+      const tokenHash = hashInviteToken(joinToken);
+      const event = await Event.findOne({
+        joinTokenHash: tokenHash,
+        joinExpiresAt: { $gt: new Date() },
+      }).select("+joinTokenHash +joinExpiresAt");
+
+      if (!event) {
+        return reply.code(404).send({ error: "Join link is invalid or has expired" });
+      }
+
+      const client = await Client.findOne({
+        _id: event.clientId,
+        photographerId: event.photographerId,
+      });
+      if (!client) {
+        return reply.code(404).send({ error: "Client record for this event was not found" });
+      }
+
+      const normalizedPhone =
+        client.normalizedPhone || (client.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : "");
+      const user = await findUserByClientContact(normalizedPhone || undefined, client.email, true);
+      if (!user || !user.passwordHash) {
+        return reply.code(404).send({ error: "Customer account not found for this join link" });
+      }
+
+      const matchesDefault = await bcrypt.compare(defaultPassword, user.passwordHash);
+      if (!matchesDefault) {
+        return reply.code(401).send({
+          error: "Incorrect default password. Please check the temporary password shared by your photographer.",
+        });
+      }
+
+      if (client.customerUserId && client.customerUserId.toString() !== user._id.toString()) {
+        return reply.code(409).send({
+          error: "This event is already linked to another customer account.",
+        });
+      }
+
+      user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+      user.mustChangePassword = false;
+      user.phoneVerified = true;
+      if (fullName) user.fullName = fullName;
+      await user.save();
+
+      client.customerUserId = user._id;
+      client.loginEnabled = true;
+      if (normalizedPhone) client.normalizedPhone = normalizedPhone;
+      await client.save();
+
+      const [photographer, openShootExists] = await Promise.all([
+        User.findById(event.photographerId, { fullName: 1, studioName: 1, phoneNumber: 1 }).lean(),
+        Shoot.exists({
+          photographerId: event.photographerId,
+          eventId: event._id,
+          status: "SELECTION_OPEN",
+        }),
+      ]);
+
+      await Promise.all([
+        appNotificationService.notifySafe({
+          recipientUserId: event.photographerId,
+          recipientRole: "photographer",
+          type: "CUSTOMER_JOINED_EVENT",
+          title: "Customer Joined Event",
+          body: `${client.name} set their password and joined "${event.eventName || "Event"}".`,
+          eventId: event._id,
+        }),
+        photographer?.phoneNumber
+          ? whatsappService.notifySafe({
+              to: photographer.phoneNumber,
+              recipientRole: "photographer",
+              eventType: "CUSTOMER_JOINED_EVENT",
+              photographerId: event.photographerId,
+              eventId: event._id,
+              message: `${client.name} has activated their account and joined the "${event.eventName || "Event"}" gallery.`,
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const token = signUserToken(fastify, user);
+
+      return reply.send({
+        message: "Password updated and joined event",
+        token,
+        user: serializeUser(user),
+        eventId: event.id,
+        eventName: event.eventName || client.name,
+        studioName: photographer?.studioName || photographer?.fullName || "Photography Studio",
+        selectionOpen: Boolean(openShootExists),
+      });
+    } catch (error) {
+      fastify.log.error(error);
+      return reply.code(500).send({ error: "Internal server error" });
+    }
+  });
+
+  // Public invite lookup so /invite/:token can display studio name and whether to login, set password, or activate.
   fastify.get("/invite/:inviteToken", async (request, reply) => {
     const { inviteToken } = request.params as { inviteToken: string };
     if (!inviteToken || inviteToken.length < 16) {
@@ -481,6 +644,9 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         "photographerId",
         "fullName studioName",
       )
+      .populate<{
+        inviteEventId?: { _id: { toString(): string }; eventName?: string; eventDate?: Date; eventLocation?: string };
+      }>("inviteEventId", "eventName eventDate eventLocation")
       .lean();
 
     if (!client) {
@@ -488,22 +654,147 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     const normalizedPhone = client.normalizedPhone || (client.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : "");
-    const existingUser = normalizedPhone
-      ? await User.exists({ phoneNumber: normalizedPhone })
-      : null;
+    const existingUser =
+      normalizedPhone || client.email
+        ? await findUserByClientContact(normalizedPhone || undefined, client.email)
+        : null;
 
     const photographer =
       client.photographerId && typeof client.photographerId === "object"
         ? client.photographerId
         : null;
+    const inviteEvent =
+      client.inviteEventId && typeof client.inviteEventId === "object" && "eventLocation" in client.inviteEventId
+        ? client.inviteEventId
+        : null;
+
+    const mustChangePassword = Boolean(existingUser?.mustChangePassword);
+    const existingAccount = Boolean(existingUser && !mustChangePassword);
 
     return {
       clientName: client.name,
       phoneNumber: client.phoneNumber,
+      email: client.email,
       studioName: photographer?.studioName || photographer?.fullName || "Photography Studio",
-      existingAccount: Boolean(existingUser),
+      existingAccount,
+      mustChangePassword,
+      hasAccount: Boolean(existingUser),
+      event: inviteEvent
+        ? {
+            id: inviteEvent._id.toString(),
+            eventName: inviteEvent.eventName || "Event Gallery",
+            eventDate: inviteEvent.eventDate,
+            eventLocation: inviteEvent.eventLocation,
+          }
+        : undefined,
       expiresAt: client.inviteExpiresAt,
     };
+  });
+
+  // New client created with a default password verifies it here, sets their own password, and joins the studio/event.
+  fastify.post("/invite/set-password", async (request, reply) => {
+    try {
+      const parsed = setPasswordFromInviteSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: "Invalid password setup data",
+          details: parsed.error.issues,
+        });
+      }
+
+      const { inviteToken, defaultPassword, newPassword, fullName } = parsed.data;
+      const tokenHash = hashInviteToken(inviteToken);
+      const client = await Client.findOne({
+        inviteTokenHash: tokenHash,
+        inviteExpiresAt: { $gt: new Date() },
+      }).select("+inviteTokenHash +inviteExpiresAt");
+
+      if (!client) {
+        return reply.code(404).send({ error: "Invite link is invalid or has expired" });
+      }
+
+      const normalizedPhone =
+        client.normalizedPhone || (client.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : "");
+      const user = await findUserByClientContact(normalizedPhone || undefined, client.email, true);
+      if (!user || !user.passwordHash) {
+        return reply.code(404).send({ error: "Customer account not found for this invite link" });
+      }
+
+      const matchesDefault = await bcrypt.compare(defaultPassword, user.passwordHash);
+      if (!matchesDefault) {
+        return reply.code(401).send({
+          error: "Incorrect default password. Please check the temporary password shared by your photographer.",
+        });
+      }
+
+      if (client.customerUserId && client.customerUserId.toString() !== user._id.toString()) {
+        return reply.code(409).send({
+          error: "This invite link is already linked to another customer account.",
+        });
+      }
+
+      user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+      user.mustChangePassword = false;
+      user.phoneVerified = true;
+      if (fullName) user.fullName = fullName;
+      await user.save();
+
+      const eventId = client.inviteEventId;
+      client.customerUserId = user._id;
+      client.loginEnabled = true;
+      if (normalizedPhone) client.normalizedPhone = normalizedPhone;
+      client.inviteTokenHash = undefined;
+      client.inviteExpiresAt = undefined;
+      await client.save();
+
+      const [photographer, linkedEvent, openShootExists] = await Promise.all([
+        User.findById(client.photographerId, { fullName: 1, studioName: 1, phoneNumber: 1 }).lean(),
+        eventId ? Event.findById(eventId, { eventName: 1 }).lean() : Promise.resolve(null),
+        eventId
+          ? Shoot.exists({
+              photographerId: client.photographerId,
+              eventId,
+              status: "SELECTION_OPEN",
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const eventLabel = linkedEvent?.eventName || "gallery";
+      await Promise.all([
+        appNotificationService.notifySafe({
+          recipientUserId: client.photographerId,
+          recipientRole: "photographer",
+          type: "CUSTOMER_JOINED_EVENT",
+          title: eventId ? "Customer Joined Event" : "Client Activated Account",
+          body: `${client.name} set their password and joined ${eventId ? `"${eventLabel}"` : "your studio"}.`,
+          eventId: eventId ?? undefined,
+        }),
+        photographer?.phoneNumber
+          ? whatsappService.notifySafe({
+              to: photographer.phoneNumber,
+              recipientRole: "photographer",
+              eventType: "CUSTOMER_JOINED_EVENT",
+              photographerId: client.photographerId,
+              eventId: eventId ?? undefined,
+              message: `${client.name} has set their password and joined ${eventId ? `"${eventLabel}"` : "your studio"}.`,
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const token = signUserToken(fastify, user);
+
+      return reply.send({
+        message: "Password updated and gallery linked",
+        token,
+        user: serializeUser(user),
+        eventId: eventId?.toString(),
+        selectionOpen: Boolean(openShootExists),
+        studioName: photographer?.studioName || photographer?.fullName || "Photography Studio",
+      });
+    } catch (error) {
+      fastify.log.error(error);
+      return reply.code(500).send({ error: "Internal server error" });
+    }
   });
 
   // New customer claims an invite link by setting a password; their mobile number becomes their login.

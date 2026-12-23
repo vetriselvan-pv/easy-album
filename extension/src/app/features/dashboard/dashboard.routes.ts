@@ -32,6 +32,11 @@ export const DASHBOARD_ROUTES: Routes = [
           import('./event-photos/event-photos').then((m) => m.EventPhotos),
       },
       {
+        path: 'payments',
+        loadComponent: () =>
+          import('./payments/payments').then((m) => m.Payments),
+      },
+      {
         path: 'upload/:galleryId',
         loadComponent: () =>
           import('./photo-upload/photo-upload').then((m) => m.PhotoUpload),

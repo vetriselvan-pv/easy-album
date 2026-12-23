@@ -25,6 +25,21 @@ export class AcceptInvite implements OnInit {
   error = signal('');
   linkedMessage = signal('');
 
+  // For clients created with a temporary default password.
+  setPasswordForm = this.fb.group({
+    fullName: ['', [Validators.maxLength(120)]],
+    defaultPassword: ['', [Validators.required, Validators.maxLength(128)]],
+    newPassword: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(128)]],
+    confirmPassword: ['', [Validators.required, Validators.maxLength(128)]],
+  });
+
+  // For existing users who need to sign in directly on this join screen.
+  loginJoinForm = this.fb.group({
+    identifier: ['', [Validators.required, Validators.maxLength(254)]],
+    password: ['', [Validators.required, Validators.maxLength(128)]],
+  });
+
+  // Legacy fallback for invite links generated without a pre-created user account.
   activateForm = this.fb.group({
     fullName: ['', [Validators.maxLength(120)]],
     password: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(128)]],
@@ -46,12 +61,72 @@ export class AcceptInvite implements OnInit {
     this.authService.getInviteInfo(token).subscribe({
       next: (info) => {
         this.inviteInfo.set(info);
+        this.setPasswordForm.controls.fullName.setValue(info.clientName);
         this.activateForm.controls.fullName.setValue(info.clientName);
+        this.loginJoinForm.controls.identifier.setValue(info.phoneNumber || info.email || '');
         this.isLoading.set(false);
       },
       error: (err) => {
         this.error.set(err.error?.error || 'Invite link is invalid or has expired.');
         this.isLoading.set(false);
+      },
+    });
+  }
+
+  submitSetPassword() {
+    this.setPasswordForm.markAllAsTouched();
+    if (this.setPasswordForm.invalid || this.isSubmitting()) return;
+
+    const newPassword = this.setPasswordForm.value.newPassword ?? '';
+    const confirmPassword = this.setPasswordForm.value.confirmPassword ?? '';
+    if (newPassword !== confirmPassword) {
+      this.error.set('New password and confirmation do not match.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    this.error.set('');
+
+    this.authService
+      .setPasswordFromInvite(
+        this.inviteToken(),
+        this.setPasswordForm.value.defaultPassword ?? '',
+        newPassword,
+        this.setPasswordForm.value.fullName ?? undefined,
+      )
+      .subscribe({
+        next: (res) => {
+          this.isSubmitting.set(false);
+          this.isLoggedIn.set(true);
+          this.linkedMessage.set('Password updated! Opening your gallery...');
+          setTimeout(() => this.navigateToGallery(res.eventId, res.selectionOpen), 500);
+        },
+        error: (err) => {
+          this.isSubmitting.set(false);
+          const detail = err.error?.details?.[0]?.message;
+          this.error.set(detail || err.error?.error || 'Could not update password.');
+        },
+      });
+  }
+
+  signInAndJoin() {
+    this.loginJoinForm.markAllAsTouched();
+    if (this.loginJoinForm.invalid || this.isSubmitting()) return;
+
+    this.isSubmitting.set(true);
+    this.error.set('');
+
+    const identifier = (this.loginJoinForm.value.identifier ?? '').trim();
+    const password = this.loginJoinForm.value.password ?? '';
+
+    this.authService.login({ identifier, password }).subscribe({
+      next: () => {
+        this.isLoggedIn.set(true);
+        this.completeLinkInvite();
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        this.error.set(err.error?.error || 'Invalid login credentials.');
       },
     });
   }
@@ -90,15 +165,23 @@ export class AcceptInvite implements OnInit {
 
   linkToCurrentAccount() {
     if (this.isSubmitting()) return;
-
     this.isSubmitting.set(true);
     this.error.set('');
+    this.completeLinkInvite();
+  }
 
+  switchAccount() {
+    this.authService.logout();
+    this.isLoggedIn.set(false);
+    this.error.set('');
+  }
+
+  private completeLinkInvite() {
     this.customerService.linkInvite(this.inviteToken()).subscribe({
       next: (res) => {
         this.isSubmitting.set(false);
-        this.linkedMessage.set(`Linked gallery from ${res.studioName}! Redirecting...`);
-        setTimeout(() => this.router.navigate(['/customer/events']), 600);
+        this.linkedMessage.set(`Joined ${res.studioName}! Redirecting...`);
+        setTimeout(() => this.navigateToGallery(res.eventId, res.selectionOpen), 500);
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -107,9 +190,11 @@ export class AcceptInvite implements OnInit {
     });
   }
 
-  goToLogin() {
-    this.router.navigate(['/login'], {
-      queryParams: { redirect: `/invite/${this.inviteToken()}` },
-    });
+  private navigateToGallery(eventId?: string, selectionOpen?: boolean) {
+    if (eventId && selectionOpen) {
+      this.router.navigate(['/customer/events', eventId, 'photos']);
+      return;
+    }
+    this.router.navigate(['/customer/events']);
   }
 }

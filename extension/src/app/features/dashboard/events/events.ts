@@ -48,6 +48,8 @@ export class Events implements OnInit {
     eventName: ['', [Validators.maxLength(160)]],
     eventDate: [this.todayDate, Validators.required],
     eventContact: ['', [Validators.required, Validators.maxLength(120)]],
+    alternatePhone: ['', [Validators.maxLength(30)]],
+    feeAmount: [0, [Validators.min(0)]],
     eventLocation: ['', [Validators.required, Validators.maxLength(200)]],
     notes: ['', [Validators.maxLength(2000)]],
   });
@@ -88,6 +90,13 @@ export class Events implements OnInit {
       },
       error: (err) => this.handleError(err, 'Failed to load events'),
     });
+  }
+
+  onClientSelected(event: Event) {
+    if (this.editingEventId()) return;
+    const clientId = (event.target as HTMLSelectElement).value;
+    const selected = this.clients().find((client) => client.id === clientId);
+    this.eventForm.controls.eventContact.setValue(selected?.phoneNumber ?? '');
   }
 
   toggleService(service: EventServiceType, event: Event) {
@@ -167,12 +176,15 @@ export class Events implements OnInit {
     const services = Array.from(this.selectedServices());
 
     const editingId = this.editingEventId();
+    const feeAmount = Math.max(0, Number(formValue.feeAmount ?? 0) || 0);
     const request$ = editingId
       ? this.eventService.updateEvent(editingId, {
           clientId: formValue.clientId ?? '',
           eventName: (formValue.eventName ?? '').trim(),
           eventDate: eventDateIso,
           eventContact: (formValue.eventContact ?? '').trim(),
+          alternatePhone: (formValue.alternatePhone ?? '').trim(),
+          feeAmount,
           eventLocation: (formValue.eventLocation ?? '').trim(),
           services,
           notes: (formValue.notes ?? '').trim(),
@@ -182,6 +194,8 @@ export class Events implements OnInit {
           eventName: (formValue.eventName ?? '').trim() || undefined,
           eventDate: eventDateIso,
           eventContact: (formValue.eventContact ?? '').trim(),
+          alternatePhone: (formValue.alternatePhone ?? '').trim() || undefined,
+          feeAmount,
           eventLocation: (formValue.eventLocation ?? '').trim(),
           services,
           notes: (formValue.notes ?? '').trim() || undefined,
@@ -226,6 +240,8 @@ export class Events implements OnInit {
       eventName: eventItem.eventName ?? '',
       eventDate: eventItem.eventDate.slice(0, 10),
       eventContact: eventItem.eventContact,
+      alternatePhone: eventItem.alternatePhone ?? '',
+      feeAmount: eventItem.feeAmount ?? 0,
       eventLocation: eventItem.eventLocation,
       notes: eventItem.notes ?? '',
     });
@@ -269,6 +285,12 @@ export class Events implements OnInit {
     });
   }
 
+  copyEventId(id: string) {
+    navigator.clipboard?.writeText(id).then(() => {
+      this.successMessage.set('Event ID copied to clipboard.');
+    });
+  }
+
   deleteEvent(eventItem: PhotoEvent) {
     this.error.set('');
     this.successMessage.set('');
@@ -292,6 +314,8 @@ export class Events implements OnInit {
       eventName: '',
       eventDate: this.todayDate,
       eventContact: '',
+      alternatePhone: '',
+      feeAmount: 0,
       eventLocation: '',
       notes: '',
     });

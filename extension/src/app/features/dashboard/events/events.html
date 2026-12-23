@@ -40,6 +40,7 @@
             </button>
           </div>
           <select id="eventClient" formControlName="clientId"
+            (change)="onClientSelected($event)"
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
             <option value="">Select a client</option>
             @for (client of clients(); track client.id) {
@@ -102,14 +103,25 @@
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
         </div>
 
-        <!-- Event Contact -->
+        <!-- Primary Phone Number -->
         <div class="space-y-1">
           <label for="eventContact" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Event Contact *
+            Primary Phone Number *
           </label>
-          <input id="eventContact" formControlName="eventContact" type="text"
+          <input id="eventContact" formControlName="eventContact" type="tel"
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
-            placeholder="Name or phone number">
+            placeholder="Pre-filled from selected client">
+          <p class="text-[11px] text-brand-accent pt-0.5">Auto-filled from the client's saved mobile number when selected.</p>
+        </div>
+
+        <!-- Alternative Phone Number -->
+        <div class="space-y-1">
+          <label for="alternatePhone" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+            Alternative Phone Number
+          </label>
+          <input id="alternatePhone" formControlName="alternatePhone" type="tel"
+            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
+            placeholder="Optional secondary contact number">
         </div>
 
         <!-- Event Location -->
@@ -120,6 +132,17 @@
           <input id="eventLocation" formControlName="eventLocation" type="text"
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
             placeholder="Venue / City">
+        </div>
+
+        <!-- Fee Amount -->
+        <div class="space-y-1">
+          <label for="feeAmount" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+            Fee Amount
+          </label>
+          <input id="feeAmount" formControlName="feeAmount" type="number" min="0" step="0.01"
+            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
+            placeholder="e.g. 25000">
+          <p class="text-[11px] text-brand-accent pt-0.5">Total agreed event fee used to track pending balance in Payments.</p>
         </div>
 
         <!-- Coverage Checkboxes -->
@@ -202,6 +225,15 @@
                   @if (eventItem.client?.address) {
                     <p class="text-xs text-brand-accent">{{ eventItem.client?.address }}</p>
                   }
+                  <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span class="text-[11px] font-mono text-brand-accent bg-brand-base/70 px-2 py-0.5 rounded border border-brand-dark/40">
+                      ID: {{ eventItem.id }}
+                    </span>
+                    <button type="button" (click)="copyEventId(eventItem.id)"
+                      class="text-[11px] font-medium text-brand-primary hover:underline">
+                      Copy ID
+                    </button>
+                  </div>
                 </div>
 
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-brand-soft text-brand-primary text-xs font-medium self-start">
@@ -211,12 +243,18 @@
 
               <div class="grid sm:grid-cols-2 gap-3 text-sm">
                 <div>
-                  <span class="text-brand-accent text-xs uppercase tracking-wider block">Contact</span>
+                  <span class="text-brand-accent text-xs uppercase tracking-wider block">Primary Phone</span>
                   <span class="text-brand-text">{{ eventItem.eventContact }}</span>
+                  @if (eventItem.alternatePhone) {
+                    <span class="text-brand-accent text-xs uppercase tracking-wider block mt-2">Alternative Phone</span>
+                    <span class="text-brand-text">{{ eventItem.alternatePhone }}</span>
+                  }
                 </div>
                 <div>
                   <span class="text-brand-accent text-xs uppercase tracking-wider block">Location</span>
                   <span class="text-brand-text">{{ eventItem.eventLocation }}</span>
+                  <span class="text-brand-accent text-xs uppercase tracking-wider block mt-2">Event Fee</span>
+                  <span class="text-brand-primary font-semibold">₹{{ (eventItem.feeAmount ?? 0) | number:'1.2-2' }}</span>
                 </div>
               </div>
 
@@ -241,6 +279,10 @@
                   [disabled]="sharingEventId() === eventItem.id"
                   class="px-4 py-1.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-lg text-xs font-medium transition-colors disabled:opacity-50">
                   {{ sharingEventId() === eventItem.id ? 'Creating Link...' : 'Share Join Link' }}
+                </button>
+                <button type="button" [routerLink]="['/dashboard/payments']" [queryParams]="{ eventId: eventItem.id }"
+                  class="px-4 py-1.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-primary/30 rounded-lg text-xs font-medium transition-colors">
+                  Payments
                 </button>
                 <button type="button" [routerLink]="['/dashboard/events', eventItem.id, 'photos']"
                   class="px-4 py-1.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-xs font-medium transition-colors">

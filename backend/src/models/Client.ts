@@ -11,6 +11,7 @@ export interface IClient extends Document {
   loginEnabled: boolean;
   inviteTokenHash?: string;
   inviteExpiresAt?: Date;
+  inviteEventId?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +28,7 @@ const ClientSchema = new Schema<IClient>(
     loginEnabled: { type: Boolean, default: false },
     inviteTokenHash: { type: String, select: false },
     inviteExpiresAt: { type: Date, select: false },
+    inviteEventId: { type: Schema.Types.ObjectId, ref: 'Event' },
   },
   { timestamps: true },
 );

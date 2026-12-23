@@ -36,7 +36,7 @@ describe('DashboardLayout', () => {
       fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>,
     ).map((a) => a.textContent?.trim());
 
-    expect(links).toEqual(['Events', 'Clients', 'Gallery', 'Settings', 'Contact']);
+    expect(links).toEqual(['Events', 'Payments', 'Clients', 'Gallery', 'Settings', 'Contact']);
     const footerText = fixture.nativeElement.querySelector('footer')?.textContent ?? '';
     expect(footerText).toContain('All rights reserved');
   });

@@ -20,6 +20,18 @@ export interface CreateClientRequest {
   email?: string;
   address?: string;
   phoneNumber?: string;
+  eventId?: string;
+}
+
+export interface CreateClientResponse extends Client {
+  existingUser?: boolean;
+  loginCreated?: boolean;
+  defaultPassword?: string;
+  inviteToken?: string;
+  invitePath?: string;
+  joinUrl?: string;
+  expiresAt?: string;
+  eventId?: string;
 }
 
 export interface UpdateClientRequest {
@@ -31,10 +43,15 @@ export interface UpdateClientRequest {
 
 export interface ClientInviteResponse {
   clientId: string;
-  phoneNumber: string;
+  phoneNumber?: string;
+  existingUser?: boolean;
+  loginCreated?: boolean;
+  defaultPassword?: string;
   inviteToken: string;
   invitePath: string;
+  joinUrl?: string;
   expiresAt: string;
+  eventId?: string;
 }
 
 @Injectable({
@@ -47,16 +64,19 @@ export class ClientService {
     return this.api.get<Client[]>('/clients');
   }
 
-  createClient(payload: CreateClientRequest): Observable<Client> {
-    return this.api.post<Client>('/clients', payload);
+  createClient(payload: CreateClientRequest): Observable<CreateClientResponse> {
+    return this.api.post<CreateClientResponse>('/clients', payload);
   }
 
   updateClient(clientId: string, payload: UpdateClientRequest): Observable<Client> {
     return this.api.patch<Client>(`/clients/${clientId}`, payload);
   }
 
-  generateInvite(clientId: string): Observable<ClientInviteResponse> {
-    return this.api.post<ClientInviteResponse>(`/clients/${clientId}/invite`, {});
+  generateInvite(clientId: string, eventId?: string): Observable<ClientInviteResponse> {
+    return this.api.post<ClientInviteResponse>(
+      `/clients/${clientId}/invite`,
+      eventId ? { eventId } : {},
+    );
   }
 
   deleteClient(clientId: string): Observable<void> {

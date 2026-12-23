@@ -7,7 +7,13 @@
       <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-primary text-white flex items-center justify-center text-base font-semibold tracking-wider shadow-md">
         EA
       </div>
-      <h1 class="text-2xl font-semibold text-brand-text tracking-tight">Join Event Gallery</h1>
+      <h1 class="text-2xl font-semibold text-brand-text tracking-tight">
+        @if (joinInfo()?.mustChangePassword) {
+          Set Password &amp; Join Event
+        } @else {
+          Join Event Gallery
+        }
+      </h1>
       @if (joinInfo(); as info) {
         <p class="text-sm text-brand-accent">
           <strong class="text-brand-primary">{{ info.studioName }}</strong> invited you to join this event.
@@ -51,7 +57,48 @@
         </div>
       }
 
-      @if (isLoggedIn()) {
+      @if (info.mustChangePassword) {
+        <form class="space-y-4" [formGroup]="setPasswordForm" (ngSubmit)="submitSetPassword()">
+          <p class="text-xs text-brand-accent">
+            Enter the temporary default password shared by your photographer and choose your own password to join <strong>{{ info.eventName }}</strong>.
+          </p>
+
+          <div class="space-y-1.5">
+            <label for="jeName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Your Name</label>
+            <input id="jeName" formControlName="fullName" type="text"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all">
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="jeDefault" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Default Password *</label>
+            <input id="jeDefault" formControlName="defaultPassword" type="password" autocomplete="current-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="Temporary password from photographer">
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="jeNew" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">New Password *</label>
+            <input id="jeNew" formControlName="newPassword" type="password" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="At least 12 characters">
+            @if (setPasswordForm.controls.newPassword.touched && setPasswordForm.controls.newPassword.hasError('minlength')) {
+              <p class="text-xs text-brand-primary pt-0.5">Password must be at least 12 characters.</p>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="jeConfirm" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Confirm New Password *</label>
+            <input id="jeConfirm" formControlName="confirmPassword" type="password" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="Re-enter your new password">
+          </div>
+
+          <button type="submit" [disabled]="setPasswordForm.invalid || isJoining()"
+            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
+            {{ isJoining() ? 'Updating & Joining...' : 'Set Password & Join Event' }}
+          </button>
+        </form>
+      } @else if (isLoggedIn()) {
         <div class="space-y-3">
           <button type="button" (click)="joinEvent()" [disabled]="isJoining()"
             class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
@@ -63,19 +110,37 @@
           </a>
         </div>
       } @else {
-        <div class="space-y-3">
-          <p class="text-xs text-brand-accent text-center">
-            Sign in or create a customer account first, then you'll be joined to <strong>{{ info.eventName }}</strong>.
+        <form class="space-y-4" [formGroup]="loginJoinForm" (ngSubmit)="signInAndJoin()">
+          <p class="text-xs text-brand-accent">
+            Sign in below to join <strong>{{ info.eventName }}</strong>.
           </p>
-          <button type="button" (click)="goToLogin()"
-            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors shadow-sm">
-            Sign In to Join Event
+
+          <div class="space-y-1.5">
+            <label for="jeIdentifier" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Mobile Number or Email</label>
+            <input id="jeIdentifier" formControlName="identifier" type="text" autocomplete="username"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="Mobile number or email">
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="jePassword" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Password</label>
+            <input id="jePassword" formControlName="password" type="password" autocomplete="current-password"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
+              placeholder="Enter your password">
+          </div>
+
+          <button type="submit" [disabled]="loginJoinForm.invalid || isJoining()"
+            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
+            {{ isJoining() ? 'Signing In & Joining...' : 'Sign In & Join Event' }}
           </button>
-          <button type="button" (click)="goToRegister()"
-            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-brand-primary bg-brand-white hover:bg-brand-soft border border-brand-dark transition-colors">
-            Create Customer Account
-          </button>
-        </div>
+
+          @if (!info.existingAccount) {
+            <button type="button" (click)="goToRegister()"
+              class="w-full py-2.5 px-4 rounded-xl text-sm font-medium text-brand-primary bg-brand-white hover:bg-brand-soft border border-brand-dark transition-colors">
+              Create Customer Account
+            </button>
+          }
+        </form>
       }
     } @else {
       <div class="p-4 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm text-center">
