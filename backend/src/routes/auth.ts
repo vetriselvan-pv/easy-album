@@ -1,74 +1,405 @@
-import { FastifyPluginAsync } from 'fastify';
-import bcrypt from 'bcrypt';
-import { User } from '../models/User';
+import { FastifyPluginAsync } from "fastify";
+import bcrypt from "bcrypt";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { Client } from "../models/Client";
+import { Event } from "../models/Event";
+import { User } from "../models/User";
+import {
+  isEmailIdentifier,
+  isValidPhoneNumber,
+  normalizePhoneNumber,
+} from "../utils/phone";
 
-const authRoutes: FastifyPluginAsync = async (fastify, opts) => {
-  
-  fastify.post('/register', async (request, reply) => {
+const emailSchema = z
+  .string()
+  .trim()
+  .email("Please enter a valid email address")
+  .max(254, "Email must be at most 254 characters")
+  .transform((value) => value.toLowerCase());
+
+const phoneSchema = z
+  .string()
+  .trim()
+  .refine(isValidPhoneNumber, "Please enter a valid mobile number (10-15 digits)")
+  .transform(normalizePhoneNumber);
+
+const registerSchema = z
+  .object({
+    email: emailSchema.optional(),
+    phoneNumber: phoneSchema.optional(),
+    password: z
+      .string()
+      .min(12, "Password must be at least 12 characters")
+      .max(128, "Password must be at most 128 characters"),
+    fullName: z
+      .string()
+      .trim()
+      .max(120, "Full name must be at most 120 characters")
+      .optional()
+      .transform((value) => (value ? value : undefined)),
+    studioName: z
+      .string()
+      .trim()
+      .max(120, "Studio name must be at most 120 characters")
+      .optional()
+      .transform((value) => (value ? value : undefined)),
+    role: z.enum(["photographer", "customer"]).default("photographer"),
+  })
+  .refine((data) => Boolean(data.email || data.phoneNumber), {
+    message: "Email or mobile number is required",
+    path: ["email"],
+  });
+
+const loginSchema = z
+  .object({
+    identifier: z.string().trim().min(1).max(254).optional(),
+    email: z.string().trim().min(1).max(254).optional(),
+    phoneNumber: z.string().trim().min(1).max(30).optional(),
+    password: z.string().min(1, "Password is required").max(128),
+  })
+  .refine((data) => Boolean(data.identifier || data.email || data.phoneNumber), {
+    message: "Email or mobile number is required",
+    path: ["identifier"],
+  });
+
+const acceptInviteSchema = z.object({
+  inviteToken: z.string().trim().min(16, "Invalid invite token").max(200),
+  password: z
+    .string()
+    .min(12, "Password must be at least 12 characters")
+    .max(128, "Password must be at most 128 characters"),
+  fullName: z
+    .string()
+    .trim()
+    .max(120, "Full name must be at most 120 characters")
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+});
+
+const BCRYPT_SALT_ROUNDS = 12;
+const TOKEN_EXPIRES_IN = "7d";
+
+function hashInviteToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function signUserToken(
+  fastify: { jwt: { sign: (payload: object, options: { expiresIn: string }) => string } },
+  user: {
+    id: string;
+    email?: string;
+    phoneNumber?: string;
+    role?: string;
+  },
+) {
+  const userRole = user.role ?? "photographer";
+  return fastify.jwt.sign(
+    {
+      userId: user.id,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      scope: userRole,
+      role: userRole,
+    },
+    { expiresIn: TOKEN_EXPIRES_IN },
+  );
+}
+
+function serializeUser(user: {
+  id: string;
+  email?: string;
+  phoneNumber?: string;
+  fullName?: string;
+  studioName?: string;
+  role?: string;
+}) {
+  return {
+    id: user.id,
+    email: user.email,
+    phoneNumber: user.phoneNumber,
+    fullName: user.fullName,
+    studioName: user.studioName,
+    role: user.role ?? "photographer",
+  };
+}
+
+const authRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.post("/register", async (request, reply) => {
     try {
-      const { email, password, fullName } = request.body as any;
+      const parsed = registerSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: "Invalid registration data",
+          details: parsed.error.issues,
+        });
+      }
+      const { email, phoneNumber, password, fullName, studioName, role } = parsed.data;
 
-      if (!email || !password) {
-        return reply.code(400).send({ error: 'Email and password are required' });
+      if (email) {
+        const existingEmail = await User.findOne({ email });
+        if (existingEmail) {
+          return reply.code(409).send({ error: "Email already in use" });
+        }
       }
 
-      const existingUser = await User.findOne({ email });
-      if (existingUser) {
-        return reply.code(400).send({ error: 'Email already in use' });
+      if (phoneNumber) {
+        const existingPhone = await User.findOne({ phoneNumber });
+        if (existingPhone) {
+          return reply.code(409).send({ error: "Mobile number already in use" });
+        }
       }
 
-      const saltRounds = 10;
-      const passwordHash = await bcrypt.hash(password, saltRounds);
+      const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
 
       const newUser = new User({
         email,
+        phoneNumber,
+        fullName,
+        studioName,
         passwordHash,
-        fullName
+        role,
       });
 
       await newUser.save();
 
-      const token = fastify.jwt.sign({ userId: newUser._id, email: newUser.email });
+      const token = signUserToken(fastify, newUser);
 
       return reply.code(201).send({
-        message: 'User registered successfully',
+        message: "User registered successfully",
         token,
-        user: { id: newUser._id, email: newUser.email, fullName: newUser.fullName }
+        user: serializeUser(newUser),
       });
     } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        return reply.code(409).send({ error: "Email or mobile number already in use" });
+      }
       fastify.log.error(error);
-      return reply.code(500).send({ error: 'Internal server error' });
+      return reply.code(500).send({ error: "Internal server error" });
     }
   });
 
-  fastify.post('/login', async (request, reply) => {
+  fastify.post("/login", async (request, reply) => {
     try {
-      const { email, password } = request.body as any;
-
-      if (!email || !password) {
-        return reply.code(400).send({ error: 'Email and password are required' });
+      const parsed = loginSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: "Invalid login data",
+          details: parsed.error.issues,
+        });
       }
 
-      const user = await User.findOne({ email });
-      if (!user) {
-        return reply.code(401).send({ error: 'Invalid email or password' });
+      const rawIdentifier =
+        parsed.data.identifier ?? parsed.data.email ?? parsed.data.phoneNumber ?? "";
+      const password = parsed.data.password;
+
+      let query: Record<string, string>;
+      if (isEmailIdentifier(rawIdentifier)) {
+        const emailParsed = emailSchema.safeParse(rawIdentifier);
+        if (!emailParsed.success) {
+          return reply.code(400).send({ error: "Please enter a valid email address" });
+        }
+        query = { email: emailParsed.data };
+      } else {
+        const phoneParsed = phoneSchema.safeParse(rawIdentifier);
+        if (!phoneParsed.success) {
+          return reply
+            .code(400)
+            .send({ error: "Please enter a valid email address or mobile number" });
+        }
+        query = { phoneNumber: phoneParsed.data };
+      }
+
+      // passwordHash has select: false on the schema, so explicitly request it for verification.
+      const user = await User.findOne(query).select("+passwordHash");
+      if (!user || !user.passwordHash) {
+        return reply.code(401).send({ error: "Invalid credentials" });
       }
 
       const isMatch = await bcrypt.compare(password, user.passwordHash);
       if (!isMatch) {
-        return reply.code(401).send({ error: 'Invalid email or password' });
+        return reply.code(401).send({ error: "Invalid credentials" });
       }
 
-      const token = fastify.jwt.sign({ userId: user._id, email: user.email });
+      const token = signUserToken(fastify, user);
 
       return reply.send({
-        message: 'Login successful',
+        message: "Login successful",
         token,
-        user: { id: user._id, email: user.email, fullName: user.fullName }
+        user: serializeUser(user),
       });
     } catch (error) {
       fastify.log.error(error);
-      return reply.code(500).send({ error: 'Internal server error' });
+      return reply.code(500).send({ error: "Internal server error" });
+    }
+  });
+
+  // Public event join-link preview (shows safe summary + masked phone hint).
+  fastify.get("/join/:joinToken", async (request, reply) => {
+    const { joinToken } = request.params as { joinToken: string };
+    if (!joinToken || joinToken.length < 16) {
+      return reply.code(400).send({ error: "Invalid join link" });
+    }
+
+    const tokenHash = hashInviteToken(joinToken);
+    const event = await Event.findOne({
+      joinTokenHash: tokenHash,
+      joinExpiresAt: { $gt: new Date() },
+    })
+      .select("+joinTokenHash +joinExpiresAt")
+      .populate<{ photographerId: { fullName?: string; studioName?: string } }>(
+        "photographerId",
+        "fullName studioName",
+      )
+      .populate<{ clientId: { name: string; phoneNumber?: string; normalizedPhone?: string } }>(
+        "clientId",
+        "name phoneNumber normalizedPhone",
+      )
+      .lean();
+
+    if (!event) {
+      return reply.code(404).send({ error: "Join link is invalid or has expired" });
+    }
+
+    const photographer =
+      event.photographerId && typeof event.photographerId === "object"
+        ? event.photographerId
+        : null;
+    const client =
+      event.clientId && typeof event.clientId === "object" ? event.clientId : null;
+
+    const normalizedPhone =
+      client?.normalizedPhone ||
+      (client?.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : "");
+    const phoneHint = normalizedPhone ? `••••${normalizedPhone.slice(-4)}` : undefined;
+    const existingAccount = normalizedPhone
+      ? Boolean(await User.exists({ phoneNumber: normalizedPhone }))
+      : false;
+
+    return {
+      eventId: event._id.toString(),
+      eventName: event.eventName || client?.name || "Event Gallery",
+      eventDate: event.eventDate,
+      eventLocation: event.eventLocation,
+      studioName: photographer?.studioName || photographer?.fullName || "Photography Studio",
+      clientName: client?.name,
+      phoneHint,
+      requiresPhoneMatch: Boolean(normalizedPhone),
+      existingAccount,
+      expiresAt: event.joinExpiresAt,
+    };
+  });
+
+  // Public invite lookup so /invite/:token can display studio name and whether to create a password or sign in to merge.
+  fastify.get("/invite/:inviteToken", async (request, reply) => {
+    const { inviteToken } = request.params as { inviteToken: string };
+    if (!inviteToken || inviteToken.length < 16) {
+      return reply.code(400).send({ error: "Invalid invite token" });
+    }
+
+    const tokenHash = hashInviteToken(inviteToken);
+    const client = await Client.findOne({
+      inviteTokenHash: tokenHash,
+      inviteExpiresAt: { $gt: new Date() },
+    })
+      .select("+inviteTokenHash +inviteExpiresAt")
+      .populate<{ photographerId: { fullName?: string; studioName?: string } }>(
+        "photographerId",
+        "fullName studioName",
+      )
+      .lean();
+
+    if (!client) {
+      return reply.code(404).send({ error: "Invite link is invalid or has expired" });
+    }
+
+    const normalizedPhone = client.normalizedPhone || (client.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : "");
+    const existingUser = normalizedPhone
+      ? await User.exists({ phoneNumber: normalizedPhone })
+      : null;
+
+    const photographer =
+      client.photographerId && typeof client.photographerId === "object"
+        ? client.photographerId
+        : null;
+
+    return {
+      clientName: client.name,
+      phoneNumber: client.phoneNumber,
+      studioName: photographer?.studioName || photographer?.fullName || "Photography Studio",
+      existingAccount: Boolean(existingUser),
+      expiresAt: client.inviteExpiresAt,
+    };
+  });
+
+  // New customer claims an invite link by setting a password; their mobile number becomes their login.
+  fastify.post("/accept-invite", async (request, reply) => {
+    try {
+      const parsed = acceptInviteSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: "Invalid invite activation data",
+          details: parsed.error.issues,
+        });
+      }
+
+      const { inviteToken, password, fullName } = parsed.data;
+      const tokenHash = hashInviteToken(inviteToken);
+      const client = await Client.findOne({
+        inviteTokenHash: tokenHash,
+        inviteExpiresAt: { $gt: new Date() },
+      }).select("+inviteTokenHash +inviteExpiresAt");
+
+      if (!client) {
+        return reply.code(404).send({ error: "Invite link is invalid or has expired" });
+      }
+
+      const normalizedPhone = client.normalizedPhone || (client.phoneNumber ? normalizePhoneNumber(client.phoneNumber) : "");
+      if (!normalizedPhone || normalizedPhone.length < 10) {
+        return reply.code(400).send({ error: "This invite is missing a valid mobile number" });
+      }
+
+      const existingUser = await User.findOne({ phoneNumber: normalizedPhone });
+      if (existingUser) {
+        return reply.code(409).send({
+          error: "An account already exists for this mobile number. Please sign in to link this gallery.",
+          existingAccount: true,
+        });
+      }
+
+      const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+      const newUser = new User({
+        phoneNumber: normalizedPhone,
+        phoneVerified: true,
+        fullName: fullName || client.name,
+        passwordHash,
+        role: "customer",
+      });
+      await newUser.save();
+
+      client.customerUserId = newUser._id;
+      client.loginEnabled = true;
+      client.normalizedPhone = normalizedPhone;
+      client.inviteTokenHash = undefined;
+      client.inviteExpiresAt = undefined;
+      await client.save();
+
+      const token = signUserToken(fastify, newUser);
+
+      return reply.code(201).send({
+        message: "Customer account created and gallery linked",
+        token,
+        user: serializeUser(newUser),
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        return reply.code(409).send({
+          error: "An account already exists for this mobile number. Please sign in to link this gallery.",
+          existingAccount: true,
+        });
+      }
+      fastify.log.error(error);
+      return reply.code(500).send({ error: "Internal server error" });
     }
   });
 };

@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-brand-base p-6 lg:p-10">
+<div class="min-h-full bg-brand-base p-6 lg:p-10">
   
   <header class="mb-12 max-w-2xl mx-auto">
     <button routerLink="/dashboard" class="flex items-center text-brand-accent hover:text-brand-text transition-colors mb-6 text-sm font-medium">
@@ -7,51 +7,97 @@
       </svg>
       Dashboard
     </button>
-    <h1 class="text-3xl font-light text-brand-text tracking-tight border-b border-brand-dark/30 pb-4">New Gallery.</h1>
+    <h1 class="text-3xl font-semibold text-brand-text tracking-tight border-b border-brand-dark/30 pb-4">New Gallery.</h1>
   </header>
 
-  <div class="max-w-2xl mx-auto bg-brand-white border border-brand-dark/30 p-8 md:p-12 shadow-sm">
+  <div class="max-w-2xl mx-auto bg-brand-white border border-brand-dark/70 rounded-2xl p-8 md:p-12 shadow-card">
     <form class="space-y-8" (ngSubmit)="onSubmit()" [formGroup]="createForm">
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <!-- Client Name -->
+        <!-- Client Name (from Client Master) -->
         <div class="space-y-1">
-          <label for="clientName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Client Name *
-          </label>
-          <input id="clientName" formControlName="clientName" type="text"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-text transition-colors rounded-none"
-            placeholder="John & Jane">
+          <div class="flex items-center justify-between">
+            <label for="clientId" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+              Client Name *
+            </label>
+            <a routerLink="/dashboard/clients" class="text-xs text-brand-primary underline underline-offset-4 hover:text-brand-primaryHover">
+              + Manage Clients
+            </a>
+          </div>
+          <select id="clientId" formControlName="clientId" (change)="onClientChange()"
+            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
+            <option value="">{{ isLoadingMasters() ? 'Loading clients...' : 'Select a client' }}</option>
+            @for (client of clients(); track client.id) {
+              <option [value]="client.id">
+                {{ client.name }}{{ client.phoneNumber ? ' (' + client.phoneNumber + ')' : '' }}
+              </option>
+            }
+          </select>
+          @if (!isLoadingMasters() && clients().length === 0) {
+            <p class="mt-2 text-xs text-brand-accent">No clients yet. Add one in Client Master first.</p>
+          } @else if (createForm.controls.clientId.touched && createForm.controls.clientId.invalid) {
+            <p class="mt-2 text-xs text-red-600">Please select a client.</p>
+          }
         </div>
 
-        <!-- Client Email -->
+        <!-- Event Name (from Events Master) -->
         <div class="space-y-1">
-          <label for="clientEmail" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Client Email
-          </label>
-          <input id="clientEmail" formControlName="clientEmail" type="email"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-text transition-colors rounded-none"
-            placeholder="hello@example.com">
+          <div class="flex items-center justify-between">
+            <label for="eventId" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+              Event Name *
+            </label>
+            <a routerLink="/dashboard/events" class="text-xs text-brand-primary underline underline-offset-4 hover:text-brand-primaryHover">
+              + Manage Events
+            </a>
+          </div>
+          <select id="eventId" formControlName="eventId"
+            [attr.disabled]="!selectedClientId() ? '' : null"
+            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none disabled:opacity-50">
+            <option value="">
+              {{ !selectedClientId() ? 'Select a client first' : 'Select an event' }}
+            </option>
+            @for (event of filteredEvents(); track event.id) {
+              <option [value]="event.id">{{ eventOptionLabel(event) }}</option>
+            }
+          </select>
+          @if (selectedClientId() && !isLoadingMasters() && filteredEvents().length === 0) {
+            <p class="mt-2 text-xs text-brand-accent">No events for this client yet. Add one in Events first.</p>
+          } @else if (createForm.controls.eventId.touched && createForm.controls.eventId.invalid) {
+            <p class="mt-2 text-xs text-red-600">Please select an event.</p>
+          }
         </div>
       </div>
 
-      <!-- Event Date -->
-      <div class="space-y-1">
-        <label for="eventDate" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-          Event Date
-        </label>
-        <input id="eventDate" formControlName="eventDate" type="date"
-          class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-text transition-colors rounded-none">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Client PIN -->
+        <div class="space-y-1">
+          <label for="pin" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+            Client Access PIN *
+          </label>
+          <input id="pin" formControlName="pin" type="password" inputmode="numeric"
+            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
+            placeholder="4-12 digits">
+          <p class="mt-2 text-xs text-brand-accent">Clients enter this PIN to request gallery access.</p>
+        </div>
+
+        <!-- Expiry Date -->
+        <div class="space-y-1">
+          <label for="expiresAt" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+            Expires On *
+          </label>
+          <input id="expiresAt" formControlName="expiresAt" type="date"
+            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
+        </div>
       </div>
 
-      <!-- Album Limit -->
+      <!-- Selection Limit -->
       <div class="space-y-1">
-        <label for="albumLimit" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+        <label for="selectionLimit" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
           Selection Limit *
         </label>
-        <input id="albumLimit" formControlName="albumLimit" type="number" min="1"
-          class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-text transition-colors rounded-none"
-          placeholder="100">
+        <input id="selectionLimit" formControlName="selectionLimit" type="number" min="1" max="1000"
+          class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
+          placeholder="50">
         <p class="mt-2 text-xs text-brand-accent">The maximum number of photos the client is allowed to pick.</p>
       </div>
 
@@ -68,7 +114,7 @@
           Cancel
         </button>
         <button type="submit" [disabled]="!createForm.valid || isLoading()"
-          class="flex items-center px-8 py-2.5 bg-brand-text hover:bg-black text-brand-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          class="flex items-center px-8 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           @if (isLoading()) {
             <span class="mr-2">
               <svg class="animate-spin h-4 w-4 text-brand-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

@@ -1,0 +1,124 @@
+<div class="min-h-full bg-brand-base p-6 lg:p-10">
+
+  <header class="mb-10 border-b border-brand-dark/70 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Galleries Open for Selection.</h1>
+      <p class="text-brand-accent mt-1 text-sm">Choose your favorite photos from each event and submit your final selection</p>
+    </div>
+
+    <button
+      type="button"
+      (click)="toggleLinkForm()"
+      class="px-4 py-2.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-xs font-medium uppercase tracking-wider transition-colors self-start sm:self-auto">
+      {{ showLinkForm() ? 'Close' : '+ Link Another Studio' }}
+    </button>
+  </header>
+
+  @if (linkMessage()) {
+    <div class="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm">
+      {{ linkMessage() }}
+    </div>
+  }
+
+  @if (showLinkForm()) {
+    <section class="mb-8 p-5 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card space-y-3 max-w-2xl">
+      <h2 class="text-sm font-semibold text-brand-text">Merge another photographer's gallery</h2>
+      <p class="text-xs text-brand-accent">Paste the invite link or token sent by your second photographer to view all your galleries under this account.</p>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input
+          type="text"
+          [ngModel]="inviteInput()"
+          (ngModelChange)="inviteInput.set($event)"
+          placeholder="Paste invite link or token"
+          class="flex-1 px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all">
+        <button
+          type="button"
+          (click)="linkAnotherStudio()"
+          [disabled]="!inviteInput().trim() || isLinking()"
+          class="px-5 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50">
+          {{ isLinking() ? 'Linking...' : 'Link Gallery' }}
+        </button>
+      </div>
+      @if (linkError()) {
+        <p class="text-xs text-brand-primary">{{ linkError() }}</p>
+      }
+    </section>
+  }
+
+  @if (error()) {
+    <div class="mb-8 p-4 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm">
+      {{ error() }}
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="flex justify-center items-center h-64">
+      <svg class="animate-spin h-10 w-10 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
+      </svg>
+    </div>
+  } @else if (events().length === 0) {
+    <div class="text-center py-24 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card px-6">
+      <h2 class="text-xl font-semibold text-brand-text mb-2">No galleries are open for selection</h2>
+      <p class="text-brand-accent text-sm max-w-md mx-auto">
+        When your photographer opens an event gallery for photo selection, it will appear here. Have an invite link from a studio? Click <strong>+ Link Another Studio</strong> above.
+      </p>
+      <a routerLink="/customer/contact"
+        class="mt-6 inline-flex px-5 py-2.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-sm font-medium transition-colors">
+        Contact Studio
+      </a>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      @for (eventItem of events(); track eventItem.id) {
+        <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-6 hover:shadow-elevated hover:border-brand-primary/30 transition-all flex flex-col h-full">
+          <div class="flex justify-between items-start gap-3 mb-4">
+            <div class="min-w-0">
+              @if (eventItem.studioName) {
+                <span class="inline-block mb-1.5 px-2 py-0.5 rounded-full bg-brand-soft text-brand-primary text-[10px] font-semibold uppercase tracking-wider">
+                  {{ eventItem.studioName }}
+                </span>
+              }
+              <h2 class="text-lg font-semibold text-brand-text truncate">
+                {{ eventItem.eventName || eventItem.clientName || 'Event Gallery' }}
+              </h2>
+              <p class="text-xs text-brand-accent mt-0.5">{{ eventItem.eventLocation }}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-brand-soft text-brand-primary text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">
+              Open
+            </span>
+          </div>
+
+          <div class="space-y-3 mb-6 flex-grow text-sm">
+            <div class="flex justify-between">
+              <span class="text-brand-accent">Event Date</span>
+              <span class="text-brand-text">{{ eventItem.eventDate | date:'mediumDate':'UTC' }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-brand-accent">Photos</span>
+              <span class="text-brand-text">{{ eventItem.photoCount }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-brand-accent">Selection Limit</span>
+              <span class="text-brand-text">{{ eventItem.selectionLimit }} photos</span>
+            </div>
+            @if (eventItem.services.length > 0) {
+              <div class="flex flex-wrap gap-2 pt-1">
+                @for (service of eventItem.services; track service) {
+                  <span class="px-2.5 py-0.5 rounded-full bg-brand-soft border border-brand-primary/20 text-brand-primary text-[10px] uppercase tracking-wider font-medium">
+                    {{ serviceLabel(service) }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+
+          <button [routerLink]="['/customer/events', eventItem.id, 'photos']"
+            class="w-full px-4 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
+            Select Photos
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>

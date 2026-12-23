@@ -1,0 +1,661 @@
+{
+  "info": {
+    "name": "Easy Album API",
+    "description": "Complete Postman collection for Easy Album (Fastify + MongoDB + Cloudflare R2) covering Auth, Client Master, Events, Shoots, R2 Presigned Uploads, Client PIN Portal, and Customer Multi-Photographer Galleries.\n\nTokens and IDs are auto-saved to collection variables by test scripts so you can run requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "photographerToken", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "clientSessionToken", "value": "" },
+    { "key": "clientId", "value": "" },
+    { "key": "eventId", "value": "" },
+    { "key": "shootId", "value": "" },
+    { "key": "photoId", "value": "" },
+    { "key": "shareToken", "value": "" },
+    { "key": "inviteToken", "value": "" },
+    { "key": "joinToken", "value": "" },
+    { "key": "presignedUrl", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "API Welcome",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Photographer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) pm.collectionVariables.set('photographerToken', data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"studio@example.com\",\n  \"password\": \"StrongPassword@123\",\n  \"fullName\": \"Studio Owner\",\n  \"studioName\": \"Easy Album Studio\",\n  \"role\": \"photographer\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "Register Customer (Mobile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) pm.collectionVariables.set('customerToken', data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"+91 98765 43210\",\n  \"password\": \"StrongPassword@123\",\n  \"fullName\": \"Priya\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "Login Photographer (Email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) pm.collectionVariables.set('photographerToken', data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"studio@example.com\",\n  \"password\": \"StrongPassword@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login Customer (Mobile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) pm.collectionVariables.set('customerToken', data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"+91 98765 43210\",\n  \"password\": \"StrongPassword@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Get Client Invite Info",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/invite/{{inviteToken}}"
+          }
+        },
+        {
+          "name": "Accept Client Invite (New Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) pm.collectionVariables.set('customerToken', data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inviteToken\": \"{{inviteToken}}\",\n  \"fullName\": \"Priya\",\n  \"password\": \"StrongPassword@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/accept-invite"
+          }
+        },
+        {
+          "name": "Get Event Join Link Info",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/join/{{joinToken}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clients (Photographer)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{photographerToken}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Create Client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.id) pm.collectionVariables.set('clientId', data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Priya & Arun\",\n  \"phoneNumber\": \"+91 98765 43210\",\n  \"email\": \"priya@example.com\",\n  \"address\": \"Chennai, TN\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/clients"
+          }
+        },
+        {
+          "name": "List Clients",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/clients"
+          }
+        },
+        {
+          "name": "Get Client by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Update Client",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"Updated Address, Chennai\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Generate Client Login Invite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.inviteToken) pm.collectionVariables.set('inviteToken', data.inviteToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/clients/{{clientId}}/invite"
+          }
+        },
+        {
+          "name": "Delete Client",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/clients/{{clientId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events (Photographer)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{photographerToken}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Create Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.id) pm.collectionVariables.set('eventId', data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"eventName\": \"Wedding\",\n  \"eventDate\": \"2027-01-26T00:00:00.000Z\",\n  \"eventContact\": \"Arun - 9876543210\",\n  \"eventLocation\": \"Taj Coromandel, Chennai\",\n  \"services\": [\"CAMERA\", \"CANDID\", \"DRONE\", \"VIDEO\"],\n  \"notes\": \"Stage setup starts at 5 PM\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/events"
+          }
+        },
+        {
+          "name": "List Events",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/events"
+          }
+        },
+        {
+          "name": "Get Event by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "Update Event",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Updated timing: 6 PM\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "Generate Event Join Link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.joinToken) pm.collectionVariables.set('joinToken', data.joinToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/events/{{eventId}}/join-link"
+          }
+        },
+        {
+          "name": "Delete Event",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/events/{{eventId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shoots / Galleries (Photographer)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{photographerToken}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Create Shoot (Gallery)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.id) pm.collectionVariables.set('shootId', data.id);",
+                  "if (data.shareToken) pm.collectionVariables.set('shareToken', data.shareToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"eventId\": \"{{eventId}}\",\n  \"pin\": \"1234\",\n  \"selectionLimit\": 50,\n  \"expiresAt\": \"2027-06-01T23:59:59.999Z\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/shoots"
+          }
+        },
+        {
+          "name": "List Shoots",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/shoots"
+          }
+        },
+        {
+          "name": "Get Shoot by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/shoots/{{shootId}}"
+          }
+        },
+        {
+          "name": "Update Shoot",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selectionLimit\": 75\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/shoots/{{shootId}}"
+          }
+        },
+        {
+          "name": "Update Shoot Status (Open / Paid)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SELECTION_OPEN\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/shoots/{{shootId}}/status"
+          }
+        },
+        {
+          "name": "Delete Shoot",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/shoots/{{shootId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Photos & Cloudflare R2",
+      "item": [
+        {
+          "name": "1. Presign Upload URL (Get R2 Access)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.uploads && data.uploads[0]) {",
+                  "  pm.collectionVariables.set('photoId', data.uploads[0].photoId);",
+                  "  pm.collectionVariables.set('presignedUrl', data.uploads[0].url);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{photographerToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"files\": [\n    {\n      \"fileName\": \"sample.jpg\",\n      \"contentType\": \"image/jpeg\",\n      \"size\": 123911\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/photos/shoots/{{shootId}}/presign"
+          }
+        },
+        {
+          "name": "2. Upload File Directly to R2 (No JWT)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "image/jpeg" }],
+            "body": {
+              "mode": "file",
+              "file": { "src": "" }
+            },
+            "url": "{{presignedUrl}}"
+          }
+        },
+        {
+          "name": "3. Confirm Upload",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{photographerToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/photos/shoots/{{shootId}}/{{photoId}}/confirm"
+          }
+        },
+        {
+          "name": "List Event Photos (Paginated R2 URLs)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{photographerToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/photos/events/{{eventId}}?page=1&limit=12"
+          }
+        },
+        {
+          "name": "Export Selected Filenames (Photographer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{photographerToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/selections/shoots/{{shootId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer Portal (Logged-in Customer)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{customerToken}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Join Event via Join Link",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"joinToken\": \"{{joinToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/customer/join-event"
+          }
+        },
+        {
+          "name": "Link Another Studio Invite",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inviteToken\": \"{{inviteToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/customer/link-invite"
+          }
+        },
+        {
+          "name": "List Open Event Galleries",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/customer/events"
+          }
+        },
+        {
+          "name": "Get Event Gallery Photos (Paginated)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/customer/events/{{eventId}}/photos?page=1&limit=12"
+          }
+        },
+        {
+          "name": "Submit Selections (with Image Names)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selections\": [\n    {\n      \"photoId\": \"{{photoId}}\",\n      \"fileName\": \"sample.jpg\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/customer/events/{{eventId}}/submit"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Client Share-Link Portal (PIN Session)",
+      "item": [
+        {
+          "name": "Unlock Gallery with PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.sessionToken) pm.collectionVariables.set('clientSessionToken', data.sessionToken);",
+                  "if (data.shootId) pm.collectionVariables.set('shootId', data.shootId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/shoots/share/{{shareToken}}/access"
+          }
+        },
+        {
+          "name": "Get Client Shoot Gallery",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{clientSessionToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/shoots/client/{{shootId}}"
+          }
+        },
+        {
+          "name": "Get Client Selections",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{clientSessionToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/selections/client/{{shootId}}"
+          }
+        },
+        {
+          "name": "Toggle Photo Selection",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{clientSessionToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selected\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/selections/client/{{shootId}}/{{photoId}}"
+          }
+        },
+        {
+          "name": "Submit Client Selections",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{clientSessionToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/selections/client/{{shootId}}/submit"
+          }
+        },
+        {
+          "name": "Get Paid Original Downloads",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{clientSessionToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/photos/client/{{shootId}}/downloads"
+          }
+        }
+      ]
+    }
+  ]
+}

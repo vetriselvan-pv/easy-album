@@ -1,0 +1,135 @@
+<div class="min-h-full bg-brand-base p-6 lg:p-10">
+
+  <header class="mb-10 border-b border-brand-dark/30 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div>
+      <button routerLink="/dashboard/events" class="flex items-center text-brand-accent hover:text-brand-text transition-colors mb-4 text-sm font-medium">
+        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+        </svg>
+        Back to Events
+      </button>
+      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">
+        {{ eventInfo()?.eventName || eventInfo()?.clientName || 'Event Photos.' }}
+      </h1>
+      <p class="text-brand-accent mt-1 text-sm">
+        @if (eventInfo()) {
+          @if (eventInfo()!.clientName) {
+            <span>{{ eventInfo()!.clientName }} · </span>
+          }
+          <span>{{ eventInfo()!.eventDate | date:'mediumDate':'UTC' }} · </span>
+        }
+        <span>{{ total() }} {{ total() === 1 ? 'photo' : 'photos' }}</span>
+      </p>
+    </div>
+
+    <button routerLink="/dashboard"
+      class="px-5 py-2.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-sm font-medium transition-colors self-start sm:self-auto">
+      Galleries
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="mb-8 p-4 bg-red-50 border border-red-200 text-red-600 text-sm">
+      {{ error() }}
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="flex justify-center items-center h-64">
+      <svg class="animate-spin h-10 w-10 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
+      </svg>
+    </div>
+  } @else if (photos().length === 0 && !error()) {
+    <div class="text-center py-24 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card">
+      <h2 class="text-xl font-semibold text-brand-text mb-2">No photos uploaded for this event yet</h2>
+      <p class="text-brand-accent text-sm mb-8">Create a gallery linked to this event and upload photos to see them here.</p>
+      <button routerLink="/dashboard/create"
+        class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
+        Create Gallery
+      </button>
+    </div>
+  } @else {
+    <main class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+      @for (photo of photos(); track photo.id) {
+        <div
+          role="button"
+          tabindex="0"
+          (click)="openLightbox(photo)"
+          (keydown.enter)="openLightbox(photo)"
+          class="group relative block w-full bg-brand-white border border-brand-dark/60 rounded-2xl shadow-card aspect-[3/4] overflow-hidden cursor-pointer hover:border-brand-accent transition-colors">
+          @if (hasImageFailed(photo.id)) {
+            <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-brand-accent gap-2">
+              <p class="text-xs font-medium text-brand-text truncate max-w-full">{{ photo.fileName }}</p>
+              <p class="text-[11px]">Preview unavailable</p>
+              <a [href]="photo.url" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()"
+                class="text-[11px] font-medium text-brand-primary underline underline-offset-4 hover:text-brand-primaryHover">
+                Open Image
+              </a>
+            </div>
+          } @else {
+            <img
+              [src]="photo.url"
+              [alt]="photo.fileName"
+              decoding="async"
+              referrerpolicy="no-referrer"
+              (error)="markImageFailed(photo.id)"
+              class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90" />
+          }
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+            <p class="text-xs text-white truncate">{{ photo.fileName }}</p>
+            @if (photo.shootTitle) {
+              <p class="text-[10px] text-white/80 truncate">{{ photo.shootTitle }}</p>
+            }
+          </div>
+        </div>
+      }
+    </main>
+
+    <!-- Infinite scroll sentinel + fallback load more button -->
+    @if (hasMore()) {
+      <div #scrollSentinel class="py-10 flex flex-col items-center justify-center gap-4">
+        @if (isLoadingMore()) {
+          <div class="flex items-center gap-3 text-sm text-brand-accent">
+            <svg class="animate-spin h-5 w-5 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
+            </svg>
+            Loading more photos...
+          </div>
+        } @else {
+          <button type="button" (click)="loadNextPage()"
+            class="px-5 py-2 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-xs font-medium uppercase tracking-wider transition-colors">
+            Load More
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="py-10 text-center text-xs text-brand-accent uppercase tracking-wider">
+        Showing all {{ photos().length }} of {{ total() }} photos
+      </p>
+    }
+  }
+
+  <!-- Lightbox Modal -->
+  @if (activePhoto()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-brand-white/95 backdrop-blur-md p-6">
+      <button type="button" (click)="closeLightbox()" class="absolute top-6 right-6 p-2 text-brand-text hover:text-brand-primaryHover transition-colors">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+
+      <img [src]="activePhoto()!.url" [alt]="activePhoto()!.fileName"
+        class="max-h-[85vh] max-w-[90vw] object-contain shadow-md border border-brand-dark/20" />
+
+      <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-brand-white border border-brand-dark/30 px-6 py-3 shadow-sm">
+        <p class="text-xs text-brand-accent truncate max-w-[240px] md:max-w-none">{{ activePhoto()!.fileName }}</p>
+        <div class="w-px h-4 bg-brand-dark/50"></div>
+        <a [href]="activePhoto()!.url" target="_blank" rel="noopener noreferrer"
+          class="text-xs font-medium uppercase tracking-wider text-brand-text hover:text-brand-primaryHover whitespace-nowrap">
+          Open Original
+        </a>
+      </div>
+    </div>
+  }
+</div>

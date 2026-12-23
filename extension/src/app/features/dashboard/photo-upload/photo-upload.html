@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-brand-base p-6 lg:p-10">
+<div class="min-h-full bg-brand-base p-6 lg:p-10">
   
   <header class="mb-8">
     <button routerLink="/dashboard" class="flex items-center text-brand-accent hover:text-brand-text transition-colors mb-4 text-sm font-medium">
@@ -7,7 +7,7 @@
       </svg>
       Back to Dashboard
     </button>
-    <h1 class="text-3xl font-light text-brand-text tracking-tight pb-4 border-b border-brand-dark/30">Upload Photos.</h1>
+    <h1 class="text-3xl font-semibold text-brand-text tracking-tight pb-4 border-b border-brand-dark/30">Upload Photos.</h1>
   </header>
 
   <div class="grid lg:grid-cols-2 gap-8">
@@ -21,7 +21,7 @@
         (dragleave)="onDragLeave($event)" 
         (drop)="onDrop($event)"
         [class]="isDragging() ? 'border-brand-text bg-brand-dark/10' : 'border-brand-dark bg-brand-white hover:border-brand-accent'"
-        class="border border-dashed p-12 text-center transition-all duration-200 relative cursor-pointer">
+        class="border border-dashed border-brand-primary/30 rounded-2xl p-12 text-center transition-all duration-200 relative cursor-pointer">
         
         <input type="file" multiple accept="image/*" (change)="onFileSelected($event)" 
                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" [disabled]="isUploading()">
@@ -31,12 +31,18 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
           </svg>
           <h3 class="text-lg font-medium text-brand-text mb-1">Select or drag images</h3>
-          <p class="text-xs text-brand-accent uppercase tracking-wider">JPEG, PNG, or WEBP</p>
+          <p class="text-xs text-brand-accent uppercase tracking-wider">JPEG, PNG, WEBP, HEIC, HEIF, or TIFF (max 50 MiB)</p>
         </div>
       </div>
 
+      @if (batchError()) {
+        <div class="p-4 bg-red-50 border border-red-200 text-red-600 text-sm">
+          {{ batchError() }}
+        </div>
+      }
+
       <!-- Actions -->
-      <div class="flex items-center justify-between p-5 bg-brand-white border border-brand-dark/30 shadow-sm">
+      <div class="flex items-center justify-between p-5 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card">
         <div class="text-sm text-brand-text">
           <span class="font-semibold">{{ files().length }}</span> files ready
           @if (successfulUploads() > 0) {
@@ -44,7 +50,7 @@
           }
         </div>
         <button (click)="uploadAll()" [disabled]="isUploading() || files().length === 0"
-          class="px-6 py-2 bg-brand-text hover:bg-black text-brand-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          class="px-6 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           {{ isUploading() ? 'Uploading...' : 'Start Upload' }}
         </button>
       </div>
@@ -67,7 +73,7 @@
 
         <!-- File Items -->
         <ul class="space-y-3">
-          @for (item of files(); track item.file.name; let i = $index) {
+          @for (item of files(); track item.id; let i = $index) {
             <li class="p-4 bg-brand-base/50 border border-brand-base flex items-center gap-4">
               
               <div class="flex-1 min-w-0">
@@ -85,16 +91,20 @@
                 <!-- Progress Bar -->
                 <div class="h-1 w-full bg-brand-dark/30 overflow-hidden">
                   <div class="h-full transition-all duration-300"
-                    [class.bg-brand-text]="item.status === 'uploading'"
+                    [class.bg-brand-primary]="item.status === 'authorizing' || item.status === 'uploading' || item.status === 'confirming'"
                     [class.bg-green-600]="item.status === 'success'"
                     [class.bg-red-600]="item.status === 'error'"
                     [class.bg-brand-accent]="item.status === 'pending'"
                     [style.width]="item.status === 'success' ? '100%' : item.progress + '%'">
                   </div>
                 </div>
-                
+
+                <div class="text-xs text-brand-accent mt-1.5">
+                  {{ statusLabel(item.status) }}
+                </div>
+
                 @if (item.status === 'error') {
-                  <div class="text-xs text-red-600 mt-1.5">
+                  <div class="text-xs text-red-600 mt-1">
                     {{ item.errorMsg }}
                   </div>
                 }

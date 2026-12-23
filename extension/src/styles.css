@@ -1,3 +1,57 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #FAF6F7;
+    color: #241116;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: rgba(128, 0, 32, 0.16);
+    color: #800020;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #800020;
+  }
+}
+
+@layer components {
+  .modern-card {
+    @apply bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card;
+  }
+
+  .modern-btn-primary {
+    @apply bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl font-medium transition-all duration-150 shadow-sm;
+  }
+
+  .modern-btn-secondary {
+    @apply bg-brand-white hover:bg-brand-soft text-brand-text border border-brand-dark rounded-xl font-medium transition-all duration-150;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF6F7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D9C3C9;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #800020;
+}

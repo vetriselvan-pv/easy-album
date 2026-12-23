@@ -1,0 +1,50 @@
+<div class="min-h-full bg-brand-base p-6 lg:p-10">
+
+  <header class="mb-10 border-b border-brand-dark/30 pb-6">
+    <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Settings.</h1>
+    <p class="text-brand-accent mt-1 text-sm">Manage your studio account and storage configuration</p>
+  </header>
+
+  <div class="max-w-3xl space-y-6">
+    <section class="bg-brand-white border border-brand-dark/70 rounded-2xl p-6 md:p-8 shadow-card space-y-5">
+      <h2 class="text-sm font-medium text-brand-accent uppercase tracking-wider">Account</h2>
+
+      <div class="grid sm:grid-cols-2 gap-6 text-sm">
+        <div>
+          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">Name</span>
+          <span class="text-brand-text">{{ currentUser()?.fullName || '—' }}</span>
+        </div>
+        <div>
+          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">Email</span>
+          <span class="text-brand-text">{{ currentUser()?.email || '—' }}</span>
+        </div>
+        <div>
+          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">Role</span>
+          <span class="text-brand-text capitalize">{{ currentUser()?.role || 'photographer' }}</span>
+        </div>
+        <div>
+          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">API Endpoint</span>
+          <span class="text-brand-text break-all">{{ apiBaseUrl }}</span>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-brand-base flex justify-end">
+        <button type="button" (click)="logout()"
+          class="px-5 py-2 bg-brand-soft hover:bg-brand-dark/60 text-brand-primary rounded-lg border border-brand-dark/50 text-sm font-medium transition-colors">
+          Sign Out
+        </button>
+      </div>
+    </section>
+
+    <section class="bg-brand-white border border-brand-dark/70 rounded-2xl p-6 md:p-8 shadow-card space-y-3">
+      <h2 class="text-sm font-medium text-brand-accent uppercase tracking-wider">Storage</h2>
+      <p class="text-sm text-brand-text/80 leading-relaxed">
+        Photos are uploaded directly to private Cloudflare R2 storage using short-lived presigned URLs issued by your API under
+        <code class="px-1.5 py-0.5 bg-brand-base text-xs">eventname_clientname_clientnumber/</code>.
+      </p>
+      <p class="text-xs text-brand-accent">
+        Upload links expire after 10 minutes; preview and download links expire after 5 minutes.
+      </p>
+    </section>
+  </div>
+</div>

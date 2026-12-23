@@ -1,111 +1,153 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { GalleryService, Gallery, Photo } from '../../../core/services/gallery.service';
+import {
+  ClientPhoto,
+  ClientShootInfo,
+  DownloadItem,
+  GalleryService,
+} from '../../../core/services/gallery.service';
 
 @Component({
   selector: 'app-client-portal',
-  imports: [CommonModule],
-  templateUrl: './client-portal.html'
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './client-portal.html',
 })
 export class ClientPortal implements OnInit {
   private route = inject(ActivatedRoute);
   private galleryService = inject(GalleryService);
+  private fb = inject(FormBuilder);
 
-  token = signal<string>('');
-  gallery = signal<Gallery | null>(null);
-  photos = signal<Photo[]>([]);
-  
-  // Wishlist state
+  shareToken = signal<string>('');
+  shootId = signal<string>('');
+  sessionToken = signal<string>('');
+  shoot = signal<ClientShootInfo | null>(null);
+  photos = signal<ClientPhoto[]>([]);
+
   wishlistPhotoIds = signal<Set<string>>(new Set());
   isSubmitted = signal<boolean>(false);
 
-  // UI State
-  isLoading = signal<boolean>(true);
+  // PIN gate state
+  needsPin = signal<boolean>(true);
+  pinError = signal<string>('');
+  isUnlocking = signal<boolean>(false);
+  pinForm = this.fb.group({
+    pin: ['', [Validators.required, Validators.pattern(/^\d{4,12}$/)]],
+  });
+
+  // UI state
+  isLoading = signal<boolean>(false);
   error = signal<string>('');
-  activePhoto = signal<Photo | null>(null); // For Lightbox
+  activePhoto = signal<ClientPhoto | null>(null);
   showSubmissionModal = signal<boolean>(false);
   isSaving = signal<boolean>(false);
 
-  // Cloudflare R2 bucket base URL (placeholder, in reality returned by backend or configured here)
-  private readonly cdnBaseUrl = 'https://pub-your-cloudflare-r2-domain.r2.dev/'; // Ideally this comes from environment
+  // Paid original downloads (presigned R2 GET URLs)
+  isLoadingDownloads = signal<boolean>(false);
+  downloads = signal<DownloadItem[]>([]);
+  downloadError = signal<string>('');
 
   ngOnInit() {
-    const t = this.route.snapshot.paramMap.get('token') || '';
-    this.token.set(t);
-    if (t) {
-      this.loadGallery();
-    } else {
+    const token = this.route.snapshot.paramMap.get('token') || '';
+    this.shareToken.set(token);
+    if (!token) {
+      this.needsPin.set(false);
       this.error.set('Invalid or missing gallery token.');
-      this.isLoading.set(false);
     }
   }
 
-  loadGallery() {
-    this.galleryService.getGalleryByToken(this.token()).subscribe({
-      next: (data) => {
-        this.gallery.set(data.gallery);
-        this.photos.set(data.photos);
-        this.isSubmitted.set(data.gallery.isSubmitted);
-        
-        // Fetch current wishlist
-        this.galleryService.getWishlist(data.gallery._id).subscribe({
-          next: (wishlistData) => {
-            this.wishlistPhotoIds.set(new Set(wishlistData.photoIds));
-            this.isLoading.set(false);
-          },
-          error: () => {
-            this.isLoading.set(false);
-            // Ignore wishlist fetch error, assume empty
-          }
-        });
+  unlockGallery() {
+    this.pinForm.markAllAsTouched();
+    if (this.pinForm.invalid || !this.shareToken()) return;
+
+    this.isUnlocking.set(true);
+    this.pinError.set('');
+
+    const pin = (this.pinForm.value.pin ?? '').trim();
+    this.galleryService.requestClientAccess(this.shareToken(), pin).subscribe({
+      next: (access) => {
+        this.shootId.set(access.shootId);
+        this.sessionToken.set(access.sessionToken);
+        this.needsPin.set(false);
+        this.isUnlocking.set(false);
+        this.loadGallery();
       },
-      error: () => {
-        this.error.set('Failed to load gallery. The link might be invalid or expired.');
+      error: (err) => {
+        this.pinError.set(err.error?.error || 'Unable to access gallery with that PIN.');
+        this.isUnlocking.set(false);
+      },
+    });
+  }
+
+  loadGallery() {
+    this.isLoading.set(true);
+    this.error.set('');
+
+    this.galleryService.getClientShoot(this.shootId(), this.sessionToken()).subscribe({
+      next: (data) => {
+        this.shoot.set(data.shoot);
+        this.photos.set(data.photos);
+        this.isSubmitted.set(data.shoot.status !== 'SELECTION_OPEN');
+        this.wishlistPhotoIds.set(
+          new Set(data.photos.filter((photo) => photo.selected).map((photo) => photo.id)),
+        );
         this.isLoading.set(false);
-      }
+      },
+      error: (err) => {
+        if (err.status === 401) {
+          this.needsPin.set(true);
+          this.pinError.set('Your gallery session expired. Please enter your PIN again.');
+        } else {
+          this.error.set(err.error?.error || 'Failed to load gallery.');
+        }
+        this.isLoading.set(false);
+      },
     });
   }
 
   toggleWishlist(photoId: string, event: Event) {
-    event.stopPropagation(); // Prevent opening lightbox
-    
-    if (this.isSubmitted() || !this.gallery()) return;
+    event.stopPropagation();
+    const shoot = this.shoot();
+    if (this.isSubmitted() || !shoot) return;
 
-    const limit = this.gallery()!.albumLimit;
     const currentSet = new Set(this.wishlistPhotoIds());
-    
-    if (currentSet.has(photoId)) {
-      currentSet.delete(photoId);
-    } else {
-      if (currentSet.size >= limit) {
-        alert(`You can only select up to ${limit} photos.`);
-        return;
-      }
-      currentSet.add(photoId);
-    }
-    
-    this.wishlistPhotoIds.set(currentSet);
+    const nextSelected = !currentSet.has(photoId);
 
-    // Auto-save to backend
+    if (nextSelected && currentSet.size >= shoot.selectionLimit) {
+      alert(`You can only select up to ${shoot.selectionLimit} photos.`);
+      return;
+    }
+
+    if (nextSelected) {
+      currentSet.add(photoId);
+    } else {
+      currentSet.delete(photoId);
+    }
+    this.wishlistPhotoIds.set(currentSet);
     this.isSaving.set(true);
-    this.galleryService.updateWishlist(this.gallery()!._id, Array.from(currentSet)).subscribe({
-      next: () => this.isSaving.set(false),
-      error: () => {
-        // Revert on error
-        alert('Failed to save selection. Please try again.');
-        const revertedSet = new Set(this.wishlistPhotoIds());
-        if (revertedSet.has(photoId)) revertedSet.delete(photoId);
-        else revertedSet.add(photoId);
-        this.wishlistPhotoIds.set(revertedSet);
-        this.isSaving.set(false);
-      }
-    });
+
+    this.galleryService
+      .toggleClientSelection(shoot.id, photoId, nextSelected, this.sessionToken())
+      .subscribe({
+        next: (res) => {
+          this.wishlistPhotoIds.set(new Set(res.photoIds));
+          this.isSaving.set(false);
+        },
+        error: (err) => {
+          const revertedSet = new Set(this.wishlistPhotoIds());
+          if (nextSelected) revertedSet.delete(photoId);
+          else revertedSet.add(photoId);
+          this.wishlistPhotoIds.set(revertedSet);
+          this.isSaving.set(false);
+          alert(err.error?.error || 'Failed to save selection. Please try again.');
+        },
+      });
   }
 
-  openLightbox(photo: Photo) {
+  openLightbox(photo: ClientPhoto) {
     this.activePhoto.set(photo);
-    document.body.style.overflow = 'hidden'; // Prevent scrolling
+    document.body.style.overflow = 'hidden';
   }
 
   closeLightbox() {
@@ -114,22 +156,38 @@ export class ClientPortal implements OnInit {
   }
 
   confirmSubmission() {
-    if (!this.gallery()) return;
+    const shoot = this.shoot();
+    if (!shoot) return;
     this.isSaving.set(true);
-    this.galleryService.submitWishlist(this.gallery()!._id).subscribe({
-      next: () => {
+    this.galleryService.submitClientSelection(shoot.id, this.sessionToken()).subscribe({
+      next: (res) => {
+        this.shoot.set({ ...shoot, status: res.status });
         this.isSubmitted.set(true);
         this.showSubmissionModal.set(false);
         this.isSaving.set(false);
       },
-      error: () => {
-        alert('Failed to submit gallery.');
+      error: (err) => {
+        alert(err.error?.error || 'Failed to submit gallery.');
         this.isSaving.set(false);
-      }
+      },
     });
   }
 
-  getImageUrl(key: string) {
-    return `${this.cdnBaseUrl}${key}`;
+  loadDownloads() {
+    const shoot = this.shoot();
+    if (!shoot) return;
+
+    this.isLoadingDownloads.set(true);
+    this.downloadError.set('');
+    this.galleryService.getClientDownloads(shoot.id, this.sessionToken()).subscribe({
+      next: (res) => {
+        this.downloads.set(res.downloads);
+        this.isLoadingDownloads.set(false);
+      },
+      error: (err) => {
+        this.downloadError.set(err.error?.error || 'Downloads are not available yet.');
+        this.isLoadingDownloads.set(false);
+      },
+    });
   }
 }

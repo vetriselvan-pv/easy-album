@@ -1,8 +1,38 @@
 <div class="min-h-screen bg-brand-base text-brand-text relative font-sans">
-  
+
+  <!-- PIN Access Gate -->
+  @if (needsPin() && !error()) {
+    <div class="flex items-center justify-center min-h-screen p-6">
+      <div class="w-full max-w-md bg-brand-white border border-brand-dark/30 p-10 shadow-sm space-y-6">
+        <div class="text-center">
+          <h1 class="text-2xl font-light tracking-tight text-brand-text">Unlock Gallery.</h1>
+          <p class="mt-2 text-sm text-brand-accent">Enter the PIN provided by your photographer to access this gallery.</p>
+        </div>
+
+        <form class="space-y-5" [formGroup]="pinForm" (ngSubmit)="unlockGallery()">
+          <div class="space-y-1">
+            <label for="galleryPin" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">PIN</label>
+            <input id="galleryPin" formControlName="pin" type="password" inputmode="numeric"
+              class="w-full px-4 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors"
+              placeholder="4-12 digits">
+          </div>
+
+          @if (pinError()) {
+            <div class="text-red-600 text-sm">{{ pinError() }}</div>
+          }
+
+          <button type="submit" [disabled]="pinForm.invalid || isUnlocking()"
+            class="w-full py-3 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+            {{ isUnlocking() ? 'Verifying...' : 'Access Gallery' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  }
+
   <!-- Loading State -->
   @if (isLoading()) {
-    <svg class="animate-spin h-8 w-8 text-brand-text absolute top-6 left-1/2 -translate-x-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <svg class="animate-spin h-8 w-8 text-brand-primary absolute top-6 left-1/2 -translate-x-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
     </svg>
   }
@@ -17,107 +47,122 @@
     </div>
   }
 
-  @if (!isLoading() && !error() && gallery()) {
-    
+  @if (!needsPin() && !isLoading() && !error() && shoot()) {
+
     <!-- Sticky Header -->
     <header class="sticky top-0 z-40 bg-brand-white/90 backdrop-blur-md border-b border-brand-dark/30 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all">
       <div class="text-center sm:text-left">
-        <h1 class="text-lg md:text-xl font-light tracking-tight">{{ gallery()!.clientName }}</h1>
-        <p class="text-xs text-brand-accent uppercase tracking-widest mt-1">Select your favorites</p>
+        <h1 class="text-lg md:text-xl font-light tracking-tight">{{ shoot()!.title }}</h1>
+        <p class="text-xs text-brand-accent uppercase tracking-widest mt-1">{{ shoot()!.clientName }} — Select your favorites</p>
       </div>
-      
+
       <div class="flex items-center gap-6 w-full sm:w-auto justify-between sm:justify-end">
-        <!-- Counter -->
         <div class="flex flex-col items-end">
           <span class="text-[10px] uppercase tracking-wider text-brand-accent font-semibold">Selected</span>
           <span class="text-lg font-light"
-            [class.text-red-600]="wishlistPhotoIds().size >= gallery()!.albumLimit">
-            {{ wishlistPhotoIds().size }} <span class="text-brand-accent text-sm">/ {{ gallery()!.albumLimit }}</span>
+            [class.text-brand-primary]="wishlistPhotoIds().size >= shoot()!.selectionLimit">
+            {{ wishlistPhotoIds().size }} <span class="text-brand-accent text-sm">/ {{ shoot()!.selectionLimit }}</span>
           </span>
         </div>
 
         @if (!isSubmitted()) {
           <button (click)="showSubmissionModal.set(true)"
-            class="px-6 py-2 bg-brand-text hover:bg-black text-brand-white text-sm font-medium transition-colors">
+            class="px-6 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
             Submit
           </button>
-        }
-        
-        @if (isSubmitted()) {
+        } @else if (shoot()!.status === 'PAID') {
+          <button (click)="loadDownloads()" [disabled]="isLoadingDownloads()"
+            class="px-6 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50">
+            {{ isLoadingDownloads() ? 'Preparing...' : 'Download Originals' }}
+          </button>
+        } @else {
           <div class="px-5 py-2 bg-brand-base border border-brand-dark text-brand-text text-sm font-medium flex items-center">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-            Finalized
+            {{ shoot()!.status.replaceAll('_', ' ') }}
           </div>
         }
       </div>
     </header>
 
+    @if (downloadError() || downloads().length > 0) {
+      <section class="max-w-7xl mx-auto px-6 md:px-10 pt-6">
+        <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-5 space-y-3">
+          @if (downloadError()) {
+            <p class="text-sm text-red-600">{{ downloadError() }}</p>
+          } @else {
+            <p class="text-xs text-brand-accent uppercase tracking-wider">Temporary download links (valid for 5 minutes)</p>
+            <ul class="space-y-2">
+              @for (item of downloads(); track item.url) {
+                <li class="flex items-center justify-between text-sm">
+                  <span class="truncate pr-4">{{ item.fileName }}</span>
+                  <a [href]="item.url" target="_blank" rel="noopener noreferrer"
+                    class="text-brand-primary underline underline-offset-4 hover:text-brand-primaryHover whitespace-nowrap">
+                    Download
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    }
+
     <!-- Photo Grid -->
     <main class="p-6 md:p-10 max-w-7xl mx-auto">
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
-        
-        <!-- Individual Photo Card -->
-        @for (photo of photos(); track photo._id) {
+        @for (photo of photos(); track photo.id) {
           <div class="relative group bg-brand-white aspect-[3/4] cursor-pointer"
             (click)="openLightbox(photo)">
-            
-            <img [src]="getImageUrl(photo.thumbnailKey)" [alt]="photo.fileName" loading="lazy"
+
+            <img [src]="photo.thumbnailUrl" [alt]="'Photo ' + photo.id" loading="lazy"
               class="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90" />
-            
-            <!-- Wishlist Toggle Button (Top Right) -->
-            <button (click)="toggleWishlist(photo._id, $event)" 
+
+            <button (click)="toggleWishlist(photo.id, $event)"
               [disabled]="isSubmitted()"
               class="absolute top-3 right-3 p-2 bg-brand-white/80 backdrop-blur-sm border border-brand-dark/30 transition-all duration-200"
-              [class.text-red-600]="wishlistPhotoIds().has(photo._id)"
-              [class.border-red-200]="wishlistPhotoIds().has(photo._id)"
-              [class.bg-white]="wishlistPhotoIds().has(photo._id)"
-              [class.text-brand-accent]="!wishlistPhotoIds().has(photo._id)"
-              [class.md:opacity-0]="!wishlistPhotoIds().has(photo._id)"
-              [class.group-hover:opacity-100]="!wishlistPhotoIds().has(photo._id)"
-              [class.hover:text-brand-text]="!wishlistPhotoIds().has(photo._id)"
+              [class.text-brand-primary]="wishlistPhotoIds().has(photo.id)"
+              [class.border-brand-primary/30]="wishlistPhotoIds().has(photo.id)"
+              [class.bg-white]="wishlistPhotoIds().has(photo.id)"
+              [class.text-brand-accent]="!wishlistPhotoIds().has(photo.id)"
+              [class.md:opacity-0]="!wishlistPhotoIds().has(photo.id)"
+              [class.group-hover:opacity-100]="!wishlistPhotoIds().has(photo.id)"
+              [class.hover:text-brand-text]="!wishlistPhotoIds().has(photo.id)"
               [class.cursor-not-allowed]="isSubmitted()"
               [class.opacity-50]="isSubmitted()">
-              <svg class="w-5 h-5 transition-transform" 
-                   [class.scale-110]="wishlistPhotoIds().has(photo._id)" 
-                   [attr.fill]="wishlistPhotoIds().has(photo._id) ? 'currentColor' : 'none'" 
+              <svg class="w-5 h-5 transition-transform"
+                   [class.scale-110]="wishlistPhotoIds().has(photo.id)"
+                   [attr.fill]="wishlistPhotoIds().has(photo.id) ? 'currentColor' : 'none'"
                    stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
               </svg>
             </button>
 
-            <!-- Selection Border Indicator -->
             <div class="absolute inset-0 border-2 transition-colors duration-200 pointer-events-none"
-                 [class]="wishlistPhotoIds().has(photo._id) ? 'border-red-600' : 'border-transparent'"></div>
+                 [class]="wishlistPhotoIds().has(photo.id) ? 'border-brand-primary' : 'border-transparent'"></div>
           </div>
         }
-
       </div>
     </main>
 
     <!-- Lightbox Modal -->
     @if (activePhoto()) {
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-brand-white/95 backdrop-blur-md">
-        <!-- Close Button -->
-        <button (click)="closeLightbox()" class="absolute top-6 right-6 p-2 text-brand-text hover:text-black transition-colors">
+        <button (click)="closeLightbox()" class="absolute top-6 right-6 p-2 text-brand-text hover:text-brand-primaryHover transition-colors">
           <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
 
-        <!-- Lightbox Image -->
-        <img [src]="getImageUrl(activePhoto()!.previewKey)" class="max-h-[85vh] max-w-[90vw] object-contain shadow-md border border-brand-dark/20" />
+        <img [src]="activePhoto()!.previewUrl" class="max-h-[85vh] max-w-[90vw] object-contain shadow-md border border-brand-dark/20" />
 
-        <!-- Lightbox Action Bar -->
         <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex items-center gap-4 bg-brand-white border border-brand-dark/30 px-6 py-3 shadow-sm">
-          <p class="text-xs text-brand-accent tracking-wide truncate max-w-[150px] md:max-w-none">{{ activePhoto()!.fileName }}</p>
-          <div class="w-px h-4 bg-brand-dark/50"></div>
-          <button (click)="toggleWishlist(activePhoto()!._id, $event)" [disabled]="isSubmitted()"
+          <button (click)="toggleWishlist(activePhoto()!.id, $event)" [disabled]="isSubmitted()"
             class="flex items-center text-sm font-medium transition-colors whitespace-nowrap uppercase tracking-wider"
-            [class]="wishlistPhotoIds().has(activePhoto()!._id) ? 'text-red-600' : 'text-brand-text hover:text-black'">
-            <svg class="w-4 h-4 mr-2" [attr.fill]="wishlistPhotoIds().has(activePhoto()!._id) ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
+            [class]="wishlistPhotoIds().has(activePhoto()!.id) ? 'text-brand-primary' : 'text-brand-text hover:text-brand-primaryHover'">
+            <svg class="w-4 h-4 mr-2" [attr.fill]="wishlistPhotoIds().has(activePhoto()!.id) ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
             </svg>
-            {{ wishlistPhotoIds().has(activePhoto()!._id) ? 'Selected' : 'Select' }}
+            {{ wishlistPhotoIds().has(activePhoto()!.id) ? 'Selected' : 'Select' }}
           </button>
         </div>
       </div>
@@ -126,11 +171,10 @@
     <!-- Submission Confirmation Modal -->
     @if (showSubmissionModal()) {
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4">
-        <div class="bg-brand-white border border-brand-dark/30 p-10 max-w-md w-full shadow-lg">
-          
-          <h3 class="text-2xl font-light text-brand-text mb-4">Finalize Selections</h3>
+        <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-10 max-w-md w-full shadow-elevated">
+          <h3 class="text-2xl font-semibold text-brand-text mb-4">Finalize Selections</h3>
           <p class="text-sm text-brand-text/80 mb-8 leading-relaxed">
-            You have selected <strong>{{ wishlistPhotoIds().size }}</strong> out of {{ gallery()!.albumLimit }} photos.<br><br>
+            You have selected <strong>{{ wishlistPhotoIds().size }}</strong> out of {{ shoot()!.selectionLimit }} photos.<br><br>
             Once submitted, your choices will be sent to the photographer and cannot be modified. Ready to finalize?
           </p>
 
@@ -140,23 +184,24 @@
               Cancel
             </button>
             <button (click)="confirmSubmission()" [disabled]="isSaving()"
-              class="px-6 py-2.5 bg-brand-text hover:bg-black text-brand-white text-sm font-medium transition-colors flex items-center">
-              <svg class="animate-spin h-4 w-4 text-brand-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-              </svg>
+              class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors flex items-center">
+              @if (isSaving()) {
+                <svg class="animate-spin h-4 w-4 text-brand-white mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
+                </svg>
+              }
               Submit Selections
             </button>
           </div>
         </div>
       </div>
     }
-
   }
 
   <!-- Auto-save notification toast -->
   @if (isSaving() && !showSubmissionModal()) {
     <div class="fixed bottom-6 right-6 bg-brand-white text-brand-text px-5 py-2.5 border border-brand-dark/30 shadow-md flex items-center text-sm z-40">
-      <svg class="animate-spin h-4 w-4 text-brand-text mr-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="animate-spin h-4 w-4 text-brand-primary mr-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
       </svg>
       Saving...

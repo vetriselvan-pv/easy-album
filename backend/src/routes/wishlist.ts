@@ -1,98 +1,92 @@
 import { FastifyPluginAsync } from 'fastify';
-import { Wishlist } from '../models/Wishlist';
-import { Gallery } from '../models/Gallery';
+import { z } from 'zod';
 import { Photo } from '../models/Photo';
+import { Selection } from '../models/Selection';
+import { Shoot } from '../models/Shoot';
+import { verifyClientShootSession } from '../plugins/client-session';
+import { photographerScope } from '../utils/rbac';
 
-const wishlistRoutes: FastifyPluginAsync = async (fastify, opts) => {
-  
-  // Get wishlist for a gallery
-  fastify.get('/:galleryId', async (request, reply) => {
-    try {
-      const { galleryId } = request.params as { galleryId: string };
-      
-      let wishlist = await Wishlist.findOne({ galleryId });
-      
-      if (!wishlist) {
-        // Return empty wishlist instead of 404
-        return reply.send({ galleryId, photoIds: [] });
-      }
+const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i);
 
-      return reply.send(wishlist);
-    } catch (error) {
-      fastify.log.error(error);
-      return reply.code(500).send({ error: 'Failed to fetch wishlist' });
+const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.get('/client/:shootId', async (request, reply) => {
+    const { shootId } = request.params as { shootId: string };
+    if (!objectIdSchema.safeParse(shootId).success) return reply.code(400).send({ error: 'Invalid shoot id' });
+    if (!(await verifyClientShootSession(fastify, request, shootId))) {
+      return reply.code(401).send({ error: 'A valid gallery session is required' });
     }
+    const selection = await Selection.findOne({ shootId });
+    return { shootId, photoIds: (selection?.photoIds ?? []).map(String) };
   });
 
-  // Update wishlist (Add/Remove items)
-  fastify.put('/:galleryId', async (request, reply) => {
-    try {
-      const { galleryId } = request.params as { galleryId: string };
-      const { photoIds } = request.body as { photoIds: string[] };
-
-      const gallery = await Gallery.findById(galleryId);
-      if (!gallery) {
-        return reply.code(404).send({ error: 'Gallery not found' });
-      }
-
-      if (gallery.isSubmitted) {
-        return reply.code(400).send({ error: 'Gallery is already submitted and cannot be modified' });
-      }
-
-      if (photoIds.length > gallery.albumLimit) {
-        return reply.code(400).send({ error: `Cannot select more than the album limit of ${gallery.albumLimit} photos` });
-      }
-
-      // Verify all photoIds actually exist and belong to the gallery
-      const validPhotosCount = await Photo.countDocuments({ _id: { $in: photoIds }, galleryId });
-      if (validPhotosCount !== photoIds.length) {
-         return reply.code(400).send({ error: 'Some photos do not exist or belong to another gallery' });
-      }
-
-      let wishlist = await Wishlist.findOne({ galleryId });
-      if (wishlist) {
-        wishlist.photoIds = photoIds as any;
-        wishlist.updatedAt = new Date();
-        await wishlist.save();
-      } else {
-        wishlist = new Wishlist({
-          galleryId,
-          photoIds
-        });
-        await wishlist.save();
-      }
-
-      return reply.send(wishlist);
-    } catch (error) {
-      fastify.log.error(error);
-      return reply.code(500).send({ error: 'Failed to update wishlist' });
+  fastify.put('/client/:shootId/:photoId', async (request, reply) => {
+    const { shootId, photoId } = request.params as { shootId: string; photoId: string };
+    const parsed = z.object({ selected: z.boolean() }).safeParse(request.body);
+    if (![shootId, photoId].every((id) => objectIdSchema.safeParse(id).success) || !parsed.success) {
+      return reply.code(400).send({ error: 'Invalid selection request' });
     }
+    if (!(await verifyClientShootSession(fastify, request, shootId))) {
+      return reply.code(401).send({ error: 'A valid gallery session is required' });
+    }
+
+    const shoot = await Shoot.findById(shootId);
+    if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
+    if (shoot.status !== 'SELECTION_OPEN' || shoot.expiresAt.getTime() <= Date.now()) {
+      return reply.code(409).send({ error: 'Selection is closed or expired' });
+    }
+    const photo = await Photo.exists({ _id: photoId, shootId, uploadStatus: 'UPLOADED' });
+    if (!photo) return reply.code(404).send({ error: 'Photo not found' });
+
+    let selection = await Selection.findOne({ shootId });
+    if (!selection) selection = await Selection.create({ shootId, photoIds: [] });
+    const currentlySelected = selection.photoIds.some((id) => id.toString() === photoId);
+    if (parsed.data.selected && !currentlySelected) {
+      if (selection.photoIds.length >= shoot.selectionLimit) {
+        return reply.code(409).send({ error: `Selection limit is ${shoot.selectionLimit}` });
+      }
+      selection.photoIds.push(photoId as never);
+    } else if (!parsed.data.selected && currentlySelected) {
+      selection.photoIds = selection.photoIds.filter((id) => id.toString() !== photoId);
+    }
+    await selection.save();
+    return { photoIds: selection.photoIds.map(String), count: selection.photoIds.length, limit: shoot.selectionLimit };
   });
 
-  // Submit wishlist and lock gallery
-  fastify.post('/:galleryId/submit', async (request, reply) => {
-    try {
-      const { galleryId } = request.params as { galleryId: string };
-
-      const gallery = await Gallery.findById(galleryId);
-      if (!gallery) {
-        return reply.code(404).send({ error: 'Gallery not found' });
-      }
-
-      if (gallery.isSubmitted) {
-        return reply.code(400).send({ error: 'Gallery is already submitted' });
-      }
-
-      gallery.isSubmitted = true;
-      await gallery.save();
-
-      return reply.send({ message: 'Gallery submitted successfully', gallery });
-    } catch (error) {
-      fastify.log.error(error);
-      return reply.code(500).send({ error: 'Failed to submit gallery' });
+  fastify.post('/client/:shootId/submit', async (request, reply) => {
+    const { shootId } = request.params as { shootId: string };
+    if (!objectIdSchema.safeParse(shootId).success) return reply.code(400).send({ error: 'Invalid shoot id' });
+    if (!(await verifyClientShootSession(fastify, request, shootId))) {
+      return reply.code(401).send({ error: 'A valid gallery session is required' });
     }
+    const shoot = await Shoot.findById(shootId);
+    if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
+    if (shoot.status !== 'SELECTION_OPEN' || shoot.expiresAt.getTime() <= Date.now()) {
+      return reply.code(409).send({ error: 'Selection is already closed or expired' });
+    }
+    shoot.status = 'SELECTION_SUBMITTED';
+    await shoot.save();
+    const selection = await Selection.findOne({ shootId });
+    return { status: shoot.status, selectedCount: selection?.photoIds.length ?? 0 };
   });
 
+  fastify.get('/shoots/:shootId', { preValidation: [fastify.authenticate] }, async (request, reply) => {
+    const { shootId } = request.params as { shootId: string };
+    if (!objectIdSchema.safeParse(shootId).success) return reply.code(400).send({ error: 'Invalid shoot id' });
+    const shoot = await Shoot.findOne(photographerScope(request.user, { _id: shootId }));
+    if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
+    const selection = await Selection.findOne({ shootId });
+    const photos = await Photo.find({
+      _id: { $in: selection?.photoIds ?? [] },
+      shootId,
+      uploadStatus: 'UPLOADED',
+    }).select('fileName');
+    return {
+      shootId,
+      photoIds: photos.map((photo) => photo.id),
+      filenames: photos.map((photo) => photo.fileName),
+      csv: ['filename', ...photos.map((photo) => `"${photo.fileName.replaceAll('"', '""')}"`)].join('\n'),
+    };
+  });
 };
 
 export default wishlistRoutes;

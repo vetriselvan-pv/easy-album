@@ -1,23 +1,18 @@
-<div class="min-h-screen bg-brand-base p-6 lg:p-10">
+<div class="min-h-full bg-brand-base p-6 lg:p-10">
   
   <!-- Header -->
   <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-12 border-b border-brand-dark/30 pb-6">
     <div>
-      <h1 class="text-3xl font-light text-brand-text tracking-tight">Galleries.</h1>
+      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Galleries.</h1>
       <p class="text-brand-accent mt-1 text-sm">Manage and share your client collections</p>
     </div>
-    <div class="flex items-center space-x-4 w-full sm:w-auto justify-between sm:justify-end">
-      <button routerLink="/dashboard/create" 
-        class="flex-1 sm:flex-none flex items-center justify-center px-5 py-2.5 bg-brand-text hover:bg-black text-brand-white text-sm font-medium transition-colors shadow-sm">
+    <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+      <button routerLink="/dashboard/create"
+        class="flex-1 sm:flex-none flex items-center justify-center px-5 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors shadow-sm">
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
         </svg>
         New Gallery
-      </button>
-      <button (click)="logout()" class="p-2.5 text-brand-accent hover:text-brand-text transition-colors">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-        </svg>
       </button>
     </div>
   </header>
@@ -32,7 +27,7 @@
   <!-- Loading State -->
   @if (isLoading()) {
     <div class="flex justify-center items-center h-64">
-      <svg class="animate-spin h-10 w-10 text-brand-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="animate-spin h-10 w-10 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
       </svg>
     </div>
@@ -40,10 +35,10 @@
 
   <!-- Empty State -->
   @if (!isLoading() && galleries().length === 0) {
-    <div class="text-center py-24 bg-brand-white border border-brand-dark/30 shadow-sm">
-      <h3 class="text-xl font-light text-brand-text mb-2">No galleries yet</h3>
+    <div class="text-center py-24 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card">
+      <h3 class="text-xl font-semibold text-brand-text mb-2">No galleries yet</h3>
       <p class="text-brand-accent text-sm mb-8">Create your first gallery to start sharing photos.</p>
-      <button routerLink="/dashboard/create" class="px-6 py-2.5 bg-brand-text hover:bg-black text-brand-white text-sm font-medium transition-colors">
+      <button routerLink="/dashboard/create" class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
         Create Gallery
       </button>
     </div>
@@ -52,38 +47,49 @@
   <!-- Galleries Grid -->
   @if (!isLoading() && galleries().length > 0) {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      @for (gallery of galleries(); track gallery._id) {
-        <div class="group relative bg-brand-white border border-brand-dark/30 p-6 hover:shadow-md hover:border-brand-accent transition-all flex flex-col h-full">
+      @for (gallery of galleries(); track gallery.id) {
+        <div class="group relative bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-6 hover:shadow-elevated hover:border-brand-primary/30 transition-all flex flex-col h-full">
           
           <div class="flex justify-between items-start mb-6">
             <div>
-              <h3 class="text-lg font-medium text-brand-text mb-1">{{ gallery.clientName }}</h3>
-              <p class="text-xs text-brand-accent">{{ gallery.clientEmail }}</p>
+              <h3 class="text-lg font-medium text-brand-text mb-1">{{ gallery.title }}</h3>
+              <p class="text-xs text-brand-accent">{{ gallery.clientName }}</p>
             </div>
-            <span class="inline-flex items-center px-2 py-1 text-[10px] uppercase tracking-wider font-semibold"
-              [class]="gallery.isSubmitted ? 'bg-green-50 text-green-700' : 'bg-brand-base text-brand-text'">
-              {{ gallery.isSubmitted ? 'Submitted' : 'Selecting' }}
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold"
+              [class]="gallery.status === 'PAID' || gallery.status === 'SELECTION_SUBMITTED' ? 'bg-green-50 text-green-700' : 'bg-brand-base text-brand-text'">
+              {{ gallery.status.replaceAll('_', ' ') }}
             </span>
           </div>
 
           <div class="space-y-3 mb-8 flex-grow">
             <div class="flex justify-between text-sm">
-              <span class="text-brand-accent">Date</span>
-              <span class="text-brand-text">{{ (gallery.eventDate | date:'mediumDate') || '—' }}</span>
+              <span class="text-brand-accent">Expires</span>
+              <span class="text-brand-text">{{ (gallery.expiresAt | date:'mediumDate') || '—' }}</span>
             </div>
             <div class="flex justify-between text-sm">
               <span class="text-brand-accent">Limit</span>
-              <span class="text-brand-text">{{ gallery.albumLimit }} photos</span>
+              <span class="text-brand-text">{{ gallery.selectionLimit }} photos</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-3 pt-4 border-t border-brand-base">
-            <button [routerLink]="['/dashboard/upload', gallery._id]"
-              class="flex-1 px-4 py-2 bg-brand-base hover:bg-brand-dark text-brand-text text-sm font-medium transition-colors text-center border border-brand-dark/50">
+          <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-brand-base">
+            <button [routerLink]="['/dashboard/upload', gallery.id]"
+              class="flex-1 px-4 py-2 bg-brand-soft hover:bg-brand-dark/60 text-brand-primary rounded-lg text-sm font-medium transition-colors text-center border border-brand-dark/50">
               Manage
             </button>
-            <button (click)="copyLink(gallery.accessToken)" title="Copy Share Link"
-              class="px-4 py-2 bg-brand-text hover:bg-black text-brand-white transition-colors text-sm font-medium flex items-center justify-center">
+            @if (gallery.status === 'DRAFT') {
+              <button (click)="publishShoot(gallery)"
+                class="px-4 py-2 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl transition-colors text-sm font-medium">
+                Publish
+              </button>
+            } @else if (gallery.status === 'SELECTION_SUBMITTED' || gallery.status === 'APPROVED') {
+              <button (click)="markPaid(gallery)"
+                class="px-4 py-2 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl transition-colors text-sm font-medium">
+                Mark Paid
+              </button>
+            }
+            <button (click)="copyLink(gallery.shareToken)" [disabled]="!gallery.shareToken" title="Copy Share Link"
+              class="px-4 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm transition-colors text-sm font-medium flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
               Share
             </button>
           </div>

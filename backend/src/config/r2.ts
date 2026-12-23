@@ -1,25 +1,53 @@
-import { S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { env } from './env';
 
-export const getR2Client = () => {
-  const accountId = process.env.R2_ACCOUNT_ID;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+const r2Client = new S3Client({
+  region: 'auto',
+  endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  credentials: {
+    accessKeyId: env.R2_ACCESS_KEY_ID,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+  },
+});
 
-  if (!accountId || !accessKeyId || !secretAccessKey) {
-    throw new Error('R2 credentials are not fully defined in environment variables');
-  }
+export const r2Service = {
+  createUploadUrl(key: string, contentType: string, contentLength: number) {
+    const command = new PutObjectCommand({
+      Bucket: env.R2_BUCKET_NAME,
+      Key: key,
+      ContentType: contentType,
+      ContentLength: contentLength,
+    });
 
-  // Cloudflare R2 endpoint format: https://<ACCOUNT_ID>.r2.cloudflarestorage.com
-  const endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
+    return getSignedUrl(r2Client, command, {
+      expiresIn: 600,
+      signableHeaders: new Set(['content-type', 'content-length']),
+    });
+  },
 
-  return new S3Client({
-    region: 'auto',
-    endpoint,
-    credentials: {
-      accessKeyId,
-      secretAccessKey,
-    },
-  });
+  createDownloadUrl(key: string) {
+    return getSignedUrl(
+      r2Client,
+      new GetObjectCommand({ Bucket: env.R2_BUCKET_NAME, Key: key }),
+      { expiresIn: 300 },
+    );
+  },
+
+  async getObjectMetadata(key: string) {
+    const result = await r2Client.send(
+      new HeadObjectCommand({ Bucket: env.R2_BUCKET_NAME, Key: key }),
+    );
+    return { contentLength: result.ContentLength, contentType: result.ContentType };
+  },
+
+  deleteObject(key: string) {
+    return r2Client.send(new DeleteObjectCommand({ Bucket: env.R2_BUCKET_NAME, Key: key }));
+  },
 };
-
-export const r2Client = process.env.R2_ACCOUNT_ID ? getR2Client() : null;
