@@ -2,7 +2,7 @@
   <!-- Rich burgundy atmospheric overlay -->
   <div class="absolute inset-0 bg-gradient-to-br from-brand-primary/80 via-brand-primaryDark/85 to-[#2A000B]/90 backdrop-blur-[2px]"></div>
 
-  <div class="w-full max-w-md p-8 sm:p-10 space-y-7 bg-brand-white rounded-2xl shadow-elevated border border-white/20 relative z-10">
+  <div class="w-full max-w-md p-8 sm:p-10 space-y-6 bg-brand-white rounded-2xl shadow-elevated border border-white/20 relative z-10">
 
     <div class="text-center space-y-3">
       <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-primary text-white flex items-center justify-center text-base font-semibold tracking-wider shadow-md">
@@ -13,94 +13,174 @@
           {{ isLoginMode() ? 'Welcome back' : 'Create account' }}
         </h2>
         <p class="mt-1.5 text-sm text-brand-accent">
-          {{   'Sign in to continue to Easy Album.' }}
+          {{ isLoginMode() ? 'Sign in to continue to Easy Album.' : 'Start managing and sharing your event galleries.' }}
         </p>
       </div>
     </div>
 
-    <form class="space-y-4" (ngSubmit)="onSubmit()" [formGroup]="authForm">
+    <!-- Sign-in method toggle (Password vs WhatsApp OTP) -->
+    @if (isLoginMode()) {
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-brand-base border border-brand-dark/70">
+        <button
+          type="button"
+          (click)="setLoginMethod(false)"
+          class="py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all"
+          [class]="!useWhatsAppOtp() ? 'bg-brand-primary text-white shadow-sm' : 'text-brand-accent hover:text-brand-text'">
+          Password
+        </button>
+        <button
+          type="button"
+          (click)="setLoginMethod(true)"
+          class="py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all"
+          [class]="useWhatsAppOtp() ? 'bg-brand-primary text-white shadow-sm' : 'text-brand-accent hover:text-brand-text'">
+          WhatsApp OTP
+        </button>
+      </div>
+    }
 
-      <!-- Full Name & Role (Register Only) -->
-      @if (!isLoginMode()) {
+    <!-- WhatsApp OTP Login Flow -->
+    @if (isLoginMode() && useWhatsAppOtp()) {
+      <form class="space-y-4" [formGroup]="otpForm" (ngSubmit)="otpSent() ? verifyOtp() : sendOtp()">
         <div class="space-y-1.5">
-          <label for="fullName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Full Name</label>
-          <input id="fullName" formControlName="fullName" type="text" autocomplete="name"
+          <label for="otpPhone" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">WhatsApp Mobile Number</label>
+          <input id="otpPhone" formControlName="phoneNumber" type="tel" autocomplete="tel"
+            [attr.readonly]="otpSent() ? '' : null"
             class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
-            placeholder="Jane Doe">
+            placeholder="+91 98765 43210">
         </div>
 
-        <div class="space-y-1.5">
-          <label for="role" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Account Type</label>
-          <select id="role" formControlName="role"
-            class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all">
-            <option value="photographer">Photographer</option>
-            <option value="customer">Customer</option>
-          </select>
-        </div>
-
-        @if (authForm.value.role === 'photographer') {
+        @if (otpSent()) {
           <div class="space-y-1.5">
-            <label for="studioName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Studio Name</label>
-            <input id="studioName" formControlName="studioName" type="text"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
-              placeholder="Your Photography Studio">
+            <div class="flex items-center justify-between">
+              <label for="otpCode" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">6-Digit OTP</label>
+              <button type="button" (click)="resetOtpStep()" class="text-xs text-brand-primary hover:text-brand-primaryHover underline underline-offset-4">
+                Change number
+              </button>
+            </div>
+            <input id="otpCode" formControlName="otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-center tracking-[0.35em] font-semibold text-base text-brand-text focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
+              placeholder="••••••">
           </div>
         }
-      }
 
-      <!-- Email or Mobile Number -->
-      <div class="space-y-1.5">
-        <label for="email" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-          {{ !isLoginMode() && authForm.value.role === 'customer' ? 'Mobile Number' : 'Email or Mobile Number' }}
-        </label>
-        <input id="email" formControlName="email" type="text" autocomplete="username"
-          class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
-          [placeholder]="!isLoginMode() && authForm.value.role === 'customer' ? '+91 98765 43210' : 'hello@example.com or 9876543210'">
-        @if (authForm.controls.email.touched && authForm.controls.email.invalid) {
-          <p class="text-xs text-brand-primary pt-0.5">Please enter your email address or mobile number.</p>
+        @if (infoMessage()) {
+          <div class="rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs px-4 py-2.5">
+            {{ infoMessage() }}
+          </div>
         }
-      </div>
 
-      <!-- Password -->
-      <div class="space-y-1.5">
-        <label for="password" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Password</label>
-        <input id="password" formControlName="password" type="password"
-          [attr.autocomplete]="isLoginMode() ? 'current-password' : 'new-password'"
-          class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
-          placeholder="••••••••">
-        @if (!isLoginMode() && authForm.controls.password.touched && authForm.controls.password.hasError('minlength')) {
-          <p class="text-xs text-brand-primary pt-0.5">Password must be at least 12 characters.</p>
-        } @else if (!isLoginMode()) {
-          <p class="text-xs text-brand-accent pt-0.5">Use at least 12 characters.</p>
+        @if (devOtpHint()) {
+          <div class="rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-xs px-4 py-2.5">
+            Dev mode OTP: <strong class="tracking-widest">{{ devOtpHint() }}</strong>
+          </div>
         }
-      </div>
 
-      <!-- Error Message -->
-      @if (error()) {
-        <div class="rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm px-4 py-2.5">
-          {{ error() }}
+        @if (error()) {
+          <div class="rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm px-4 py-2.5">
+            {{ error() }}
+          </div>
+        }
+
+        <button type="submit" [disabled]="otpForm.invalid || isLoading()"
+          class="w-full flex justify-center items-center py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm mt-4">
+          @if (isLoading()) {
+            <span class="mr-2">
+              <svg class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
+              </svg>
+            </span>
+          }
+          {{ otpSent() ? 'Verify & Sign In' : 'Send WhatsApp OTP' }}
+        </button>
+
+        @if (otpSent()) {
+          <button type="button" (click)="sendOtp()" [disabled]="isLoading()"
+            class="w-full text-center text-xs font-medium text-brand-primary hover:text-brand-primaryHover transition-colors">
+            Resend OTP
+          </button>
+        }
+      </form>
+    } @else {
+      <!-- Password Login / Registration Form -->
+      <form class="space-y-4" (ngSubmit)="onSubmit()" [formGroup]="authForm">
+
+        @if (!isLoginMode()) {
+          <div class="space-y-1.5">
+            <label for="fullName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Full Name</label>
+            <input id="fullName" formControlName="fullName" type="text" autocomplete="name"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
+              placeholder="Jane Doe">
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="role" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Account Type</label>
+            <select id="role" formControlName="role"
+              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all">
+              <option value="photographer">Photographer</option>
+              <option value="customer">Customer</option>
+            </select>
+          </div>
+
+          @if (authForm.value.role === 'photographer') {
+            <div class="space-y-1.5">
+              <label for="studioName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Studio Name</label>
+              <input id="studioName" formControlName="studioName" type="text"
+                class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
+                placeholder="Your Photography Studio">
+            </div>
+          }
+        }
+
+        <div class="space-y-1.5">
+          <label for="email" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
+            {{ !isLoginMode() && authForm.value.role === 'customer' ? 'Mobile Number' : 'Email or Mobile Number' }}
+          </label>
+          <input id="email" formControlName="email" type="text" autocomplete="username"
+            class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
+            [placeholder]="!isLoginMode() && authForm.value.role === 'customer' ? '+91 98765 43210' : 'hello@example.com or 9876543210'">
+          @if (authForm.controls.email.touched && authForm.controls.email.invalid) {
+            <p class="text-xs text-brand-primary pt-0.5">Please enter your email address or mobile number.</p>
+          }
         </div>
-      }
 
-      <!-- Submit Button -->
-      <button type="submit" [disabled]="!authForm.valid || isLoading()"
-        class="w-full flex justify-center items-center py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover focus:outline-none focus:ring-2 focus:ring-brand-primary/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm mt-6">
-        @if (isLoading()) {
-          <span class="mr-2">
-            <svg class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-            </svg>
-          </span>
+        <div class="space-y-1.5">
+          <label for="password" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Password</label>
+          <input id="password" formControlName="password" type="password"
+            [attr.autocomplete]="isLoginMode() ? 'current-password' : 'new-password'"
+            class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text placeholder-brand-accent/60 focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 transition-all"
+            placeholder="••••••••">
+          @if (!isLoginMode() && authForm.controls.password.touched && authForm.controls.password.hasError('minlength')) {
+            <p class="text-xs text-brand-primary pt-0.5">Password must be at least 12 characters.</p>
+          } @else if (!isLoginMode()) {
+            <p class="text-xs text-brand-accent pt-0.5">Use at least 12 characters.</p>
+          }
+        </div>
+
+        @if (error()) {
+          <div class="rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm px-4 py-2.5">
+            {{ error() }}
+          </div>
         }
-        {{ isLoginMode() ? 'Sign In' : 'Create Account' }}
-      </button>
-    </form>
 
-    <!-- <div class="text-center pt-2 border-t border-brand-dark/50">
+        <button type="submit" [disabled]="!authForm.valid || isLoading()"
+          class="w-full flex justify-center items-center py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover focus:outline-none focus:ring-2 focus:ring-brand-primary/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm mt-6">
+          @if (isLoading()) {
+            <span class="mr-2">
+              <svg class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
+              </svg>
+            </span>
+          }
+          {{ isLoginMode() ? 'Sign In' : 'Create Account' }}
+        </button>
+      </form>
+    }
+
+    <div class="text-center pt-2 border-t border-brand-dark/50">
       <button type="button" (click)="toggleMode()" class="text-sm font-medium text-brand-primary hover:text-brand-primaryHover transition-colors">
         {{ isLoginMode() ? "Don't have an account? Sign up" : 'Already have an account? Sign in' }}
       </button>
-    </div> -->
+    </div>
 
   </div>
 </div>

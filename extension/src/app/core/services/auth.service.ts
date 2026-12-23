@@ -57,6 +57,15 @@ export interface JoinLinkInfoResponse {
   expiresAt: string;
 }
 
+export interface SendOtpResponse {
+  message: string;
+  phoneNumber: string;
+  expiresIn: number;
+  resendIn: number;
+  delivered: boolean;
+  devOtp?: string;
+}
+
 const TOKEN_STORAGE_KEY = 'jwtToken';
 const USER_STORAGE_KEY = 'authUser';
 
@@ -182,6 +191,27 @@ export class AuthService {
       .post<AuthResponse>(`${this.authBaseUrl}/accept-invite`, {
         inviteToken,
         password,
+        ...(trimmedName ? { fullName: trimmedName } : {}),
+      })
+      .pipe(tap((res) => this.saveSession(res)));
+  }
+
+  sendWhatsAppOtp(phoneNumber: string): Observable<SendOtpResponse> {
+    return this.http.post<SendOtpResponse>(`${this.authBaseUrl}/whatsapp/send-otp`, {
+      phoneNumber: phoneNumber.trim(),
+    });
+  }
+
+  verifyWhatsAppOtp(
+    phoneNumber: string,
+    otp: string,
+    fullName?: string,
+  ): Observable<AuthResponse> {
+    const trimmedName = fullName?.trim();
+    return this.http
+      .post<AuthResponse>(`${this.authBaseUrl}/whatsapp/verify-otp`, {
+        phoneNumber: phoneNumber.trim(),
+        otp: otp.trim(),
         ...(trimmedName ? { fullName: trimmedName } : {}),
       })
       .pipe(tap((res) => this.saveSession(res)));

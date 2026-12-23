@@ -161,4 +161,42 @@ describe('Login', () => {
     expect(component.error()).toBe('Password is required');
     expect(component.isLoading()).toBe(false);
   });
+
+  it('sends and verifies WhatsApp OTP to sign in a customer', () => {
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.setLoginMethod(true);
+    component.otpForm.controls.phoneNumber.setValue('9876543210');
+    component.sendOtp();
+
+    const sendReq = httpMock.expectOne(`${API_BASE_URL}/auth/whatsapp/send-otp`);
+    expect(sendReq.request.method).toBe('POST');
+    expect(sendReq.request.body).toEqual({ phoneNumber: '9876543210' });
+    sendReq.flush({
+      message: 'OTP generated',
+      phoneNumber: '9876543210',
+      expiresIn: 300,
+      resendIn: 30,
+      delivered: false,
+      devOtp: '654321',
+    });
+
+    expect(component.otpSent()).toBe(true);
+    expect(component.devOtpHint()).toBe('654321');
+
+    component.otpForm.controls.otp.setValue('654321');
+    component.verifyOtp();
+
+    const verifyReq = httpMock.expectOne(`${API_BASE_URL}/auth/whatsapp/verify-otp`);
+    expect(verifyReq.request.method).toBe('POST');
+    expect(verifyReq.request.body).toEqual({ phoneNumber: '9876543210', otp: '654321' });
+    verifyReq.flush({
+      message: 'WhatsApp OTP verified successfully',
+      token: 'otp-customer-jwt',
+      user: { id: 'cust-1', phoneNumber: '9876543210', role: 'customer' },
+    });
+
+    expect(authService.getToken()).toBe('otp-customer-jwt');
+    expect(navigateSpy).toHaveBeenCalledWith(['/customer/events']);
+  });
 });

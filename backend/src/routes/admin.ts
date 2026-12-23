@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { Client } from '../models/Client';
 import { Event } from '../models/Event';
+import { NotificationLog } from '../models/NotificationLog';
 import { Photo } from '../models/Photo';
 import { Shoot } from '../models/Shoot';
 import { User } from '../models/User';
@@ -161,6 +162,20 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
       phoneNumber: user.phoneNumber,
       role: user.role,
       createdAt: user.createdAt,
+    }));
+  });
+
+  fastify.get('/notifications', { preValidation: [fastify.authenticateSuperAdmin] }, async () => {
+    const logs = await NotificationLog.find().sort({ createdAt: -1 }).limit(100).lean();
+    return logs.map((log) => ({
+      id: log._id.toString(),
+      recipientPhone: log.recipientPhone,
+      recipientRole: log.recipientRole,
+      eventType: log.eventType,
+      message: log.message,
+      status: log.status,
+      error: log.error,
+      createdAt: log.createdAt,
     }));
   });
 };

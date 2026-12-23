@@ -8,6 +8,7 @@ import { Photo } from '../models/Photo';
 import { Selection } from '../models/Selection';
 import { Shoot } from '../models/Shoot';
 import { User } from '../models/User';
+import { whatsappService } from '../services/whatsapp';
 import { normalizePhoneNumber } from '../utils/phone';
 import { isSuperAdmin } from '../utils/rbac';
 
@@ -193,13 +194,24 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     await client.save();
 
     const [photographer, openShootExists] = await Promise.all([
-      User.findById(event.photographerId, { fullName: 1, studioName: 1 }).lean(),
+      User.findById(event.photographerId, { fullName: 1, studioName: 1, phoneNumber: 1 }).lean(),
       Shoot.exists({
         photographerId: event.photographerId,
         eventId: event._id,
         status: 'SELECTION_OPEN',
       }),
     ]);
+
+    if (photographer?.phoneNumber) {
+      await whatsappService.notifySafe({
+        to: photographer.phoneNumber,
+        recipientRole: 'photographer',
+        eventType: 'CUSTOMER_JOINED_EVENT',
+        photographerId: event.photographerId,
+        eventId: event._id,
+        message: `${client.name} (${userPhone || 'customer'}) has joined the "${event.eventName || 'Event'}" gallery.`,
+      });
+    }
 
     return reply.send({
       joined: true,
@@ -504,11 +516,50 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       }),
     );
 
+    const fileNames = validPhotos.map((photo) => photo.fileName);
+    const previewList =
+      fileNames.length <= 5
+        ? fileNames.join(', ')
+        : `${fileNames.slice(0, 5).join(', ')} (+${fileNames.length - 5} more)`;
+
+    const photographer = await User.findById(event.photographerId, {
+      fullName: 1,
+      studioName: 1,
+      phoneNumber: 1,
+    }).lean();
+    const customerPhone = getCustomerPhone(request.user as AuthenticatedUser) || clientDoc?.normalizedPhone || clientDoc?.phoneNumber;
+    const eventLabel = event.eventName || clientDoc?.name || 'Event';
+
+    await Promise.all([
+      photographer?.phoneNumber
+        ? whatsappService.notifySafe({
+            to: photographer.phoneNumber,
+            recipientRole: 'photographer',
+            eventType: 'SELECTIONS_SUBMITTED',
+            photographerId: event.photographerId,
+            eventId: event._id,
+            shootId: openShoots[0]._id,
+            message: `${clientDoc?.name || 'Customer'} submitted ${validPhotos.length} photo(s) for "${eventLabel}": ${previewList}`,
+          })
+        : Promise.resolve(null),
+      customerPhone
+        ? whatsappService.notifySafe({
+            to: customerPhone,
+            recipientRole: 'customer',
+            eventType: 'SELECTIONS_SUBMITTED',
+            photographerId: event.photographerId,
+            eventId: event._id,
+            shootId: openShoots[0]._id,
+            message: `Your ${validPhotos.length} selected photo(s) for "${eventLabel}" have been sent to ${photographer?.studioName || photographer?.fullName || 'your photographer'}.`,
+          })
+        : Promise.resolve(null),
+    ]);
+
     return reply.send({
       eventId,
       status: 'SELECTION_SUBMITTED',
       selectedCount: validPhotos.length,
-      fileNames: validPhotos.map((photo) => photo.fileName),
+      fileNames,
       submittedAt,
     });
   });

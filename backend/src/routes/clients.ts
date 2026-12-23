@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { Client } from '../models/Client';
 import { Event } from '../models/Event';
+import { User } from '../models/User';
+import { whatsappService } from '../services/whatsapp';
 import { isValidPhoneNumber, normalizePhoneNumber } from '../utils/phone';
 import { photographerScope } from '../utils/rbac';
 
@@ -210,6 +212,18 @@ const clientRoutes: FastifyPluginAsync = async (fastify) => {
     client.inviteExpiresAt = inviteExpiresAt;
     client.loginEnabled = true;
     await client.save();
+
+    const photographer = await User.findById(client.photographerId, { fullName: 1, studioName: 1 }).lean();
+    const studioName = photographer?.studioName || photographer?.fullName || 'Photography Studio';
+    const inviteUrl = whatsappService.buildAppUrl(`/#/invite/${inviteToken}`);
+
+    await whatsappService.notifySafe({
+      to: normalizedPhone,
+      recipientRole: 'customer',
+      eventType: 'CLIENT_INVITE',
+      photographerId: client.photographerId,
+      message: `Hello ${client.name}, ${studioName} has invited you to access your Easy Album galleries. Open this link to sign in or activate your account: ${inviteUrl}`,
+    });
 
     return reply.code(201).send({
       clientId: client.id,

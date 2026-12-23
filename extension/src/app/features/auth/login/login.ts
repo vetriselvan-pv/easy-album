@@ -16,6 +16,11 @@ export class Login implements OnInit {
   private fb = inject(FormBuilder);
 
   isLoginMode = signal(true);
+  useWhatsAppOtp = signal(false);
+  otpSent = signal(false);
+  devOtpHint = signal('');
+  infoMessage = signal('');
+
   isLoading = signal(false);
   error = signal('');
 
@@ -27,6 +32,11 @@ export class Login implements OnInit {
     role: ['photographer' as UserRole],
   });
 
+  otpForm = this.fb.group({
+    phoneNumber: ['', [Validators.required, Validators.maxLength(30)]],
+    otp: ['', [Validators.pattern(/^\d{6}$/)]],
+  });
+
   ngOnInit() {
     const mode = this.route.snapshot.queryParamMap.get('mode');
     const role = this.route.snapshot.queryParamMap.get('role');
@@ -35,12 +45,28 @@ export class Login implements OnInit {
     }
     if (mode === 'register' && this.isLoginMode()) {
       this.toggleMode();
+    } else if (mode === 'otp') {
+      this.setLoginMethod(true);
+    }
+  }
+
+  setLoginMethod(useOtp: boolean) {
+    this.useWhatsAppOtp.set(useOtp);
+    this.error.set('');
+    this.infoMessage.set('');
+    if (!useOtp) {
+      this.otpSent.set(false);
+      this.devOtpHint.set('');
     }
   }
 
   toggleMode() {
     const nextIsLoginMode = !this.isLoginMode();
     this.isLoginMode.set(nextIsLoginMode);
+    this.useWhatsAppOtp.set(false);
+    this.otpSent.set(false);
+    this.devOtpHint.set('');
+    this.infoMessage.set('');
     this.error.set('');
 
     const passwordControl = this.authForm.controls.password;
@@ -86,12 +112,7 @@ export class Login implements OnInit {
     request$.subscribe({
       next: () => {
         this.isLoading.set(false);
-        const redirect = this.route.snapshot.queryParamMap.get('redirect');
-        if (redirect && redirect.startsWith('/')) {
-          this.router.navigateByUrl(redirect);
-          return;
-        }
-        this.router.navigate([this.auth.getHomeRoute()]);
+        this.navigateAfterAuth();
       },
       error: (err) => {
         const detailMessage = err.error?.details?.[0]?.message;
@@ -99,5 +120,75 @@ export class Login implements OnInit {
         this.isLoading.set(false);
       },
     });
+  }
+
+  sendOtp() {
+    this.otpForm.controls.phoneNumber.markAsTouched();
+    if (this.otpForm.controls.phoneNumber.invalid || this.isLoading()) return;
+
+    const phoneNumber = (this.otpForm.value.phoneNumber ?? '').trim();
+    this.isLoading.set(true);
+    this.error.set('');
+    this.infoMessage.set('');
+    this.devOtpHint.set('');
+
+    this.auth.sendWhatsAppOtp(phoneNumber).subscribe({
+      next: (res) => {
+        this.isLoading.set(false);
+        this.otpSent.set(true);
+        this.infoMessage.set(res.message);
+        if (res.devOtp) {
+          this.devOtpHint.set(res.devOtp);
+        }
+        this.otpForm.controls.otp.setValidators([Validators.required, Validators.pattern(/^\d{6}$/)]);
+        this.otpForm.controls.otp.updateValueAndValidity();
+      },
+      error: (err) => {
+        const detailMessage = err.error?.details?.[0]?.message;
+        this.error.set(detailMessage || err.error?.error || 'Failed to send WhatsApp OTP');
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  verifyOtp() {
+    this.otpForm.markAllAsTouched();
+    if (this.otpForm.invalid || this.isLoading()) return;
+
+    const phoneNumber = (this.otpForm.value.phoneNumber ?? '').trim();
+    const otp = (this.otpForm.value.otp ?? '').trim();
+    this.isLoading.set(true);
+    this.error.set('');
+
+    this.auth.verifyWhatsAppOtp(phoneNumber, otp).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.navigateAfterAuth();
+      },
+      error: (err) => {
+        const detailMessage = err.error?.details?.[0]?.message;
+        this.error.set(detailMessage || err.error?.error || 'OTP verification failed');
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  resetOtpStep() {
+    this.otpSent.set(false);
+    this.devOtpHint.set('');
+    this.infoMessage.set('');
+    this.error.set('');
+    this.otpForm.controls.otp.setValue('');
+    this.otpForm.controls.otp.clearValidators();
+    this.otpForm.controls.otp.updateValueAndValidity();
+  }
+
+  private navigateAfterAuth() {
+    const redirect = this.route.snapshot.queryParamMap.get('redirect');
+    if (redirect && redirect.startsWith('/')) {
+      this.router.navigateByUrl(redirect);
+      return;
+    }
+    this.router.navigate([this.auth.getHomeRoute()]);
   }
 }

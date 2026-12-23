@@ -9,7 +9,9 @@ import { Event } from '../models/Event';
 import { Photo } from '../models/Photo';
 import { Selection } from '../models/Selection';
 import { Shoot, shootStatuses } from '../models/Shoot';
+import { User } from '../models/User';
 import { verifyClientShootSession } from '../plugins/client-session';
+import { whatsappService } from '../services/whatsapp';
 import { photographerScope } from '../utils/rbac';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i);
@@ -140,6 +142,45 @@ const galleryRoutes: FastifyPluginAsync = async (fastify) => {
       { new: true, runValidators: true },
     );
     if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
+
+    if (parsed.data.status === 'SELECTION_OPEN' || parsed.data.status === 'PAID') {
+      const [client, photographer] = await Promise.all([
+        shoot.clientId
+          ? Client.findById(shoot.clientId, { name: 1, phoneNumber: 1, normalizedPhone: 1 }).lean()
+          : Client.findOne({ photographerId: shoot.photographerId, name: shoot.clientName })
+              .select('name phoneNumber normalizedPhone')
+              .lean(),
+        User.findById(shoot.photographerId, { fullName: 1, studioName: 1 }).lean(),
+      ]);
+      const customerPhone = client?.normalizedPhone || client?.phoneNumber;
+      const studioName = photographer?.studioName || photographer?.fullName || 'Photography Studio';
+      const customerName = client?.name || shoot.clientName;
+
+      if (customerPhone) {
+        if (parsed.data.status === 'SELECTION_OPEN') {
+          await whatsappService.notifySafe({
+            to: customerPhone,
+            recipientRole: 'customer',
+            eventType: 'GALLERY_OPENED',
+            photographerId: shoot.photographerId,
+            eventId: shoot.eventId,
+            shootId: shoot._id,
+            message: `Hello ${customerName}, your "${shoot.title}" gallery from ${studioName} is now open for photo selection (limit: ${shoot.selectionLimit}). Sign in at ${whatsappService.buildAppUrl('/#/login')} to pick your favorites.`,
+          });
+        } else if (parsed.data.status === 'PAID') {
+          await whatsappService.notifySafe({
+            to: customerPhone,
+            recipientRole: 'customer',
+            eventType: 'GALLERY_PAID',
+            photographerId: shoot.photographerId,
+            eventId: shoot.eventId,
+            shootId: shoot._id,
+            message: `Thank you ${customerName}! Payment is confirmed for "${shoot.title}" from ${studioName}. Your high-resolution original downloads are now ready.`,
+          });
+        }
+      }
+    }
+
     return shoot;
   });
 

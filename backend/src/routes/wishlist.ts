@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { Photo } from '../models/Photo';
 import { Selection } from '../models/Selection';
 import { Shoot } from '../models/Shoot';
+import { User } from '../models/User';
 import { verifyClientShootSession } from '../plugins/client-session';
+import { whatsappService } from '../services/whatsapp';
 import { photographerScope } from '../utils/rbac';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i);
@@ -66,7 +68,22 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
     shoot.status = 'SELECTION_SUBMITTED';
     await shoot.save();
     const selection = await Selection.findOne({ shootId });
-    return { status: shoot.status, selectedCount: selection?.photoIds.length ?? 0 };
+    const selectedCount = selection?.photoIds.length ?? 0;
+
+    const photographer = await User.findById(shoot.photographerId, { phoneNumber: 1 }).lean();
+    if (photographer?.phoneNumber) {
+      await whatsappService.notifySafe({
+        to: photographer.phoneNumber,
+        recipientRole: 'photographer',
+        eventType: 'SELECTIONS_SUBMITTED',
+        photographerId: shoot.photographerId,
+        eventId: shoot.eventId,
+        shootId: shoot._id,
+        message: `${shoot.clientName} submitted ${selectedCount} photo(s) for "${shoot.title}".`,
+      });
+    }
+
+    return { status: shoot.status, selectedCount };
   });
 
   fastify.get('/shoots/:shootId', { preValidation: [fastify.authenticate] }, async (request, reply) => {

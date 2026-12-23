@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { Client } from '../models/Client';
 import { Event, EventService, eventServices } from '../models/Event';
+import { User } from '../models/User';
+import { whatsappService } from '../services/whatsapp';
 import { photographerScope } from '../utils/rbac';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i, 'Invalid id');
@@ -129,6 +131,38 @@ const eventRoutes: FastifyPluginAsync = async (fastify) => {
       notes: parsed.data.notes,
     });
 
+    const ownerPhotographer = await User.findById(event.photographerId, {
+      fullName: 1,
+      studioName: 1,
+      phoneNumber: 1,
+    }).lean();
+    const studioName = ownerPhotographer?.studioName || ownerPhotographer?.fullName || 'Photography Studio';
+    const dateLabel = event.eventDate.toISOString().slice(0, 10);
+    const eventLabel = event.eventName || 'Event';
+
+    await Promise.all([
+      client.normalizedPhone || client.phoneNumber
+        ? whatsappService.notifySafe({
+            to: (client.normalizedPhone || client.phoneNumber)!,
+            recipientRole: 'customer',
+            eventType: 'EVENT_SCHEDULED',
+            photographerId: event.photographerId,
+            eventId: event._id,
+            message: `Hello ${client.name}, your "${eventLabel}" with ${studioName} is scheduled for ${dateLabel} at ${event.eventLocation}.`,
+          })
+        : Promise.resolve(null),
+      ownerPhotographer?.phoneNumber
+        ? whatsappService.notifySafe({
+            to: ownerPhotographer.phoneNumber,
+            recipientRole: 'photographer',
+            eventType: 'EVENT_SCHEDULED',
+            photographerId: event.photographerId,
+            eventId: event._id,
+            message: `New event booked: "${eventLabel}" for ${client.name} on ${dateLabel} at ${event.eventLocation}.`,
+          })
+        : Promise.resolve(null),
+    ]);
+
     return reply.code(201).send(
       serializeEvent({
         _id: event._id,
@@ -217,6 +251,25 @@ const eventRoutes: FastifyPluginAsync = async (fastify) => {
     event.joinTokenHash = hashJoinToken(joinToken);
     event.joinExpiresAt = joinExpiresAt;
     await event.save();
+
+    const ownerPhotographer = await User.findById(event.photographerId, {
+      fullName: 1,
+      studioName: 1,
+    }).lean();
+    const studioName = ownerPhotographer?.studioName || ownerPhotographer?.fullName || 'Photography Studio';
+    const joinUrl = whatsappService.buildAppUrl(`/#/join/${joinToken}`);
+    const targetPhone = client.normalizedPhone || client.phoneNumber;
+
+    if (targetPhone) {
+      await whatsappService.notifySafe({
+        to: targetPhone,
+        recipientRole: 'customer',
+        eventType: 'EVENT_JOIN_LINK',
+        photographerId: event.photographerId,
+        eventId: event._id,
+        message: `Hello ${client.name}, ${studioName} shared a link to join your "${event.eventName || 'Event'}" gallery: ${joinUrl}`,
+      });
+    }
 
     return reply.code(201).send({
       eventId: event.id,

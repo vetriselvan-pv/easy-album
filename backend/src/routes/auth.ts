@@ -1,10 +1,13 @@
 import { FastifyPluginAsync } from "fastify";
 import bcrypt from "bcrypt";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { env } from "../config/env";
 import { Client } from "../models/Client";
 import { Event } from "../models/Event";
+import { OtpCode } from "../models/OtpCode";
 import { User } from "../models/User";
+import { whatsappService } from "../services/whatsapp";
 import {
   isEmailIdentifier,
   isValidPhoneNumber,
@@ -76,6 +79,36 @@ const acceptInviteSchema = z.object({
     .optional()
     .transform((value) => (value ? value : undefined)),
 });
+
+const sendOtpSchema = z.object({
+  phoneNumber: phoneSchema,
+});
+
+const verifyOtpSchema = z.object({
+  phoneNumber: phoneSchema,
+  otp: z.string().trim().regex(/^\d{6}$/, "OTP must be a 6-digit code"),
+  fullName: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+});
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+
+function hashOtp(phoneNumber: string, code: string): string {
+  return createHash("sha256").update(`${phoneNumber}:${code}`).digest("hex");
+}
+
+function hashesMatch(expectedHex: string, actualHex: string): boolean {
+  const a = Buffer.from(expectedHex, "hex");
+  const b = Buffer.from(actualHex, "hex");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 const BCRYPT_SALT_ROUNDS = 12;
 const TOKEN_EXPIRES_IN = "7d";
@@ -232,6 +265,147 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       fastify.log.error(error);
       return reply.code(500).send({ error: "Internal server error" });
     }
+  });
+
+  // Send a 6-digit WhatsApp OTP for passwordless client/customer login.
+  fastify.post("/whatsapp/send-otp", async (request, reply) => {
+    const parsed = sendOtpSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: "Invalid mobile number",
+        details: parsed.error.issues,
+      });
+    }
+
+    const { phoneNumber } = parsed.data;
+    const now = new Date();
+
+    const latestOtp = await OtpCode.findOne({
+      phoneNumber,
+      purpose: "LOGIN",
+      consumedAt: { $exists: false },
+      expiresAt: { $gt: now },
+    }).sort({ createdAt: -1 });
+
+    if (latestOtp && latestOtp.resendAfter.getTime() > now.getTime()) {
+      const waitSeconds = Math.ceil((latestOtp.resendAfter.getTime() - now.getTime()) / 1000);
+      return reply.code(429).send({
+        error: `Please wait ${waitSeconds}s before requesting another OTP`,
+      });
+    }
+
+    const code = String(randomInt(100000, 1000000));
+    const expiresAt = new Date(now.getTime() + OTP_TTL_MS);
+    const resendAfter = new Date(now.getTime() + OTP_RESEND_COOLDOWN_MS);
+
+    await OtpCode.create({
+      phoneNumber,
+      purpose: "LOGIN",
+      codeHash: hashOtp(phoneNumber, code),
+      attempts: 0,
+      resendAfter,
+      expiresAt,
+    });
+
+    const delivery = await whatsappService.sendOtp(phoneNumber, code);
+
+    const response: Record<string, unknown> = {
+      message: delivery.delivered
+        ? "OTP sent on WhatsApp"
+        : "OTP generated (WhatsApp provider not enabled yet)",
+      phoneNumber,
+      expiresIn: Math.floor(OTP_TTL_MS / 1000),
+      resendIn: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+      delivered: delivery.delivered,
+    };
+
+    // Only expose devOtp outside production when live WhatsApp API is disabled.
+    if (!whatsappService.isConfigured() && env.NODE_ENV !== "production") {
+      response["devOtp"] = code;
+    }
+
+    return reply.send(response);
+  });
+
+  // Verify a 6-digit WhatsApp OTP, auto-create/link customer account, and issue JWT.
+  fastify.post("/whatsapp/verify-otp", async (request, reply) => {
+    const parsed = verifyOtpSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: "Invalid OTP verification data",
+        details: parsed.error.issues,
+      });
+    }
+
+    const { phoneNumber, otp, fullName } = parsed.data;
+    const now = new Date();
+
+    const otpDoc = await OtpCode.findOne({
+      phoneNumber,
+      purpose: "LOGIN",
+      consumedAt: { $exists: false },
+      expiresAt: { $gt: now },
+    }).sort({ createdAt: -1 });
+
+    if (!otpDoc) {
+      return reply.code(401).send({ error: "OTP expired or not found. Please request a new code." });
+    }
+
+    if (otpDoc.attempts >= OTP_MAX_ATTEMPTS) {
+      otpDoc.consumedAt = now;
+      await otpDoc.save();
+      return reply.code(429).send({ error: "Too many failed attempts. Please request a new OTP." });
+    }
+
+    const actualHash = hashOtp(phoneNumber, otp);
+    if (!hashesMatch(otpDoc.codeHash, actualHash)) {
+      otpDoc.attempts += 1;
+      await otpDoc.save();
+      const remaining = Math.max(0, OTP_MAX_ATTEMPTS - otpDoc.attempts);
+      return reply.code(401).send({
+        error: remaining > 0 ? `Invalid OTP. ${remaining} attempt(s) left.` : "Too many failed attempts. Please request a new OTP.",
+      });
+    }
+
+    otpDoc.consumedAt = now;
+    await otpDoc.save();
+
+    let user = await User.findOne({ phoneNumber });
+    if (!user) {
+      const matchingClient = await Client.findOne({ normalizedPhone: phoneNumber })
+        .select("name")
+        .lean();
+      const randomPasswordHash = await bcrypt.hash(randomBytes(24).toString("base64url"), BCRYPT_SALT_ROUNDS);
+      user = await User.create({
+        phoneNumber,
+        phoneVerified: true,
+        fullName: fullName || matchingClient?.name,
+        passwordHash: randomPasswordHash,
+        role: "customer",
+      });
+    } else if (!user.phoneVerified) {
+      user.phoneVerified = true;
+      await user.save();
+    }
+
+    // Because the mobile number is now OTP-verified, safely link any unlinked client records across studios.
+    if (user.role === "customer") {
+      await Client.updateMany(
+        {
+          normalizedPhone: phoneNumber,
+          $or: [{ customerUserId: { $exists: false } }, { customerUserId: null }],
+        },
+        { $set: { customerUserId: user._id, loginEnabled: true } },
+      );
+    }
+
+    const token = signUserToken(fastify, user);
+
+    return reply.send({
+      message: "WhatsApp OTP verified successfully",
+      token,
+      user: serializeUser(user),
+    });
   });
 
   // Public event join-link preview (shows safe summary + masked phone hint).
