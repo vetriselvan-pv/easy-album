@@ -6,7 +6,8 @@
   "permissions": [
     "storage",
     "activeTab",
-    "identity"
+    "identity",
+    "notifications"
   ],
   "action": {
     "default_popup": "index.html"

@@ -12,6 +12,10 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32),
   CDN_BASE_URL: z.string().url(),
   APP_BASE_URL: z.string().url().default('http://localhost:4200'),
+  INAPP_NOTIFICATION_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   WHATSAPP_ENABLED: z
     .enum(['true', 'false'])
     .default('false')

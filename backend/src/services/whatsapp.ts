@@ -55,6 +55,10 @@ async function recordLog(
 }
 
 export const whatsappService = {
+  isEnabled(): boolean {
+    return env.WHATSAPP_ENABLED;
+  },
+
   isConfigured(): boolean {
     return Boolean(
       env.WHATSAPP_ENABLED && env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID,
@@ -141,7 +145,7 @@ export const whatsappService = {
 
   // Fire-and-forget safe wrapper so WhatsApp delivery failures never break main API requests.
   async notifySafe(options: SendMessageOptions): Promise<SendMessageResult | null> {
-    if (!options.to) return null;
+    if (!this.isEnabled() || !options.to) return null;
     try {
       return await this.sendTextMessage(options);
     } catch (error) {

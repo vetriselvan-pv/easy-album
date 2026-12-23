@@ -9,6 +9,7 @@ import { Selection } from '../models/Selection';
 import { Shoot } from '../models/Shoot';
 import { User } from '../models/User';
 import { whatsappService } from '../services/whatsapp';
+import { appNotificationService } from '../services/app-notifications';
 import { normalizePhoneNumber } from '../utils/phone';
 import { isSuperAdmin } from '../utils/rbac';
 
@@ -202,16 +203,26 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       }),
     ]);
 
-    if (photographer?.phoneNumber) {
-      await whatsappService.notifySafe({
-        to: photographer.phoneNumber,
+    await Promise.all([
+      appNotificationService.notifySafe({
+        recipientUserId: event.photographerId,
         recipientRole: 'photographer',
-        eventType: 'CUSTOMER_JOINED_EVENT',
-        photographerId: event.photographerId,
+        type: 'CUSTOMER_JOINED_EVENT',
+        title: 'Customer Joined Event',
+        body: `${client.name} joined "${event.eventName || 'Event'}".`,
         eventId: event._id,
-        message: `${client.name} (${userPhone || 'customer'}) has joined the "${event.eventName || 'Event'}" gallery.`,
-      });
-    }
+      }),
+      photographer?.phoneNumber
+        ? whatsappService.notifySafe({
+            to: photographer.phoneNumber,
+            recipientRole: 'photographer',
+            eventType: 'CUSTOMER_JOINED_EVENT',
+            photographerId: event.photographerId,
+            eventId: event._id,
+            message: `${client.name} (${userPhone || 'customer'}) has joined the "${event.eventName || 'Event'}" gallery.`,
+          })
+        : Promise.resolve(null),
+    ]);
 
     return reply.send({
       joined: true,
@@ -531,6 +542,15 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     const eventLabel = event.eventName || clientDoc?.name || 'Event';
 
     await Promise.all([
+      appNotificationService.notifySafe({
+        recipientUserId: event.photographerId,
+        recipientRole: 'photographer',
+        type: 'SELECTIONS_SUBMITTED',
+        title: 'Photo Selections Submitted',
+        body: `${clientDoc?.name || 'Customer'} submitted ${validPhotos.length} photo(s) for "${eventLabel}": ${previewList}`,
+        eventId: event._id,
+        shootId: openShoots[0]._id,
+      }),
       photographer?.phoneNumber
         ? whatsappService.notifySafe({
             to: photographer.phoneNumber,
@@ -540,6 +560,17 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
             eventId: event._id,
             shootId: openShoots[0]._id,
             message: `${clientDoc?.name || 'Customer'} submitted ${validPhotos.length} photo(s) for "${eventLabel}": ${previewList}`,
+          })
+        : Promise.resolve(null),
+      clientDoc?.customerUserId
+        ? appNotificationService.notifySafe({
+            recipientUserId: clientDoc.customerUserId.toString(),
+            recipientRole: 'customer',
+            type: 'SELECTIONS_SUBMITTED',
+            title: 'Selections Sent',
+            body: `Your ${validPhotos.length} photo(s) for "${eventLabel}" were sent to your photographer.`,
+            eventId: event._id,
+            shootId: openShoots[0]._id,
           })
         : Promise.resolve(null),
       customerPhone

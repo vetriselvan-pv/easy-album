@@ -6,19 +6,22 @@
       <span class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-xs font-semibold tracking-wider">EA</span>
       <span class="text-base font-semibold tracking-tight">Easy Album</span>
     </div>
-    <button
-      type="button"
-      (click)="toggleMobileMenu()"
-      aria-label="Toggle navigation"
-      class="p-2 rounded-lg text-white/90 hover:bg-white/15 transition-colors">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        @if (isMobileMenuOpen()) {
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"></path>
-        } @else {
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"></path>
-        }
-      </svg>
-    </button>
+    <div class="flex items-center gap-2">
+      <app-notification-bell variant="dark" align="right"></app-notification-bell>
+      <button
+        type="button"
+        (click)="toggleMobileMenu()"
+        aria-label="Toggle navigation"
+        class="p-2 rounded-lg text-white/90 hover:bg-white/15 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          @if (isMobileMenuOpen()) {
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"></path>
+          } @else {
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"></path>
+          }
+        </svg>
+      </button>
+    </div>
   </header>
 
   <!-- Mobile Backdrop -->
@@ -45,15 +48,20 @@
           <span class="block text-[10px] uppercase tracking-[0.18em] text-white/65 mt-0.5">Customer Portal</span>
         </div>
       </a>
-      <button
-        type="button"
-        (click)="closeMobileMenu()"
-        aria-label="Close navigation"
-        class="md:hidden p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"></path>
-        </svg>
-      </button>
+      <div class="flex items-center gap-1.5">
+        <div class="hidden md:block">
+          <app-notification-bell variant="dark" align="left"></app-notification-bell>
+        </div>
+        <button
+          type="button"
+          (click)="closeMobileMenu()"
+          aria-label="Close navigation"
+          class="md:hidden p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- Navigation Links -->

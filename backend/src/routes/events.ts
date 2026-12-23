@@ -5,6 +5,7 @@ import { Client } from '../models/Client';
 import { Event, EventService, eventServices } from '../models/Event';
 import { User } from '../models/User';
 import { whatsappService } from '../services/whatsapp';
+import { appNotificationService } from '../services/app-notifications';
 import { photographerScope } from '../utils/rbac';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i, 'Invalid id');
@@ -159,6 +160,24 @@ const eventRoutes: FastifyPluginAsync = async (fastify) => {
             photographerId: event.photographerId,
             eventId: event._id,
             message: `New event booked: "${eventLabel}" for ${client.name} on ${dateLabel} at ${event.eventLocation}.`,
+          })
+        : Promise.resolve(null),
+      appNotificationService.notifySafe({
+        recipientUserId: event.photographerId,
+        recipientRole: 'photographer',
+        type: 'EVENT_SCHEDULED',
+        title: 'Event Scheduled',
+        body: `"${eventLabel}" for ${client.name} on ${dateLabel} at ${event.eventLocation}.`,
+        eventId: event._id,
+      }),
+      client.customerUserId
+        ? appNotificationService.notifySafe({
+            recipientUserId: client.customerUserId,
+            recipientRole: 'customer',
+            type: 'EVENT_SCHEDULED',
+            title: 'Event Scheduled',
+            body: `Your "${eventLabel}" with ${studioName} is scheduled for ${dateLabel}.`,
+            eventId: event._id,
           })
         : Promise.resolve(null),
     ]);

@@ -6,6 +6,7 @@ import { Shoot } from '../models/Shoot';
 import { User } from '../models/User';
 import { verifyClientShootSession } from '../plugins/client-session';
 import { whatsappService } from '../services/whatsapp';
+import { appNotificationService } from '../services/app-notifications';
 import { photographerScope } from '../utils/rbac';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i);
@@ -71,17 +72,28 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
     const selectedCount = selection?.photoIds.length ?? 0;
 
     const photographer = await User.findById(shoot.photographerId, { phoneNumber: 1 }).lean();
-    if (photographer?.phoneNumber) {
-      await whatsappService.notifySafe({
-        to: photographer.phoneNumber,
+    await Promise.all([
+      appNotificationService.notifySafe({
+        recipientUserId: shoot.photographerId,
         recipientRole: 'photographer',
-        eventType: 'SELECTIONS_SUBMITTED',
-        photographerId: shoot.photographerId,
+        type: 'SELECTIONS_SUBMITTED',
+        title: 'Photo Selections Submitted',
+        body: `${shoot.clientName} submitted ${selectedCount} photo(s) for "${shoot.title}".`,
         eventId: shoot.eventId,
         shootId: shoot._id,
-        message: `${shoot.clientName} submitted ${selectedCount} photo(s) for "${shoot.title}".`,
-      });
-    }
+      }),
+      photographer?.phoneNumber
+        ? whatsappService.notifySafe({
+            to: photographer.phoneNumber,
+            recipientRole: 'photographer',
+            eventType: 'SELECTIONS_SUBMITTED',
+            photographerId: shoot.photographerId,
+            eventId: shoot.eventId,
+            shootId: shoot._id,
+            message: `${shoot.clientName} submitted ${selectedCount} photo(s) for "${shoot.title}".`,
+          })
+        : Promise.resolve(null),
+    ]);
 
     return { status: shoot.status, selectedCount };
   });

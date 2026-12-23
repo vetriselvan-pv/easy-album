@@ -13,6 +13,7 @@ import clientRoutes from "./routes/clients";
 import eventRoutes from "./routes/events";
 import customerRoutes from "./routes/customer";
 import adminRoutes from "./routes/admin";
+import notificationRoutes from "./routes/notifications";
 
 const server = Fastify({
   logger: true,
@@ -111,6 +112,7 @@ const start = async () => {
     await server.register(eventRoutes, { prefix: "/api/v1/events" });
     await server.register(customerRoutes, { prefix: "/api/v1/customer" });
     await server.register(adminRoutes, { prefix: "/api/v1/admin" });
+    await server.register(notificationRoutes, { prefix: "/api/v1/notifications" });
 
     // 4. Start Server
     const port = env.PORT;
