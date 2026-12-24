@@ -97,4 +97,26 @@ describe('auth guards', () => {
     expect(await TestBed.runInInjectionContext(() => photographerGuard(route, state))).toBe(true);
     expect(await TestBed.runInInjectionContext(() => customerGuard(route, state))).toBe(true);
   });
+
+  it('clears expired JWT tokens so guestGuard allows /login and authGuard redirects to /login', async () => {
+    const expiredExp = Math.floor(Date.now() / 1000) - 60;
+    authService.setToken(fakeJwt({ userId: 'u1', role: 'photographer', exp: expiredExp }));
+
+    expect(await TestBed.runInInjectionContext(() => guestGuard(route, state))).toBe(true);
+    expect(authService.getToken()).toBeNull();
+
+    authService.setToken(fakeJwt({ userId: 'u1', role: 'photographer', exp: expiredExp }));
+    const authRes = await TestBed.runInInjectionContext(() => authGuard(route, state));
+    expect(router.serializeUrl(authRes as UrlTree)).toBe('/login');
+    expect(authService.getToken()).toBeNull();
+  });
+
+  it('redirects unexpired JWT tokens away from /login via guestGuard', async () => {
+    const validExp = Math.floor(Date.now() / 1000) + 3600;
+    authService.setToken(fakeJwt({ userId: 'u1', role: 'photographer', exp: validExp }));
+
+    const guestRes = await TestBed.runInInjectionContext(() => guestGuard(route, state));
+    expect(router.serializeUrl(guestRes as UrlTree)).toBe('/dashboard');
+    expect(await TestBed.runInInjectionContext(() => authGuard(route, state))).toBe(true);
+  });
 });

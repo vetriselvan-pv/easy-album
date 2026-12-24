@@ -2,7 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { AuthService, UserRole } from '../../../core/services/auth.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { UserRole } from '../../../core/model/auth.model';
 
 @Component({
   selector: 'app-login',
@@ -10,7 +11,7 @@ import { AuthService, UserRole } from '../../../core/services/auth.service';
   templateUrl: './login.html',
 })
 export class Login implements OnInit {
-  private router = inject(Router);
+  private _router = inject(Router);
   private route = inject(ActivatedRoute);
   private auth = inject(AuthService);
   private fb = inject(FormBuilder);
@@ -186,9 +187,9 @@ export class Login implements OnInit {
   private navigateAfterAuth() {
     const redirect = this.route.snapshot.queryParamMap.get('redirect');
     if (redirect && redirect.startsWith('/')) {
-      this.router.navigateByUrl(redirect);
+      this._router.navigateByUrl(redirect);
       return;
     }
-    this.router.navigate([this.auth.getHomeRoute()]);
+    this._router.navigate([this.auth.getHomeRoute()]);
   }
 }

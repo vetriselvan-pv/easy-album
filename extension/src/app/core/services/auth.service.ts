@@ -2,92 +2,19 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
-
-export type UserRole = 'super_admin' | 'photographer' | 'customer';
-
-export interface AuthUser {
-  id: string;
-  email?: string;
-  phoneNumber?: string;
-  fullName?: string;
-  studioName?: string;
-  role?: UserRole;
-  mustChangePassword?: boolean;
-}
-
-export interface AuthResponse {
-  message: string;
-  token: string;
-  user: AuthUser;
-}
-
-export interface LoginRequest {
-  identifier?: string;
-  email?: string;
-  phoneNumber?: string;
-  password: string;
-}
-
-export interface RegisterRequest {
-  email?: string;
-  phoneNumber?: string;
-  password: string;
-  fullName?: string;
-  studioName?: string;
-  role?: UserRole;
-}
-
-export interface InviteEventSummary {
-  id: string;
-  eventName: string;
-  eventDate?: string;
-  eventLocation?: string;
-}
-
-export interface InviteInfoResponse {
-  clientName: string;
-  phoneNumber?: string;
-  email?: string;
-  studioName: string;
-  existingAccount: boolean;
-  mustChangePassword?: boolean;
-  hasAccount?: boolean;
-  event?: InviteEventSummary;
-  expiresAt: string;
-}
-
-export interface JoinLinkInfoResponse {
-  eventId: string;
-  eventName: string;
-  eventDate: string;
-  eventLocation: string;
-  studioName: string;
-  clientName?: string;
-  phoneHint?: string;
-  requiresPhoneMatch: boolean;
-  existingAccount: boolean;
-  mustChangePassword?: boolean;
-  expiresAt: string;
-}
-
-export interface SetPasswordJoinResponse extends AuthResponse {
-  eventId?: string;
-  eventName?: string;
-  studioName?: string;
-  selectionOpen?: boolean;
-}
-
-export interface SendOtpResponse {
-  message: string;
-  phoneNumber: string;
-  expiresIn: number;
-  resendIn: number;
-  delivered: boolean;
-  devOtp?: string;
-}
-
-const TOKEN_STORAGE_KEY = 'jwtToken';
-const USER_STORAGE_KEY = 'authUser';
+import {
+  AuthResponse,
+  AuthUser,
+  InviteInfoResponse,
+  InviteEventSummary,
+  JoinLinkInfoResponse,
+  LoginRequest,
+  RegisterRequest,
+  SendOtpResponse,
+  SetPasswordJoinResponse,
+  UserRole,
+} from '../model/auth.model';
+import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../constant/auth.constant';
 
 @Injectable({
   providedIn: 'root',
@@ -173,9 +100,9 @@ export class AuthService {
       ...(payload.role ? { role: payload.role } : {}),
     };
 
-    return this.http.post<AuthResponse>(`${this.authBaseUrl}/register`, body).pipe(
-      tap((res) => this.saveSession(res)),
-    );
+    return this.http
+      .post<AuthResponse>(`${this.authBaseUrl}/register`, body)
+      .pipe(tap((res) => this.saveSession(res)));
   }
 
   login(payload: LoginRequest): Observable<AuthResponse> {
@@ -184,9 +111,9 @@ export class AuthService {
       ? { email: rawIdentifier, password: payload.password }
       : { identifier: rawIdentifier, password: payload.password };
 
-    return this.http.post<AuthResponse>(`${this.authBaseUrl}/login`, body).pipe(
-      tap((res) => this.saveSession(res)),
-    );
+    return this.http
+      .post<AuthResponse>(`${this.authBaseUrl}/login`, body)
+      .pipe(tap((res) => this.saveSession(res)));
   }
 
   getInviteInfo(inviteToken: string): Observable<InviteInfoResponse> {
@@ -201,11 +128,7 @@ export class AuthService {
     );
   }
 
-  acceptInvite(
-    inviteToken: string,
-    password: string,
-    fullName?: string,
-  ): Observable<AuthResponse> {
+  acceptInvite(inviteToken: string, password: string, fullName?: string): Observable<AuthResponse> {
     const trimmedName = fullName?.trim();
     return this.http
       .post<AuthResponse>(`${this.authBaseUrl}/accept-invite`, {
@@ -256,11 +179,7 @@ export class AuthService {
     });
   }
 
-  verifyWhatsAppOtp(
-    phoneNumber: string,
-    otp: string,
-    fullName?: string,
-  ): Observable<AuthResponse> {
+  verifyWhatsAppOtp(phoneNumber: string, otp: string, fullName?: string): Observable<AuthResponse> {
     const trimmedName = fullName?.trim();
     return this.http
       .post<AuthResponse>(`${this.authBaseUrl}/whatsapp/verify-otp`, {
@@ -319,26 +238,46 @@ export class AuthService {
   }
 
   isLoggedIn(): boolean {
-    return !!this.token;
+    if (!this.token) return false;
+    if (this.isTokenExpired(this.token)) {
+      this.logout();
+      return false;
+    }
+    return true;
   }
 
-  private decodeRoleFromToken(token: string | null): UserRole | null {
+  private decodeTokenClaims(
+    token: string | null,
+  ): { role?: string; scope?: string; exp?: number } | null {
     if (!token) return null;
     const parts = token.split('.');
     if (parts.length !== 3) return null;
     try {
       const normalized = parts[1].replaceAll('-', '+').replaceAll('_', '/');
       const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
-      const claims = JSON.parse(atob(padded)) as { role?: string; scope?: string };
-      const role = claims.role ?? claims.scope;
-      return role === 'super_admin' || role === 'photographer' || role === 'customer' ? role : null;
+      return JSON.parse(atob(padded)) as { role?: string; scope?: string; exp?: number };
     } catch {
       return null;
     }
   }
 
+  private isTokenExpired(token: string): boolean {
+    const claims = this.decodeTokenClaims(token);
+    if (!claims || typeof claims.exp !== 'number') {
+      return false;
+    }
+    return Date.now() >= claims.exp * 1000;
+  }
+
+  private decodeRoleFromToken(token: string | null): UserRole | null {
+    const claims = this.decodeTokenClaims(token);
+    if (!claims) return null;
+    const role = claims.role ?? claims.scope;
+    return role === 'super_admin' || role === 'photographer' || role === 'customer' ? role : null;
+  }
+
   userRole(): UserRole | null {
-    if (!this.token) return null;
+    if (!this.isLoggedIn()) return null;
     return this.currentUser()?.role ?? this.decodeRoleFromToken(this.token) ?? 'photographer';
   }
 

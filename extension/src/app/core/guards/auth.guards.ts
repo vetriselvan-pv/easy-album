@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Router, UrlTree } from '@angular/router';
-import { AuthService, UserRole } from '../services/auth.service';
+import { AuthService } from '../services/auth.service';
+import { UserRole } from '../model/auth.model';
 
 async function checkRoles(allowedRoles: UserRole[]): Promise<boolean | UrlTree> {
   const auth = inject(AuthService);
