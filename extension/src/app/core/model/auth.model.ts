@@ -81,5 +81,3 @@ export interface SendOtpResponse {
   devOtp?: string;
 }
 
-const TOKEN_STORAGE_KEY = 'jwtToken';
-const USER_STORAGE_KEY = 'authUser';
