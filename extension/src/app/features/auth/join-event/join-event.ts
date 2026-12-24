@@ -2,8 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { AuthService, JoinLinkInfoResponse } from '../../../core/services/auth.service';
+import { JoinLinkInfoResponse } from '../../../core/model/auth.model';
 import { CustomerService } from '../../../core/services/customer.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-join-event',

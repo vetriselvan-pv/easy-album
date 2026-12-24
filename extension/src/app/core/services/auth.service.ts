@@ -6,7 +6,6 @@ import {
   AuthResponse,
   AuthUser,
   InviteInfoResponse,
-  InviteEventSummary,
   JoinLinkInfoResponse,
   LoginRequest,
   RegisterRequest,

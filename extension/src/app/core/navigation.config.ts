@@ -1,4 +1,4 @@
-import { UserRole } from './services/auth.service';
+import { UserRole } from './model/auth.model';
 
 export type NavSection = 'main' | 'admin';
 
