@@ -64,35 +64,35 @@
           }
 
           @if (info.mustChangePassword) {
-            <form class="space-y-4" [formGroup]="setPasswordForm" (ngSubmit)="submitSetPassword()">
+            <form class="space-y-4" novalidate (submit)="submitSetPassword($event)">
               <p class="ea-body-sm text-ea-on-surface-variant">
                 Enter the temporary default password shared by your photographer, then choose your own password to join.
               </p>
 
               <div class="ea-field">
                 <label for="spName" class="ea-label">Your Name</label>
-                <input id="spName" formControlName="fullName" type="text" class="ea-input">
+                <input id="spName" [formField]="setPasswordForm.fullName" type="text" class="ea-input">
               </div>
 
               <div class="ea-field">
                 <label for="spDefault" class="ea-label">Default Password *</label>
-                <input id="spDefault" formControlName="defaultPassword" type="password" autocomplete="current-password" class="ea-input" placeholder="Temporary password from photographer">
+                <input id="spDefault" [formField]="setPasswordForm.defaultPassword" type="password" autocomplete="current-password" class="ea-input" placeholder="Temporary password from photographer">
               </div>
 
               <div class="ea-field">
                 <label for="spNew" class="ea-label">New Password *</label>
-                <input id="spNew" formControlName="newPassword" type="password" autocomplete="new-password" class="ea-input" placeholder="At least 12 characters">
-                @if (setPasswordForm.controls.newPassword.touched && setPasswordForm.controls.newPassword.hasError('minlength')) {
+                <input id="spNew" [formField]="setPasswordForm.newPassword" type="password" autocomplete="new-password" class="ea-input" placeholder="At least 12 characters">
+                @if (setPasswordForm.newPassword().touched() && hasNewPasswordMinError()) {
                   <p class="ea-error-text">Password must be at least 12 characters.</p>
                 }
               </div>
 
               <div class="ea-field">
                 <label for="spConfirm" class="ea-label">Confirm New Password *</label>
-                <input id="spConfirm" formControlName="confirmPassword" type="password" autocomplete="new-password" class="ea-input" placeholder="Re-enter your new password">
+                <input id="spConfirm" [formField]="setPasswordForm.confirmPassword" type="password" autocomplete="new-password" class="ea-input" placeholder="Re-enter your new password">
               </div>
 
-              <button type="submit" [disabled]="setPasswordForm.invalid || isSubmitting()" class="ea-btn ea-btn--primary ea-btn--block">
+              <button type="submit" [disabled]="setPasswordForm().invalid() || isSubmitting()" class="ea-btn ea-btn--primary ea-btn--block">
                 {{ isSubmitting() ? 'Updating & Joining...' : 'Set Password & Join' }}
               </button>
             </form>
@@ -109,41 +109,41 @@
               </button>
             </div>
           } @else if (info.existingAccount) {
-            <form class="space-y-4" [formGroup]="loginJoinForm" (ngSubmit)="signInAndJoin()">
+            <form class="space-y-4" novalidate (submit)="signInAndJoin($event)">
               <p class="ea-body-sm text-ea-on-surface-variant">
                 Your account already exists. Sign in below to join {{ info.event ? '"' + info.event.eventName + '"' : info.studioName }}.
               </p>
 
               <div class="ea-field">
                 <label for="ljIdentifier" class="ea-label">Mobile Number or Email</label>
-                <input id="ljIdentifier" formControlName="identifier" type="text" autocomplete="username" class="ea-input">
+                <input id="ljIdentifier" [formField]="loginJoinForm.identifier" type="text" autocomplete="username" class="ea-input">
               </div>
 
               <div class="ea-field">
                 <label for="ljPassword" class="ea-label">Password</label>
-                <input id="ljPassword" formControlName="password" type="password" autocomplete="current-password" class="ea-input" placeholder="Enter your account password">
+                <input id="ljPassword" [formField]="loginJoinForm.password" type="password" autocomplete="current-password" class="ea-input" placeholder="Enter your account password">
               </div>
 
-              <button type="submit" [disabled]="loginJoinForm.invalid || isSubmitting()" class="ea-btn ea-btn--primary ea-btn--block">
+              <button type="submit" [disabled]="loginJoinForm().invalid() || isSubmitting()" class="ea-btn ea-btn--primary ea-btn--block">
                 {{ isSubmitting() ? 'Signing In & Joining...' : 'Sign In & Join' }}
               </button>
             </form>
           } @else {
-            <form class="space-y-4" [formGroup]="activateForm" (ngSubmit)="activateAccount()">
+            <form class="space-y-4" novalidate (submit)="activateAccount($event)">
               <div class="ea-field">
                 <label for="inviteName" class="ea-label">Your Name</label>
-                <input id="inviteName" formControlName="fullName" type="text" class="ea-input">
+                <input id="inviteName" [formField]="activateForm.fullName" type="text" class="ea-input">
               </div>
 
               <div class="ea-field">
                 <label for="invitePassword" class="ea-label">Create Password</label>
-                <input id="invitePassword" formControlName="password" type="password" autocomplete="new-password" class="ea-input" placeholder="At least 12 characters">
-                @if (activateForm.controls.password.touched && activateForm.controls.password.hasError('minlength')) {
+                <input id="invitePassword" [formField]="activateForm.password" type="password" autocomplete="new-password" class="ea-input" placeholder="At least 12 characters">
+                @if (activateForm.password().touched() && hasActivatePasswordMinError()) {
                   <p class="ea-error-text">Password must be at least 12 characters.</p>
                 }
               </div>
 
-              <button type="submit" [disabled]="activateForm.invalid || isSubmitting()" class="ea-btn ea-btn--primary ea-btn--block">
+              <button type="submit" [disabled]="activateForm().invalid() || isSubmitting()" class="ea-btn ea-btn--primary ea-btn--block">
                 {{ isSubmitting() ? 'Activating...' : 'Activate & View Galleries' }}
               </button>
             </form>

@@ -1,20 +1,24 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormField, form, maxLength, minLength, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import {
+  ActivateInviteFormModel,
+  InviteInfoResponse,
+  LoginJoinFormModel,
+  SetPasswordFormModel,
+} from '../../../core/model/auth.model';
 import { CustomerService } from '../../../core/services/customer.service';
-import { InviteInfoResponse } from '../../../core/model/auth.model';
 
 @Component({
   selector: 'app-accept-invite',
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, FormField, RouterModule],
   templateUrl: './accept-invite.html',
 })
 export class AcceptInvite implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private customerService = inject(CustomerService);
 
@@ -26,24 +30,43 @@ export class AcceptInvite implements OnInit {
   error = signal('');
   linkedMessage = signal('');
 
-  // For clients created with a temporary default password.
-  setPasswordForm = this.fb.group({
-    fullName: ['', [Validators.maxLength(120)]],
-    defaultPassword: ['', [Validators.required, Validators.maxLength(128)]],
-    newPassword: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(128)]],
-    confirmPassword: ['', [Validators.required, Validators.maxLength(128)]],
+  readonly setPasswordModel = signal<SetPasswordFormModel>({
+    fullName: '',
+    defaultPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  readonly setPasswordForm = form(this.setPasswordModel, (p) => {
+    maxLength(p.fullName, 120);
+    required(p.defaultPassword);
+    maxLength(p.defaultPassword, 128);
+    required(p.newPassword);
+    minLength(p.newPassword, 12);
+    maxLength(p.newPassword, 128);
+    required(p.confirmPassword);
+    maxLength(p.confirmPassword, 128);
   });
 
-  // For existing users who need to sign in directly on this join screen.
-  loginJoinForm = this.fb.group({
-    identifier: ['', [Validators.required, Validators.maxLength(254)]],
-    password: ['', [Validators.required, Validators.maxLength(128)]],
+  readonly loginJoinModel = signal<LoginJoinFormModel>({
+    identifier: '',
+    password: '',
+  });
+  readonly loginJoinForm = form(this.loginJoinModel, (p) => {
+    required(p.identifier);
+    maxLength(p.identifier, 254);
+    required(p.password);
+    maxLength(p.password, 128);
   });
 
-  // Legacy fallback for invite links generated without a pre-created user account.
-  activateForm = this.fb.group({
-    fullName: ['', [Validators.maxLength(120)]],
-    password: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(128)]],
+  readonly activateModel = signal<ActivateInviteFormModel>({
+    fullName: '',
+    password: '',
+  });
+  readonly activateForm = form(this.activateModel, (p) => {
+    maxLength(p.fullName, 120);
+    required(p.password);
+    minLength(p.password, 12);
+    maxLength(p.password, 128);
   });
 
   async ngOnInit() {
@@ -62,9 +85,12 @@ export class AcceptInvite implements OnInit {
     this.authService.getInviteInfo(token).subscribe({
       next: (info) => {
         this.inviteInfo.set(info);
-        this.setPasswordForm.controls.fullName.setValue(info.clientName);
-        this.activateForm.controls.fullName.setValue(info.clientName);
-        this.loginJoinForm.controls.identifier.setValue(info.phoneNumber || info.email || '');
+        this.setPasswordModel.update((curr) => ({ ...curr, fullName: info.clientName }));
+        this.activateModel.update((curr) => ({ ...curr, fullName: info.clientName }));
+        this.loginJoinModel.update((curr) => ({
+          ...curr,
+          identifier: info.phoneNumber || info.email || '',
+        }));
         this.isLoading.set(false);
       },
       error: (err) => {
@@ -74,12 +100,20 @@ export class AcceptInvite implements OnInit {
     });
   }
 
-  submitSetPassword() {
-    this.setPasswordForm.markAllAsTouched();
-    if (this.setPasswordForm.invalid || this.isSubmitting()) return;
+  hasNewPasswordMinError(): boolean {
+    return this.setPasswordForm.newPassword().errors().some((e) => e.kind === 'minLength');
+  }
 
-    const newPassword = this.setPasswordForm.value.newPassword ?? '';
-    const confirmPassword = this.setPasswordForm.value.confirmPassword ?? '';
+  hasActivatePasswordMinError(): boolean {
+    return this.activateForm.password().errors().some((e) => e.kind === 'minLength');
+  }
+
+  submitSetPassword(event?: Event) {
+    event?.preventDefault();
+    this.setPasswordForm().markAsTouched();
+    if (this.setPasswordForm().invalid() || this.isSubmitting()) return;
+
+    const { fullName, defaultPassword, newPassword, confirmPassword } = this.setPasswordModel();
     if (newPassword !== confirmPassword) {
       this.error.set('New password and confirmation do not match.');
       return;
@@ -89,12 +123,7 @@ export class AcceptInvite implements OnInit {
     this.error.set('');
 
     this.authService
-      .setPasswordFromInvite(
-        this.inviteToken(),
-        this.setPasswordForm.value.defaultPassword ?? '',
-        newPassword,
-        this.setPasswordForm.value.fullName ?? undefined,
-      )
+      .setPasswordFromInvite(this.inviteToken(), defaultPassword, newPassword, fullName || undefined)
       .subscribe({
         next: (res) => {
           this.isSubmitting.set(false);
@@ -110,17 +139,17 @@ export class AcceptInvite implements OnInit {
       });
   }
 
-  signInAndJoin() {
-    this.loginJoinForm.markAllAsTouched();
-    if (this.loginJoinForm.invalid || this.isSubmitting()) return;
+  signInAndJoin(event?: Event) {
+    event?.preventDefault();
+    this.loginJoinForm().markAsTouched();
+    if (this.loginJoinForm().invalid() || this.isSubmitting()) return;
 
     this.isSubmitting.set(true);
     this.error.set('');
 
-    const identifier = (this.loginJoinForm.value.identifier ?? '').trim();
-    const password = this.loginJoinForm.value.password ?? '';
+    const { identifier, password } = this.loginJoinModel();
 
-    this.authService.login({ identifier, password }).subscribe({
+    this.authService.login({ identifier: identifier.trim(), password }).subscribe({
       next: () => {
         this.isLoggedIn.set(true);
         this.completeLinkInvite();
@@ -132,36 +161,33 @@ export class AcceptInvite implements OnInit {
     });
   }
 
-  activateAccount() {
-    this.activateForm.markAllAsTouched();
-    if (this.activateForm.invalid || this.isSubmitting()) return;
+  activateAccount(event?: Event) {
+    event?.preventDefault();
+    this.activateForm().markAsTouched();
+    if (this.activateForm().invalid() || this.isSubmitting()) return;
 
     this.isSubmitting.set(true);
     this.error.set('');
 
-    this.authService
-      .acceptInvite(
-        this.inviteToken(),
-        this.activateForm.value.password ?? '',
-        this.activateForm.value.fullName ?? undefined,
-      )
-      .subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.router.navigate(['/customer/events']);
-        },
-        error: (err) => {
-          this.isSubmitting.set(false);
-          if (err.error?.existingAccount) {
-            const current = this.inviteInfo();
-            if (current) {
-              this.inviteInfo.set({ ...current, existingAccount: true });
-            }
+    const { fullName, password } = this.activateModel();
+
+    this.authService.acceptInvite(this.inviteToken(), password, fullName || undefined).subscribe({
+      next: () => {
+        this.isSubmitting.set(false);
+        this.router.navigate(['/customer/events']);
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        if (err.error?.existingAccount) {
+          const current = this.inviteInfo();
+          if (current) {
+            this.inviteInfo.set({ ...current, existingAccount: true });
           }
-          const detail = err.error?.details?.[0]?.message;
-          this.error.set(detail || err.error?.error || 'Could not activate invite.');
-        },
-      });
+        }
+        const detail = err.error?.details?.[0]?.message;
+        this.error.set(detail || err.error?.error || 'Could not activate invite.');
+      },
+    });
   }
 
   linkToCurrentAccount() {

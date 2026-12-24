@@ -1,24 +1,17 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
+import { FormField, email, form, maxLength, required } from '@angular/forms/signals';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
+import { ClientFormModel, ShareInviteBundle } from '../../../core/model/client.model';
 import { Drawer } from '../../../shared/ui/drawer/drawer';
-
-interface ShareInviteBundle {
-  clientId: string;
-  clientName: string;
-  contact: string;
-  url: string;
-  existingUser: boolean;
-  defaultPassword?: string;
-}
 
 @Component({
   selector: 'app-client-master',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, Drawer],
+  imports: [CommonModule, FormsModule, FormField, RouterModule, Drawer],
   templateUrl: './client-master.html',
   styleUrl: './client-master.scss',
 })
@@ -27,7 +20,6 @@ export class ClientMaster implements OnInit {
   private eventService = inject(EventService);
   private authService = inject(AuthService);
   private router = inject(Router);
-  private fb = inject(FormBuilder);
 
   readonly clients = signal<Client[]>([]);
   readonly events = signal<PhotoEvent[]>([]);
@@ -55,12 +47,21 @@ export class ClientMaster implements OnInit {
     );
   });
 
-  clientForm = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(120)]],
-    email: ['', [Validators.email, Validators.maxLength(254)]],
-    phoneNumber: ['', [Validators.maxLength(30)]],
-    address: ['', [Validators.maxLength(300)]],
-    eventId: [''],
+  readonly clientModel = signal<ClientFormModel>({
+    name: '',
+    email: '',
+    phoneNumber: '',
+    address: '',
+    eventId: '',
+  });
+
+  readonly clientForm = form(this.clientModel, (p) => {
+    required(p.name);
+    maxLength(p.name, 120);
+    email(p.email);
+    maxLength(p.email, 254);
+    maxLength(p.phoneNumber, 30);
+    maxLength(p.address, 300);
   });
 
   async ngOnInit() {
@@ -109,7 +110,7 @@ export class ClientMaster implements OnInit {
   startEdit(client: Client) {
     this.editingClientId.set(client.id);
     this.formError.set('');
-    this.clientForm.setValue({
+    this.clientForm().reset({
       name: client.name,
       email: client.email ?? '',
       phoneNumber: client.phoneNumber ?? '',
@@ -125,21 +126,23 @@ export class ClientMaster implements OnInit {
     this.formError.set('');
   }
 
-  onSubmit() {
-    this.clientForm.markAllAsTouched();
-    if (this.clientForm.invalid || this.isSaving()) return;
+  onSubmit(event?: Event) {
+    event?.preventDefault();
+    this.clientForm().markAsTouched();
+    if (this.clientForm().invalid() || this.isSaving()) return;
 
     this.isSaving.set(true);
     this.formError.set('');
     this.error.set('');
     this.successMessage.set('');
 
+    const model = this.clientModel();
     const payload = {
-      name: (this.clientForm.value.name ?? '').trim(),
-      email: (this.clientForm.value.email ?? '').trim() || undefined,
-      phoneNumber: (this.clientForm.value.phoneNumber ?? '').trim() || undefined,
-      address: (this.clientForm.value.address ?? '').trim() || undefined,
-      eventId: (this.clientForm.value.eventId ?? '').trim() || undefined,
+      name: model.name.trim(),
+      email: model.email.trim() || undefined,
+      phoneNumber: model.phoneNumber.trim() || undefined,
+      address: model.address.trim() || undefined,
+      eventId: model.eventId.trim() || undefined,
     };
 
     const editingId = this.editingClientId();
@@ -147,9 +150,9 @@ export class ClientMaster implements OnInit {
       this.clientService
         .updateClient(editingId, {
           name: payload.name,
-          email: (this.clientForm.value.email ?? '').trim(),
-          phoneNumber: (this.clientForm.value.phoneNumber ?? '').trim(),
-          address: (this.clientForm.value.address ?? '').trim(),
+          email: model.email.trim(),
+          phoneNumber: model.phoneNumber.trim(),
+          address: model.address.trim(),
         })
         .subscribe({
           next: (saved) => {
@@ -295,7 +298,7 @@ export class ClientMaster implements OnInit {
 
   private resetForm() {
     this.editingClientId.set(null);
-    this.clientForm.reset({ name: '', email: '', phoneNumber: '', address: '', eventId: '' });
+    this.clientForm().reset({ name: '', email: '', phoneNumber: '', address: '', eventId: '' });
   }
 
   private extractError(err: unknown, fallback: string): string {

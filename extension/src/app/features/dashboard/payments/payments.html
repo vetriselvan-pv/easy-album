@@ -111,20 +111,19 @@
     <!-- Side-by-Side: Add Payment Record + Payment History -->
     <section class="ea-payments-grid">
       <!-- Left: Add Payment Form -->
-      <form class="ea-card ea-payments-form" [formGroup]="paymentForm" (ngSubmit)="submitPayment()">
+      <form class="ea-card ea-payments-form" novalidate (submit)="submitPayment($event)">
         <h2 class="ea-headline-sm text-ea-on-surface">Add Payment Record</h2>
 
         <div class="ea-field">
           <label for="paymentAmount" class="ea-label">Amount (₹) *</label>
           <input
             id="paymentAmount"
-            formControlName="amount"
+            [formField]="paymentForm.amount"
             type="number"
-            min="0.01"
             step="0.01"
             class="ea-input ea-tabular"
             placeholder="e.g. 200">
-          @if (paymentForm.controls.amount.touched && paymentForm.controls.amount.invalid) {
+          @if (paymentForm.amount().touched() && paymentForm.amount().invalid()) {
             <p class="ea-error-text">Enter a valid amount greater than 0.</p>
           }
           @if (enteredAmount() > 0 && projectedBalance() !== null) {
@@ -138,7 +137,7 @@
         <div class="ea-payments-form__row">
           <div class="ea-field">
             <label for="cashMode" class="ea-label">Cash Mode *</label>
-            <select id="cashMode" formControlName="cashMode" class="ea-select">
+            <select id="cashMode" [formField]="paymentForm.cashMode" class="ea-select">
               @for (option of cashModeOptions; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
@@ -147,7 +146,7 @@
 
           <div class="ea-field">
             <label for="paymentDate" class="ea-label">Date *</label>
-            <input id="paymentDate" formControlName="paymentDate" type="date" class="ea-input ea-tabular">
+            <input id="paymentDate" [formField]="paymentForm.paymentDate" type="date" class="ea-input ea-tabular">
           </div>
         </div>
 
@@ -155,7 +154,7 @@
           <label for="paymentNotes" class="ea-label">Notes (optional)</label>
           <textarea
             id="paymentNotes"
-            formControlName="notes"
+            [formField]="paymentForm.notes"
             rows="2"
             class="ea-textarea"
             placeholder="Receipt number or remarks..."></textarea>
@@ -164,7 +163,7 @@
         <button
           type="submit"
           class="ea-btn ea-btn--primary ea-btn--block"
-          [disabled]="paymentForm.invalid || isSaving()">
+          [disabled]="paymentForm().invalid() || isSaving()">
           <span class="ea-icon text-[18px]" aria-hidden="true">add_card</span>
           <span>{{ isSaving() ? 'Recording...' : 'Record Payment' }}</span>
         </button>

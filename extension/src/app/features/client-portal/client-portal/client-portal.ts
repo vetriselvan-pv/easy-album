@@ -1,7 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormField, form, pattern, required } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
+import { PinFormModel } from '../../../core/model/gallery.model';
 import {
   ClientPhoto,
   ClientShootInfo,
@@ -11,13 +12,12 @@ import {
 
 @Component({
   selector: 'app-client-portal',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, FormField],
   templateUrl: './client-portal.html',
 })
 export class ClientPortal implements OnInit {
   private route = inject(ActivatedRoute);
   private galleryService = inject(GalleryService);
-  private fb = inject(FormBuilder);
 
   shareToken = signal<string>('');
   shootId = signal<string>('');
@@ -32,8 +32,10 @@ export class ClientPortal implements OnInit {
   needsPin = signal<boolean>(true);
   pinError = signal<string>('');
   isUnlocking = signal<boolean>(false);
-  pinForm = this.fb.group({
-    pin: ['', [Validators.required, Validators.pattern(/^\d{4,12}$/)]],
+  readonly pinModel = signal<PinFormModel>({ pin: '' });
+  readonly pinForm = form(this.pinModel, (p) => {
+    required(p.pin);
+    pattern(p.pin, /^\d{4,12}$/);
   });
 
   // UI state
@@ -57,14 +59,15 @@ export class ClientPortal implements OnInit {
     }
   }
 
-  unlockGallery() {
-    this.pinForm.markAllAsTouched();
-    if (this.pinForm.invalid || !this.shareToken()) return;
+  unlockGallery(event?: Event) {
+    event?.preventDefault();
+    this.pinForm().markAsTouched();
+    if (this.pinForm().invalid() || !this.shareToken()) return;
 
     this.isUnlocking.set(true);
     this.pinError.set('');
 
-    const pin = (this.pinForm.value.pin ?? '').trim();
+    const pin = this.pinModel().pin.trim();
     this.galleryService.requestClientAccess(this.shareToken(), pin).subscribe({
       next: (access) => {
         this.shootId.set(access.shootId);

@@ -1,9 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
+import { FormField, form, maxLength, min, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
+import { PaymentFormModel } from '../../../core/model/payment.model';
 import {
   CASH_MODE_OPTIONS,
   PaymentCashMode,
@@ -15,7 +17,7 @@ import {
 
 @Component({
   selector: 'app-payments',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, FormField, RouterModule],
   templateUrl: './payments.html',
   styleUrl: './payments.scss',
 })
@@ -25,7 +27,6 @@ export class Payments implements OnInit {
   private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private fb = inject(FormBuilder);
 
   readonly cashModeOptions = CASH_MODE_OPTIONS;
   readonly todayDate = new Date().toISOString().slice(0, 10);
@@ -43,19 +44,27 @@ export class Payments implements OnInit {
   error = signal('');
   successMessage = signal('');
 
-  paymentForm = this.fb.group({
-    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    cashMode: ['CASH' as PaymentCashMode, Validators.required],
-    paymentDate: [this.todayDate, Validators.required],
-    notes: ['', [Validators.maxLength(500)]],
+  readonly paymentModel = signal<PaymentFormModel>({
+    amount: null,
+    cashMode: 'CASH',
+    paymentDate: this.todayDate,
+    notes: '',
   });
 
-  readonly enteredAmount = signal<number>(0);
+  readonly paymentForm = form(this.paymentModel, (p) => {
+    required(p.amount);
+    min(p.amount, 0.01);
+    required(p.cashMode);
+    required(p.paymentDate);
+    maxLength(p.notes, 500);
+  });
+
+  readonly enteredAmount = computed(() => Number(this.paymentModel().amount ?? 0) || 0);
 
   readonly projectedBalance = computed(() => {
     const current = this.summary();
     if (!current) return null;
-    const entered = Number(this.enteredAmount() || 0);
+    const entered = this.enteredAmount();
     if (!Number.isFinite(entered) || entered <= 0) return current.pendingAmount;
     return Math.max(0, Math.round((current.pendingAmount - entered + Number.EPSILON) * 100) / 100);
   });
@@ -66,10 +75,6 @@ export class Payments implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-
-    this.paymentForm.controls.amount.valueChanges.subscribe((val) => {
-      this.enteredAmount.set(Number(val ?? 0) || 0);
-    });
 
     this.loadEventsList();
 
@@ -146,16 +151,18 @@ export class Payments implements OnInit {
     });
   }
 
-  submitPayment() {
-    this.paymentForm.markAllAsTouched();
+  submitPayment(event?: Event) {
+    event?.preventDefault();
+    this.paymentForm().markAsTouched();
     const activeEvent = this.selectedEvent();
-    if (!activeEvent || this.paymentForm.invalid || this.isSaving()) return;
+    if (!activeEvent || this.paymentForm().invalid() || this.isSaving()) return;
 
-    const amount = Number(this.paymentForm.value.amount);
-    const cashMode = (this.paymentForm.value.cashMode ?? 'CASH') as PaymentCashMode;
-    const paymentDateRaw = this.paymentForm.value.paymentDate ?? this.todayDate;
+    const model = this.paymentModel();
+    const amount = Number(model.amount);
+    const cashMode = model.cashMode;
+    const paymentDateRaw = model.paymentDate || this.todayDate;
     const paymentDate = new Date(`${paymentDateRaw}T00:00:00.000Z`).toISOString();
-    const notes = (this.paymentForm.value.notes ?? '').trim() || undefined;
+    const notes = model.notes.trim() || undefined;
 
     this.isSaving.set(true);
     this.error.set('');
@@ -173,13 +180,12 @@ export class Payments implements OnInit {
         next: (res) => {
           this.payments.update((list) => [res.payment, ...list]);
           this.summary.set(res.summary);
-          this.paymentForm.reset({
+          this.paymentForm().reset({
             amount: null,
             cashMode: 'CASH',
             paymentDate: this.todayDate,
             notes: '',
           });
-          this.enteredAmount.set(0);
           this.isSaving.set(false);
           this.successMessage.set(
             res.summary.pendingAmount === 0 && res.summary.feeAmount > 0

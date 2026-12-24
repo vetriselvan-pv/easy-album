@@ -5,7 +5,7 @@
   maxWidth="576px"
   (closed)="closed.emit()">
 
-  <form id="event-drawer-form" class="ea-event-form" [formGroup]="eventForm" (ngSubmit)="onSubmit()">
+  <form id="event-drawer-form" class="ea-event-form" novalidate (submit)="onSubmit($event)">
     <!-- Client Dropdown -->
     <div class="ea-field ea-event-form__full">
       <div class="flex items-center justify-between">
@@ -19,7 +19,7 @@
       </div>
       <select
         id="ev-client"
-        formControlName="clientId"
+        [formField]="eventForm.clientId"
         class="ea-select"
         (change)="onClientSelected($event)">
         <option value="">Select a client</option>
@@ -29,18 +29,18 @@
           </option>
         }
       </select>
-      @if (eventForm.controls.clientId.touched && eventForm.controls.clientId.invalid) {
+      @if (eventForm.clientId().touched() && eventForm.clientId().invalid()) {
         <p class="ea-error-text">Please select a client.</p>
       }
     </div>
 
     <!-- Inline Quick Add Client -->
     @if (showQuickClientForm()) {
-      <div class="ea-event-form__quick-client ea-event-form__full" [formGroup]="quickClientForm">
+      <div class="ea-event-form__quick-client ea-event-form__full">
         <p class="ea-label text-ea-on-surface">Quick add client</p>
-        <input formControlName="name" type="text" class="ea-input" placeholder="Client name *">
-        <input formControlName="phoneNumber" type="tel" class="ea-input" placeholder="Mobile number">
-        <textarea formControlName="address" rows="2" class="ea-textarea" placeholder="Client address"></textarea>
+        <input [formField]="quickClientForm.name" type="text" class="ea-input" placeholder="Client name *">
+        <input [formField]="quickClientForm.phoneNumber" type="tel" class="ea-input" placeholder="Mobile number">
+        <textarea [formField]="quickClientForm.address" rows="2" class="ea-textarea" placeholder="Client address"></textarea>
         @if (quickClientError()) {
           <p class="ea-error-text">{{ quickClientError() }}</p>
         }
@@ -48,7 +48,7 @@
           <button
             type="button"
             class="ea-btn ea-btn--primary ea-btn--sm"
-            [disabled]="quickClientForm.invalid || isSavingClient()"
+            [disabled]="quickClientForm().invalid() || isSavingClient()"
             (click)="onSubmitQuickClient()">
             {{ isSavingClient() ? 'Saving...' : 'Save & Select Client' }}
           </button>
@@ -58,32 +58,32 @@
 
     <div class="ea-field">
       <label for="ev-name" class="ea-label">Event Name</label>
-      <input id="ev-name" formControlName="eventName" type="text" class="ea-input" placeholder="e.g. Reception">
+      <input id="ev-name" [formField]="eventForm.eventName" type="text" class="ea-input" placeholder="e.g. Reception">
     </div>
 
     <div class="ea-field">
       <label for="ev-date" class="ea-label">Event Date *</label>
-      <input id="ev-date" formControlName="eventDate" type="date" [min]="todayDate" class="ea-input ea-tabular">
+      <input id="ev-date" [formField]="eventForm.eventDate" type="date" [min]="todayDate" class="ea-input ea-tabular">
     </div>
 
     <div class="ea-field">
       <label for="ev-phone" class="ea-label">Primary Phone Number *</label>
-      <input id="ev-phone" formControlName="eventContact" type="tel" class="ea-input ea-tabular" placeholder="Auto-filled from client">
+      <input id="ev-phone" [formField]="eventForm.eventContact" type="tel" class="ea-input ea-tabular" placeholder="Auto-filled from client">
     </div>
 
     <div class="ea-field">
       <label for="ev-alt-phone" class="ea-label">Alternative Phone Number</label>
-      <input id="ev-alt-phone" formControlName="alternatePhone" type="tel" class="ea-input ea-tabular" placeholder="Optional">
+      <input id="ev-alt-phone" [formField]="eventForm.alternatePhone" type="tel" class="ea-input ea-tabular" placeholder="Optional">
     </div>
 
     <div class="ea-field">
       <label for="ev-loc" class="ea-label">Event Location *</label>
-      <input id="ev-loc" formControlName="eventLocation" type="text" class="ea-input" placeholder="Venue / City">
+      <input id="ev-loc" [formField]="eventForm.eventLocation" type="text" class="ea-input" placeholder="Venue / City">
     </div>
 
     <div class="ea-field">
       <label for="ev-fee" class="ea-label">Fee Amount (₹)</label>
-      <input id="ev-fee" formControlName="feeAmount" type="number" min="0" step="0.01" class="ea-input ea-tabular" placeholder="e.g. 25000">
+      <input id="ev-fee" [formField]="eventForm.feeAmount" type="number" step="0.01" class="ea-input ea-tabular" placeholder="e.g. 25000">
     </div>
 
     <!-- Coverage Checkboxes -->
@@ -107,7 +107,7 @@
       <label for="ev-notes" class="ea-label">Notes</label>
       <textarea
         id="ev-notes"
-        formControlName="notes"
+        [formField]="eventForm.notes"
         rows="3"
         class="ea-textarea"
         placeholder="Schedule, venue contacts, or special shot requests..."></textarea>
@@ -124,7 +124,7 @@
       type="submit"
       form="event-drawer-form"
       class="ea-btn ea-btn--primary"
-      [disabled]="eventForm.invalid || isSaving()">
+      [disabled]="eventForm().invalid() || isSaving()">
       {{ isSaving() ? 'Saving...' : (editingEvent() ? 'Update Event' : 'Save Event') }}
     </button>
   </div>

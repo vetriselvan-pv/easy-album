@@ -11,7 +11,7 @@
   </header>
 
   <div class="max-w-2xl mx-auto bg-brand-white border border-brand-dark/70 rounded-2xl p-8 md:p-12 shadow-card">
-    <form class="space-y-8" (ngSubmit)="onSubmit()" [formGroup]="createForm">
+    <form class="space-y-8" novalidate (submit)="onSubmit($event)">
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <!-- Client Name (from Client Master) -->
@@ -24,7 +24,7 @@
               + Manage Clients
             </a>
           </div>
-          <select id="clientId" formControlName="clientId" (change)="onClientChange()"
+          <select id="clientId" [formField]="createForm.clientId" (change)="onClientChange()"
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
             <option value="">{{ isLoadingMasters() ? 'Loading clients...' : 'Select a client' }}</option>
             @for (client of clients(); track client.id) {
@@ -35,7 +35,7 @@
           </select>
           @if (!isLoadingMasters() && clients().length === 0) {
             <p class="mt-2 text-xs text-brand-accent">No clients yet. Add one in Client Master first.</p>
-          } @else if (createForm.controls.clientId.touched && createForm.controls.clientId.invalid) {
+          } @else if (createForm.clientId().touched() && createForm.clientId().invalid()) {
             <p class="mt-2 text-xs text-red-600">Please select a client.</p>
           }
         </div>
@@ -50,8 +50,7 @@
               + Manage Events
             </a>
           </div>
-          <select id="eventId" formControlName="eventId"
-            [attr.disabled]="!selectedClientId() ? '' : null"
+          <select id="eventId" [formField]="createForm.eventId"
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none disabled:opacity-50">
             <option value="">
               {{ !selectedClientId() ? 'Select a client first' : 'Select an event' }}
@@ -62,7 +61,7 @@
           </select>
           @if (selectedClientId() && !isLoadingMasters() && filteredEvents().length === 0) {
             <p class="mt-2 text-xs text-brand-accent">No events for this client yet. Add one in Events first.</p>
-          } @else if (createForm.controls.eventId.touched && createForm.controls.eventId.invalid) {
+          } @else if (createForm.eventId().touched() && createForm.eventId().invalid()) {
             <p class="mt-2 text-xs text-red-600">Please select an event.</p>
           }
         </div>
@@ -74,7 +73,7 @@
           <label for="pin" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
             Client Access PIN *
           </label>
-          <input id="pin" formControlName="pin" type="password" inputmode="numeric"
+          <input id="pin" [formField]="createForm.pin" type="password" inputmode="numeric"
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
             placeholder="4-12 digits">
           <p class="mt-2 text-xs text-brand-accent">Clients enter this PIN to request gallery access.</p>
@@ -85,7 +84,7 @@
           <label for="expiresAt" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
             Expires On *
           </label>
-          <input id="expiresAt" formControlName="expiresAt" type="date"
+          <input id="expiresAt" [formField]="createForm.expiresAt" type="date"
             class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
         </div>
       </div>
@@ -95,7 +94,7 @@
         <label for="selectionLimit" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
           Selection Limit *
         </label>
-        <input id="selectionLimit" formControlName="selectionLimit" type="number" min="1" max="1000"
+        <input id="selectionLimit" [formField]="createForm.selectionLimit" type="number"
           class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
           placeholder="50">
         <p class="mt-2 text-xs text-brand-accent">The maximum number of photos the client is allowed to pick.</p>
@@ -113,7 +112,7 @@
         <button type="button" routerLink="/dashboard" class="px-6 py-2.5 mr-4 text-brand-accent hover:text-brand-text text-sm font-medium transition-colors">
           Cancel
         </button>
-        <button type="submit" [disabled]="!createForm.valid || isLoading()"
+        <button type="submit" [disabled]="createForm().invalid() || isLoading()"
           class="flex items-center px-8 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           @if (isLoading()) {
             <span class="mr-2">

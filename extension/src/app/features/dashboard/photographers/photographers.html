@@ -36,30 +36,30 @@
         <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">Super Admin control center for studio accounts.</p>
       </div>
 
-      <form class="space-y-4" [formGroup]="createForm" (ngSubmit)="onSubmit()">
+      <form class="space-y-4" novalidate (submit)="onSubmit($event)">
         <div class="ea-field">
           <label for="pgFullName" class="ea-label">Full Name *</label>
-          <input id="pgFullName" formControlName="fullName" type="text" class="ea-input" placeholder="Arun Studio">
+          <input id="pgFullName" [formField]="createForm.fullName" type="text" class="ea-input" placeholder="Arun Studio">
         </div>
 
         <div class="ea-field">
           <label for="pgStudioName" class="ea-label">Studio Name</label>
-          <input id="pgStudioName" formControlName="studioName" type="text" class="ea-input" placeholder="Arun Photography">
+          <input id="pgStudioName" [formField]="createForm.studioName" type="text" class="ea-input" placeholder="Arun Photography">
         </div>
 
         <div class="ea-field">
           <label for="pgPhone" class="ea-label">Mobile Number</label>
-          <input id="pgPhone" formControlName="phoneNumber" type="tel" class="ea-input ea-tabular" placeholder="9876543210">
+          <input id="pgPhone" [formField]="createForm.phoneNumber" type="tel" class="ea-input ea-tabular" placeholder="9876543210">
         </div>
 
         <div class="ea-field">
           <label for="pgEmail" class="ea-label">Email</label>
-          <input id="pgEmail" formControlName="email" type="email" class="ea-input" placeholder="studio@example.com">
+          <input id="pgEmail" [formField]="createForm.email" type="email" class="ea-input" placeholder="studio@example.com">
         </div>
 
         <div class="ea-field">
           <label for="pgPassword" class="ea-label">Password *</label>
-          <input id="pgPassword" formControlName="password" type="password" autocomplete="new-password" class="ea-input" placeholder="Minimum 10 characters">
+          <input id="pgPassword" [formField]="createForm.password" type="password" autocomplete="new-password" class="ea-input" placeholder="Minimum 10 characters">
         </div>
 
         @if (error()) {
@@ -70,7 +70,7 @@
           <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">{{ successMessage() }}</div>
         }
 
-        <button type="submit" [disabled]="createForm.invalid || isSaving()" class="ea-btn ea-btn--primary ea-btn--block">
+        <button type="submit" [disabled]="createForm().invalid() || isSaving()" class="ea-btn ea-btn--primary ea-btn--block">
           {{ isSaving() ? 'Creating...' : 'Create Photographer' }}
         </button>
       </form>

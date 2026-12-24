@@ -75,7 +75,7 @@ describe('Payments', () => {
       payments: [],
     });
 
-    component.paymentForm.setValue({
+    component.paymentModel.set({
       amount: 200,
       cashMode: 'UPI',
       paymentDate: '2026-12-24',

@@ -5,7 +5,7 @@
   maxWidth="540px"
   (closed)="closed.emit()">
 
-  <form id="gallery-drawer-form" class="ea-gallery-form" [formGroup]="createForm" (ngSubmit)="onSubmit()">
+  <form id="gallery-drawer-form" class="ea-gallery-form" novalidate (submit)="onSubmit($event)">
     <!-- Client Name -->
     <div class="ea-field ea-gallery-form__full">
       <div class="flex items-center justify-between">
@@ -16,7 +16,7 @@
       </div>
       <select
         id="gd-clientId"
-        formControlName="clientId"
+        [formField]="createForm.clientId"
         class="ea-select"
         (change)="onClientChange()">
         <option value="">{{ isLoadingMasters() ? 'Loading clients...' : 'Select a client' }}</option>
@@ -28,7 +28,7 @@
       </select>
       @if (!isLoadingMasters() && clients().length === 0) {
         <p class="ea-hint">No clients yet. Add one in Client Master first.</p>
-      } @else if (createForm.controls.clientId.touched && createForm.controls.clientId.invalid) {
+      } @else if (createForm.clientId().touched() && createForm.clientId().invalid()) {
         <p class="ea-error-text">Please select a client.</p>
       }
     </div>
@@ -41,11 +41,7 @@
           + Manage Events
         </a>
       </div>
-      <select
-        id="gd-eventId"
-        formControlName="eventId"
-        class="ea-select"
-        [attr.disabled]="!selectedClientId() ? '' : null">
+      <select id="gd-eventId" [formField]="createForm.eventId" class="ea-select">
         <option value="">
           {{ !selectedClientId() ? 'Select a client first' : 'Select an event' }}
         </option>
@@ -55,7 +51,7 @@
       </select>
       @if (selectedClientId() && !isLoadingMasters() && filteredEvents().length === 0) {
         <p class="ea-hint">No events for this client yet. Add one in Events first.</p>
-      } @else if (createForm.controls.eventId.touched && createForm.controls.eventId.invalid) {
+      } @else if (createForm.eventId().touched() && createForm.eventId().invalid()) {
         <p class="ea-error-text">Please select an event.</p>
       }
     </div>
@@ -65,13 +61,13 @@
       <label for="gd-pin" class="ea-label">Client Access PIN *</label>
       <input
         id="gd-pin"
-        formControlName="pin"
+        [formField]="createForm.pin"
         type="password"
         inputmode="numeric"
         class="ea-input ea-font-mono"
         placeholder="4-12 digits">
       <p class="ea-hint">Clients enter this PIN to access the gallery.</p>
-      @if (createForm.controls.pin.touched && createForm.controls.pin.invalid) {
+      @if (createForm.pin().touched() && createForm.pin().invalid()) {
         <p class="ea-error-text">Enter a 4 to 12 digit numeric PIN.</p>
       }
     </div>
@@ -79,7 +75,7 @@
     <!-- Expires On -->
     <div class="ea-field">
       <label for="gd-expiresAt" class="ea-label">Expires On *</label>
-      <input id="gd-expiresAt" formControlName="expiresAt" type="date" class="ea-input ea-tabular">
+      <input id="gd-expiresAt" [formField]="createForm.expiresAt" type="date" class="ea-input ea-tabular">
     </div>
 
     <!-- Selection Limit -->
@@ -87,10 +83,8 @@
       <label for="gd-selectionLimit" class="ea-label">Selection Limit *</label>
       <input
         id="gd-selectionLimit"
-        formControlName="selectionLimit"
+        [formField]="createForm.selectionLimit"
         type="number"
-        min="1"
-        max="1000"
         class="ea-input ea-tabular"
         placeholder="50">
       <p class="ea-hint">Maximum number of photos the client can select.</p>
@@ -109,7 +103,7 @@
       type="submit"
       form="gallery-drawer-form"
       class="ea-btn ea-btn--primary"
-      [disabled]="createForm.invalid || isSaving()">
+      [disabled]="createForm().invalid() || isSaving()">
       {{ isSaving() ? 'Creating...' : 'Create Gallery' }}
     </button>
   </div>

@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormField, email, form, maxLength, minLength, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import {
   AdminOverview,
@@ -8,17 +8,17 @@ import {
   PhotographerSummary,
 } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PhotographerFormModel } from '../../../core/model/admin.model';
 
 @Component({
   selector: 'app-photographers',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, FormField],
   templateUrl: './photographers.html',
 })
 export class Photographers implements OnInit {
   private adminService = inject(AdminService);
   private authService = inject(AuthService);
   private router = inject(Router);
-  private fb = inject(FormBuilder);
 
   overview = signal<AdminOverview | null>(null);
   photographers = signal<PhotographerSummary[]>([]);
@@ -27,12 +27,24 @@ export class Photographers implements OnInit {
   error = signal('');
   successMessage = signal('');
 
-  createForm = this.fb.group({
-    fullName: ['', [Validators.required, Validators.maxLength(120)]],
-    studioName: ['', [Validators.maxLength(120)]],
-    email: ['', [Validators.email, Validators.maxLength(254)]],
-    phoneNumber: ['', [Validators.maxLength(30)]],
-    password: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(128)]],
+  readonly createModel = signal<PhotographerFormModel>({
+    fullName: '',
+    studioName: '',
+    email: '',
+    phoneNumber: '',
+    password: '',
+  });
+
+  readonly createForm = form(this.createModel, (p) => {
+    required(p.fullName);
+    maxLength(p.fullName, 120);
+    maxLength(p.studioName, 120);
+    email(p.email);
+    maxLength(p.email, 254);
+    maxLength(p.phoneNumber, 30);
+    required(p.password);
+    minLength(p.password, 10);
+    maxLength(p.password, 128);
   });
 
   ngOnInit() {
@@ -57,13 +69,15 @@ export class Photographers implements OnInit {
     });
   }
 
-  onSubmit() {
-    this.createForm.markAllAsTouched();
-    if (this.createForm.invalid || this.isSaving()) return;
+  onSubmit(event?: Event) {
+    event?.preventDefault();
+    this.createForm().markAsTouched();
+    if (this.createForm().invalid() || this.isSaving()) return;
 
-    const email = (this.createForm.value.email ?? '').trim();
-    const phoneNumber = (this.createForm.value.phoneNumber ?? '').trim();
-    if (!email && !phoneNumber) {
+    const model = this.createModel();
+    const emailValue = model.email.trim();
+    const phoneNumber = model.phoneNumber.trim();
+    if (!emailValue && !phoneNumber) {
       this.error.set('Please provide an email address or mobile number.');
       return;
     }
@@ -74,11 +88,11 @@ export class Photographers implements OnInit {
 
     this.adminService
       .createPhotographer({
-        fullName: (this.createForm.value.fullName ?? '').trim(),
-        studioName: (this.createForm.value.studioName ?? '').trim() || undefined,
-        email: email || undefined,
+        fullName: model.fullName.trim(),
+        studioName: model.studioName.trim() || undefined,
+        email: emailValue || undefined,
         phoneNumber: phoneNumber || undefined,
-        password: this.createForm.value.password ?? '',
+        password: model.password,
       })
       .subscribe({
         next: (created) => {
@@ -86,7 +100,7 @@ export class Photographers implements OnInit {
           this.overview.update((curr) =>
             curr ? { ...curr, photographers: curr.photographers + 1 } : curr,
           );
-          this.createForm.reset({
+          this.createForm().reset({
             fullName: '',
             studioName: '',
             email: '',

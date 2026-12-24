@@ -174,34 +174,34 @@
     maxWidth="520px"
     (closed)="closeDrawer()">
 
-    <form id="client-drawer-form" class="ea-client-form" [formGroup]="clientForm" (ngSubmit)="onSubmit()">
+    <form id="client-drawer-form" class="ea-client-form" novalidate (submit)="onSubmit($event)">
       <div class="ea-field">
         <label for="c-name" class="ea-label">Name *</label>
-        <input id="c-name" formControlName="name" type="text" class="ea-input" placeholder="e.g. Riya Sharma">
-        @if (clientForm.controls.name.touched && clientForm.controls.name.invalid) {
+        <input id="c-name" [formField]="clientForm.name" type="text" class="ea-input" placeholder="e.g. Riya Sharma">
+        @if (clientForm.name().touched() && clientForm.name().invalid()) {
           <p class="ea-error-text">Client name is required.</p>
         }
       </div>
 
       <div class="ea-field">
         <label for="c-mobile" class="ea-label">Mobile Number (Login ID)</label>
-        <input id="c-mobile" formControlName="phoneNumber" type="tel" class="ea-input ea-tabular" placeholder="+91 98765 43210">
+        <input id="c-mobile" [formField]="clientForm.phoneNumber" type="tel" class="ea-input ea-tabular" placeholder="+91 98765 43210">
       </div>
 
       <div class="ea-field ea-client-form__full">
         <label for="c-email" class="ea-label">Email (optional)</label>
-        <input id="c-email" formControlName="email" type="email" class="ea-input" placeholder="client@example.com">
+        <input id="c-email" [formField]="clientForm.email" type="email" class="ea-input" placeholder="client@example.com">
       </div>
 
       <div class="ea-field ea-client-form__full">
         <label for="c-address" class="ea-label">Address</label>
-        <textarea id="c-address" formControlName="address" rows="2" class="ea-textarea" placeholder="Street, city, pincode"></textarea>
+        <textarea id="c-address" [formField]="clientForm.address" rows="2" class="ea-textarea" placeholder="Street, city, pincode"></textarea>
       </div>
 
       @if (!editingClientId() && events().length > 0) {
         <div class="ea-field ea-client-form__full">
           <label for="c-event" class="ea-label">Link Join Invite to Event (optional)</label>
-          <select id="c-event" formControlName="eventId" class="ea-select">
+          <select id="c-event" [formField]="clientForm.eventId" class="ea-select">
             <option value="">None — add to Client Master only</option>
             @for (ev of events(); track ev.id) {
               <option [value]="ev.id">
@@ -225,7 +225,7 @@
         type="submit"
         form="client-drawer-form"
         class="ea-btn ea-btn--primary"
-        [disabled]="clientForm.invalid || isSaving()">
+        [disabled]="clientForm().invalid() || isSaving()">
         {{ isSaving() ? 'Saving...' : (editingClientId() ? 'Update Client' : 'Save & Generate Invite') }}
       </button>
     </div>

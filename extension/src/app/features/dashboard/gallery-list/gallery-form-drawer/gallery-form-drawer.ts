@@ -1,30 +1,27 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormField,
+  disabled,
+  form,
+  max,
+  min,
+  pattern,
+  required,
+} from '@angular/forms/signals';
 import { RouterModule } from '@angular/router';
 import { Client } from '../../../../core/services/client.service';
 import { PhotoEvent } from '../../../../core/services/event.service';
+import { GalleryFormModel, GalleryFormSubmitPayload } from '../../../../core/model/gallery.model';
 import { Drawer } from '../../../../shared/ui/drawer/drawer';
-
-export interface GalleryFormSubmitPayload {
-  clientId: string;
-  eventId: string;
-  clientName: string;
-  title: string;
-  pin: string;
-  selectionLimit: number;
-  expiresAt: string;
-}
 
 @Component({
   selector: 'app-gallery-form-drawer',
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, Drawer],
+  imports: [CommonModule, FormField, RouterModule, Drawer],
   templateUrl: './gallery-form-drawer.html',
   styleUrl: './gallery-form-drawer.scss',
 })
 export class GalleryFormDrawer {
-  private fb = inject(FormBuilder);
-
   readonly open = input<boolean>(false);
   readonly clients = input<Client[]>([]);
   readonly events = input<PhotoEvent[]>([]);
@@ -35,7 +32,27 @@ export class GalleryFormDrawer {
   readonly closed = output<void>();
   readonly saveGallery = output<GalleryFormSubmitPayload>();
 
-  readonly selectedClientId = signal<string>('');
+  readonly createModel = signal<GalleryFormModel>({
+    clientId: '',
+    eventId: '',
+    pin: '',
+    selectionLimit: 50,
+    expiresAt: this.defaultExpiry(),
+  });
+
+  readonly createForm = form(this.createModel, (p) => {
+    required(p.clientId);
+    required(p.eventId);
+    disabled(p.eventId, ({ valueOf }) => !valueOf(p.clientId));
+    required(p.pin);
+    pattern(p.pin, /^\d{4,12}$/);
+    required(p.selectionLimit);
+    min(p.selectionLimit, 1);
+    max(p.selectionLimit, 1000);
+    required(p.expiresAt);
+  });
+
+  readonly selectedClientId = computed(() => this.createModel().clientId);
 
   readonly filteredEvents = computed(() => {
     const clientId = this.selectedClientId();
@@ -43,19 +60,10 @@ export class GalleryFormDrawer {
     return this.events().filter((event) => event.clientId === clientId);
   });
 
-  createForm = this.fb.group({
-    clientId: ['', Validators.required],
-    eventId: ['', Validators.required],
-    pin: ['', [Validators.required, Validators.pattern(/^\d{4,12}$/)]],
-    selectionLimit: [50, [Validators.required, Validators.min(1), Validators.max(1000)]],
-    expiresAt: [this.defaultExpiry(), Validators.required],
-  });
-
   constructor() {
     effect(() => {
       if (!this.open()) return;
-      this.selectedClientId.set('');
-      this.createForm.reset({
+      this.createForm().reset({
         clientId: '',
         eventId: '',
         pin: '',
@@ -72,15 +80,13 @@ export class GalleryFormDrawer {
   }
 
   onClientChange() {
-    const clientId = this.createForm.controls.clientId.value ?? '';
-    this.selectedClientId.set(clientId);
-
-    const currentEventId = this.createForm.controls.eventId.value ?? '';
+    const clientId = this.createModel().clientId;
+    const currentEventId = this.createModel().eventId;
     const stillValid = this.events().some(
       (event) => event.id === currentEventId && event.clientId === clientId,
     );
     if (!stillValid) {
-      this.createForm.controls.eventId.setValue('');
+      this.createModel.update((curr) => ({ ...curr, eventId: '' }));
     }
   }
 
@@ -90,11 +96,12 @@ export class GalleryFormDrawer {
     return `${name} — ${date}`;
   }
 
-  onSubmit() {
-    this.createForm.markAllAsTouched();
-    if (this.createForm.invalid || this.isSaving()) return;
+  onSubmit(event?: Event) {
+    event?.preventDefault();
+    this.createForm().markAsTouched();
+    if (this.createForm().invalid() || this.isSaving()) return;
 
-    const value = this.createForm.value;
+    const value = this.createModel();
     const selectedClient = this.clients().find((c) => c.id === value.clientId);
     const selectedEvent = this.events().find((e) => e.id === value.eventId);
     if (!selectedClient || !selectedEvent) return;
@@ -108,7 +115,7 @@ export class GalleryFormDrawer {
       eventId: selectedEvent.id,
       clientName: selectedClient.name,
       title,
-      pin: (value.pin ?? '').trim(),
+      pin: value.pin.trim(),
       selectionLimit: Number(value.selectionLimit ?? 50),
       expiresAt: expiryDate.toISOString(),
     });

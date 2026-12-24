@@ -1,20 +1,23 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormField, form, maxLength, minLength, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { JoinLinkInfoResponse } from '../../../core/model/auth.model';
+import {
+  JoinLinkInfoResponse,
+  LoginJoinFormModel,
+  SetPasswordFormModel,
+} from '../../../core/model/auth.model';
 import { CustomerService } from '../../../core/services/customer.service';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-join-event',
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, FormField, RouterModule],
   templateUrl: './join-event.html',
 })
 export class JoinEvent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private customerService = inject(CustomerService);
 
@@ -26,16 +29,32 @@ export class JoinEvent implements OnInit {
   error = signal('');
   successMessage = signal('');
 
-  setPasswordForm = this.fb.group({
-    fullName: ['', [Validators.maxLength(120)]],
-    defaultPassword: ['', [Validators.required, Validators.maxLength(128)]],
-    newPassword: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(128)]],
-    confirmPassword: ['', [Validators.required, Validators.maxLength(128)]],
+  readonly setPasswordModel = signal<SetPasswordFormModel>({
+    fullName: '',
+    defaultPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  readonly setPasswordForm = form(this.setPasswordModel, (p) => {
+    maxLength(p.fullName, 120);
+    required(p.defaultPassword);
+    maxLength(p.defaultPassword, 128);
+    required(p.newPassword);
+    minLength(p.newPassword, 12);
+    maxLength(p.newPassword, 128);
+    required(p.confirmPassword);
+    maxLength(p.confirmPassword, 128);
   });
 
-  loginJoinForm = this.fb.group({
-    identifier: ['', [Validators.required, Validators.maxLength(254)]],
-    password: ['', [Validators.required, Validators.maxLength(128)]],
+  readonly loginJoinModel = signal<LoginJoinFormModel>({
+    identifier: '',
+    password: '',
+  });
+  readonly loginJoinForm = form(this.loginJoinModel, (p) => {
+    required(p.identifier);
+    maxLength(p.identifier, 254);
+    required(p.password);
+    maxLength(p.password, 128);
   });
 
   async ngOnInit() {
@@ -55,7 +74,7 @@ export class JoinEvent implements OnInit {
       next: (info) => {
         this.joinInfo.set(info);
         if (info.clientName) {
-          this.setPasswordForm.controls.fullName.setValue(info.clientName);
+          this.setPasswordModel.update((curr) => ({ ...curr, fullName: info.clientName! }));
         }
         this.isLoading.set(false);
       },
@@ -66,12 +85,16 @@ export class JoinEvent implements OnInit {
     });
   }
 
-  submitSetPassword() {
-    this.setPasswordForm.markAllAsTouched();
-    if (this.setPasswordForm.invalid || this.isJoining() || !this.joinToken()) return;
+  hasNewPasswordMinError(): boolean {
+    return this.setPasswordForm.newPassword().errors().some((e) => e.kind === 'minLength');
+  }
 
-    const newPassword = this.setPasswordForm.value.newPassword ?? '';
-    const confirmPassword = this.setPasswordForm.value.confirmPassword ?? '';
+  submitSetPassword(event?: Event) {
+    event?.preventDefault();
+    this.setPasswordForm().markAsTouched();
+    if (this.setPasswordForm().invalid() || this.isJoining() || !this.joinToken()) return;
+
+    const { fullName, defaultPassword, newPassword, confirmPassword } = this.setPasswordModel();
     if (newPassword !== confirmPassword) {
       this.error.set('New password and confirmation do not match.');
       return;
@@ -81,12 +104,7 @@ export class JoinEvent implements OnInit {
     this.error.set('');
 
     this.authService
-      .setPasswordFromJoin(
-        this.joinToken(),
-        this.setPasswordForm.value.defaultPassword ?? '',
-        newPassword,
-        this.setPasswordForm.value.fullName ?? undefined,
-      )
+      .setPasswordFromJoin(this.joinToken(), defaultPassword, newPassword, fullName || undefined)
       .subscribe({
         next: (res) => {
           this.isJoining.set(false);
@@ -108,17 +126,17 @@ export class JoinEvent implements OnInit {
       });
   }
 
-  signInAndJoin() {
-    this.loginJoinForm.markAllAsTouched();
-    if (this.loginJoinForm.invalid || this.isJoining() || !this.joinToken()) return;
+  signInAndJoin(event?: Event) {
+    event?.preventDefault();
+    this.loginJoinForm().markAsTouched();
+    if (this.loginJoinForm().invalid() || this.isJoining() || !this.joinToken()) return;
 
     this.isJoining.set(true);
     this.error.set('');
 
-    const identifier = (this.loginJoinForm.value.identifier ?? '').trim();
-    const password = this.loginJoinForm.value.password ?? '';
+    const { identifier, password } = this.loginJoinModel();
 
-    this.authService.login({ identifier, password }).subscribe({
+    this.authService.login({ identifier: identifier.trim(), password }).subscribe({
       next: () => {
         this.isLoggedIn.set(true);
         this.isJoining.set(false);

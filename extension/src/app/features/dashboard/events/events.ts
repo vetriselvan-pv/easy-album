@@ -6,11 +6,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
 import { EventCard, EventJoinLinkState } from './event-card/event-card';
-import {
-  EventFormDrawer,
-  EventFormSubmitPayload,
-  QuickClientPayload,
-} from './event-form-drawer/event-form-drawer';
+import { EventFormDrawer } from './event-form-drawer/event-form-drawer';
+import { EventFormSubmitPayload } from '../../../core/model/event.model';
+import { QuickClientPayload } from '../../../core/model/client.model';
 
 @Component({
   selector: 'app-events',

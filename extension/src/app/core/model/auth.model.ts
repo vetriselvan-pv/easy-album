@@ -81,3 +81,33 @@ export interface SendOtpResponse {
   devOtp?: string;
 }
 
+export interface LoginFormModel {
+  email: string;
+  password: string;
+  fullName: string;
+  studioName: string;
+  role: UserRole;
+}
+
+export interface OtpFormModel {
+  phoneNumber: string;
+  otp: string;
+}
+
+export interface SetPasswordFormModel {
+  fullName: string;
+  defaultPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface LoginJoinFormModel {
+  identifier: string;
+  password: string;
+}
+
+export interface ActivateInviteFormModel {
+  fullName: string;
+  password: string;
+}
+

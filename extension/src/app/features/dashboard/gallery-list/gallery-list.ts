@@ -6,10 +6,8 @@ import { GalleryService, Shoot, ShootStatus } from '../../../core/services/galle
 import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
-import {
-  GalleryFormDrawer,
-  GalleryFormSubmitPayload,
-} from './gallery-form-drawer/gallery-form-drawer';
+import { GalleryFormDrawer } from './gallery-form-drawer/gallery-form-drawer';
+import { GalleryFormSubmitPayload } from '../../../core/model/gallery.model';
 
 @Component({
   selector: 'app-gallery-list',

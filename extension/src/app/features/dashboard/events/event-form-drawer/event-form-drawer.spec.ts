@@ -21,7 +21,7 @@ describe('EventFormDrawer', () => {
 
   it('auto-fills primary phone when a client is selected and toggles coverage', () => {
     component.onClientSelected({ target: { value: 'c1' } } as unknown as Event);
-    expect(component.eventForm.controls.eventContact.value).toBe('+91 98200 88412');
+    expect(component.eventModel().eventContact).toBe('+91 98200 88412');
 
     component.toggleService('CAMERA', { target: { checked: true } } as unknown as Event);
     component.toggleService('DRONE', { target: { checked: true } } as unknown as Event);

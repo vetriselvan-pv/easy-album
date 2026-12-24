@@ -55,11 +55,10 @@
 
       <!-- WhatsApp OTP Login Flow -->
       @if (isLoginMode() && useWhatsAppOtp()) {
-        <form class="flex flex-col gap-4" [formGroup]="otpForm" (ngSubmit)="otpSent() ? verifyOtp() : sendOtp()">
+        <form class="flex flex-col gap-4" novalidate (submit)="onOtpSubmit($event)">
           <div class="ea-field">
             <label for="otpPhone" class="ea-label">WhatsApp Mobile Number</label>
-            <input id="otpPhone" formControlName="phoneNumber" type="tel" autocomplete="tel"
-              [attr.readonly]="otpSent() ? '' : null"
+            <input id="otpPhone" [formField]="otpForm.phoneNumber" type="tel" autocomplete="tel"
               class="ea-input ea-tabular"
               placeholder="+91 98765 43210">
           </div>
@@ -72,7 +71,7 @@
                   Change number
                 </button>
               </div>
-              <input id="otpCode" formControlName="otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+              <input id="otpCode" [formField]="otpForm.otp" type="text" inputmode="numeric" autocomplete="one-time-code"
                 class="ea-input ea-font-mono text-center tracking-[0.35em] font-semibold text-base"
                 placeholder="••••••">
             </div>
@@ -96,7 +95,7 @@
             </div>
           }
 
-          <button type="submit" [disabled]="otpForm.invalid || isLoading()" class="ea-btn ea-btn--primary ea-btn--block">
+          <button type="submit" [disabled]="otpForm().invalid() || isLoading()" class="ea-btn ea-btn--primary ea-btn--block">
             {{ isLoading() ? 'Please wait...' : (otpSent() ? 'Verify & Sign In' : 'Send WhatsApp OTP') }}
           </button>
 
@@ -108,47 +107,47 @@
         </form>
       } @else {
         <!-- Password Login / Registration Form -->
-        <form class="flex flex-col gap-4" (ngSubmit)="onSubmit()" [formGroup]="authForm">
+        <form class="flex flex-col gap-4" novalidate (submit)="onSubmit($event)">
           @if (!isLoginMode()) {
             <div class="ea-field">
               <label for="fullName" class="ea-label">Full Name</label>
-              <input id="fullName" formControlName="fullName" type="text" autocomplete="name" class="ea-input" placeholder="Jane Doe">
+              <input id="fullName" [formField]="authForm.fullName" type="text" autocomplete="name" class="ea-input" placeholder="Jane Doe">
             </div>
 
             <div class="ea-field">
               <label for="role" class="ea-label">Account Type</label>
-              <select id="role" formControlName="role" class="ea-select">
+              <select id="role" [formField]="authForm.role" class="ea-select">
                 <option value="photographer">Photographer</option>
                 <option value="customer">Customer</option>
               </select>
             </div>
 
-            @if (authForm.value.role === 'photographer') {
+            @if (authModel().role === 'photographer') {
               <div class="ea-field">
                 <label for="studioName" class="ea-label">Studio Name</label>
-                <input id="studioName" formControlName="studioName" type="text" class="ea-input" placeholder="Your Photography Studio">
+                <input id="studioName" [formField]="authForm.studioName" type="text" class="ea-input" placeholder="Your Photography Studio">
               </div>
             }
           }
 
           <div class="ea-field">
             <label for="email" class="ea-label">
-              {{ !isLoginMode() && authForm.value.role === 'customer' ? 'Mobile Number' : 'Email or Mobile Number' }}
+              {{ !isLoginMode() && authModel().role === 'customer' ? 'Mobile Number' : 'Email or Mobile Number' }}
             </label>
-            <input id="email" formControlName="email" type="text" autocomplete="username" class="ea-input"
-              [placeholder]="!isLoginMode() && authForm.value.role === 'customer' ? '+91 98765 43210' : 'hello@example.com or 9876543210'">
-            @if (authForm.controls.email.touched && authForm.controls.email.invalid) {
+            <input id="email" [formField]="authForm.email" type="text" autocomplete="username" class="ea-input"
+              [placeholder]="!isLoginMode() && authModel().role === 'customer' ? '+91 98765 43210' : 'hello@example.com or 9876543210'">
+            @if (authForm.email().touched() && authForm.email().invalid()) {
               <p class="ea-error-text">Please enter your email address or mobile number.</p>
             }
           </div>
 
           <div class="ea-field">
             <label for="password" class="ea-label">Password</label>
-            <input id="password" formControlName="password" type="password"
+            <input id="password" [formField]="authForm.password" type="password"
               [attr.autocomplete]="isLoginMode() ? 'current-password' : 'new-password'"
               class="ea-input"
               placeholder="••••••••">
-            @if (!isLoginMode() && authForm.controls.password.touched && authForm.controls.password.hasError('minlength')) {
+            @if (!isLoginMode() && authForm.password().touched() && hasMinLengthError()) {
               <p class="ea-error-text">Password must be at least 12 characters.</p>
             } @else if (!isLoginMode()) {
               <p class="ea-hint">Use at least 12 characters.</p>
@@ -161,7 +160,7 @@
             </div>
           }
 
-          <button type="submit" [disabled]="!authForm.valid || isLoading()" class="ea-btn ea-btn--primary ea-btn--block mt-2">
+          <button type="submit" [disabled]="authForm().invalid() || isLoading()" class="ea-btn ea-btn--primary ea-btn--block mt-2">
             {{ isLoading() ? 'Please wait...' : (isLoginMode() ? 'Sign In' : 'Create Account') }}
           </button>
         </form>

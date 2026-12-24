@@ -1,15 +1,24 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormField,
+  disabled,
+  form,
+  max,
+  min,
+  pattern,
+  required,
+} from '@angular/forms/signals';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
 import { GalleryService } from '../../../core/services/gallery.service';
+import { GalleryFormModel } from '../../../core/model/gallery.model';
 
 @Component({
   selector: 'app-gallery-create',
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, FormField, RouterModule],
   templateUrl: './gallery-create.html',
 })
 export class GalleryCreate implements OnInit {
@@ -18,7 +27,6 @@ export class GalleryCreate implements OnInit {
   private eventService = inject(EventService);
   private authService = inject(AuthService);
   private router = inject(Router);
-  private fb = inject(FormBuilder);
 
   private defaultExpiry(): string {
     const date = new Date();
@@ -28,23 +36,36 @@ export class GalleryCreate implements OnInit {
 
   clients = signal<Client[]>([]);
   allEvents = signal<PhotoEvent[]>([]);
-  selectedClientId = signal<string>('');
   isLoadingMasters = signal(true);
   isLoading = signal(false);
   error = signal('');
+
+  readonly createModel = signal<GalleryFormModel>({
+    clientId: '',
+    eventId: '',
+    pin: '',
+    selectionLimit: 50,
+    expiresAt: this.defaultExpiry(),
+  });
+
+  readonly createForm = form(this.createModel, (p) => {
+    required(p.clientId);
+    required(p.eventId);
+    disabled(p.eventId, ({ valueOf }) => !valueOf(p.clientId));
+    required(p.pin);
+    pattern(p.pin, /^\d{4,12}$/);
+    required(p.selectionLimit);
+    min(p.selectionLimit, 1);
+    max(p.selectionLimit, 1000);
+    required(p.expiresAt);
+  });
+
+  readonly selectedClientId = computed(() => this.createModel().clientId);
 
   filteredEvents = computed(() => {
     const clientId = this.selectedClientId();
     if (!clientId) return [];
     return this.allEvents().filter((event) => event.clientId === clientId);
-  });
-
-  createForm = this.fb.group({
-    clientId: ['', Validators.required],
-    eventId: ['', Validators.required],
-    pin: ['', [Validators.required, Validators.pattern(/^\d{4,12}$/)]],
-    selectionLimit: [50, [Validators.required, Validators.min(1), Validators.max(1000)]],
-    expiresAt: [this.defaultExpiry(), Validators.required],
   });
 
   async ngOnInit() {
@@ -76,15 +97,13 @@ export class GalleryCreate implements OnInit {
   }
 
   onClientChange() {
-    const clientId = this.createForm.controls.clientId.value ?? '';
-    this.selectedClientId.set(clientId);
-
-    const currentEventId = this.createForm.controls.eventId.value ?? '';
+    const clientId = this.createModel().clientId;
+    const currentEventId = this.createModel().eventId;
     const stillValid = this.allEvents().some(
       (event) => event.id === currentEventId && event.clientId === clientId,
     );
     if (!stillValid) {
-      this.createForm.controls.eventId.setValue('');
+      this.createModel.update((curr) => ({ ...curr, eventId: '' }));
     }
   }
 
@@ -94,11 +113,12 @@ export class GalleryCreate implements OnInit {
     return `${name} — ${date}`;
   }
 
-  onSubmit() {
-    this.createForm.markAllAsTouched();
-    if (this.createForm.invalid || this.isLoading()) return;
+  onSubmit(event?: Event) {
+    event?.preventDefault();
+    this.createForm().markAsTouched();
+    if (this.createForm().invalid() || this.isLoading()) return;
 
-    const formValue = this.createForm.value;
+    const formValue = this.createModel();
     const selectedClient = this.clients().find((c) => c.id === formValue.clientId);
     const selectedEvent = this.allEvents().find((e) => e.id === formValue.eventId);
     if (!selectedClient || !selectedEvent) {
@@ -118,7 +138,7 @@ export class GalleryCreate implements OnInit {
         eventId: selectedEvent.id,
         clientName: selectedClient.name,
         title,
-        pin: (formValue.pin ?? '').trim(),
+        pin: formValue.pin.trim(),
         selectionLimit: Number(formValue.selectionLimit ?? 50),
         expiresAt: expiryDate.toISOString(),
       })

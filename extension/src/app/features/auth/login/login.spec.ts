@@ -39,30 +39,32 @@ describe('Login', () => {
   });
 
   it('enforces a 12-character minimum password only in register mode', () => {
-    component.authForm.patchValue({
+    component.authModel.update((curr) => ({
+      ...curr,
       email: 'photographer@example.com',
       password: 'short',
       fullName: '',
-    });
-    expect(component.authForm.valid).toBe(true);
+    }));
+    expect(component.authForm().valid()).toBe(true);
 
     component.toggleMode();
     expect(component.isLoginMode()).toBe(false);
-    expect(component.authForm.controls.password.hasError('minlength')).toBe(true);
-    expect(component.authForm.valid).toBe(false);
+    expect(component.hasMinLengthError()).toBe(true);
+    expect(component.authForm().valid()).toBe(false);
 
-    component.authForm.controls.password.setValue('a-strong-password-123');
-    expect(component.authForm.valid).toBe(true);
+    component.authModel.update((curr) => ({ ...curr, password: 'a-strong-password-123' }));
+    expect(component.authForm().valid()).toBe(true);
   });
 
   it('logs in via /api/v1/auth/login and stores the session', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
-    component.authForm.patchValue({
+    component.authModel.update((curr) => ({
+      ...curr,
       email: '  photographer@example.com ',
       password: 'secret-password-123',
       fullName: '',
-    });
+    }));
     component.onSubmit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/login`);
@@ -87,12 +89,13 @@ describe('Login', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     component.toggleMode();
-    component.authForm.patchValue({
+    component.authModel.update((curr) => ({
+      ...curr,
       email: 'new@example.com',
       password: 'very-strong-password-123',
       fullName: '   ',
       role: 'customer',
-    });
+    }));
     component.onSubmit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
@@ -117,12 +120,13 @@ describe('Login', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     component.toggleMode();
-    component.authForm.patchValue({
+    component.authModel.update((curr) => ({
+      ...curr,
       email: '+91 98765 43210',
       password: 'very-strong-password-123',
       fullName: 'Priya',
       role: 'customer',
-    });
+    }));
     component.onSubmit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
@@ -145,11 +149,12 @@ describe('Login', () => {
   });
 
   it('surfaces validation detail message from the backend', () => {
-    component.authForm.patchValue({
+    component.authModel.update((curr) => ({
+      ...curr,
       email: 'user@example.com',
       password: 'wrong',
       fullName: '',
-    });
+    }));
     component.onSubmit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/login`);
@@ -166,7 +171,7 @@ describe('Login', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     component.setLoginMethod(true);
-    component.otpForm.controls.phoneNumber.setValue('9876543210');
+    component.otpModel.update((curr) => ({ ...curr, phoneNumber: '9876543210' }));
     component.sendOtp();
 
     const sendReq = httpMock.expectOne(`${API_BASE_URL}/auth/whatsapp/send-otp`);
@@ -184,7 +189,7 @@ describe('Login', () => {
     expect(component.otpSent()).toBe(true);
     expect(component.devOtpHint()).toBe('654321');
 
-    component.otpForm.controls.otp.setValue('654321');
+    component.otpModel.update((curr) => ({ ...curr, otp: '654321' }));
     component.verifyOtp();
 
     const verifyReq = httpMock.expectOne(`${API_BASE_URL}/auth/whatsapp/verify-otp`);
