@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
+import { NavItem, getNavItemsForRole } from '../../../core/navigation.config';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { NotificationBell } from '../../../shared/notification-bell/notification-bell';
@@ -19,21 +20,25 @@ export class DashboardLayout implements OnInit, OnDestroy {
   private routerSub?: Subscription;
 
   readonly currentUser = this.authService.currentUser;
-  readonly isSuperAdmin = () => this.authService.isSuperAdmin();
   readonly isMobileMenuOpen = signal(false);
   readonly isSidebarCollapsed = signal(false);
   readonly activeUrl = signal(this.router.url.split('?')[0]);
   readonly currentYear = new Date().getFullYear();
 
+  readonly currentRole = computed(() => {
+    // Re-evaluate when currentUser signal changes (e.g. login/session load/logout).
+    this.currentUser();
+    return this.authService.userRole();
+  });
+
+  readonly mainNavItems = computed(() => getNavItemsForRole(this.currentRole(), 'main'));
+  readonly adminNavItems = computed(() => getNavItemsForRole(this.currentRole(), 'admin'));
+
   readonly pageTitle = computed(() => {
-    const url = this.activeUrl();
-    if (url.startsWith('/dashboard/events')) return 'Events';
-    if (url.startsWith('/dashboard/payments')) return 'Payments';
-    if (url.startsWith('/dashboard/clients')) return 'Clients';
-    if (url.startsWith('/dashboard/photographers')) return 'Photographers';
-    if (url.startsWith('/dashboard/settings')) return 'Settings';
-    if (url.startsWith('/dashboard/contact')) return 'Contact';
-    return 'Gallery';
+    const active = [...this.mainNavItems(), ...this.adminNavItems()].find((item) =>
+      this.isNavActive(item),
+    );
+    return active?.label ?? 'Gallery';
   });
 
   readonly userInitials = computed(() => {
@@ -46,9 +51,12 @@ export class DashboardLayout implements OnInit, OnDestroy {
       .join('');
   });
 
-  readonly userRoleLabel = computed(() =>
-    this.authService.isSuperAdmin() ? 'Super Admin' : 'Lead Photographer',
-  );
+  readonly userRoleLabel = computed(() => {
+    const role = this.currentRole();
+    if (role === 'super_admin') return 'Super Admin';
+    if (role === 'customer') return 'Customer';
+    return 'Lead Photographer';
+  });
 
   ngOnInit() {
     void this.notificationService.connect();
@@ -76,21 +84,11 @@ export class DashboardLayout implements OnInit, OnDestroy {
     this.isMobileMenuOpen.set(false);
   }
 
-  isGalleryActive(): boolean {
+  isNavActive(item: NavItem): boolean {
     const url = this.activeUrl();
-    return (
-      url === '/dashboard' ||
-      url.startsWith('/dashboard/create') ||
-      url.startsWith('/dashboard/upload')
-    );
-  }
-
-  isEventsActive(): boolean {
-    return this.activeUrl().startsWith('/dashboard/events');
-  }
-
-  isPaymentsActive(): boolean {
-    return this.activeUrl().startsWith('/dashboard/payments');
+    if (item.exact && url === item.route) return true;
+    if (!item.exact && (url === item.route || url.startsWith(`${item.route}/`))) return true;
+    return item.matchPrefixes?.some((prefix) => url.startsWith(prefix)) ?? false;
   }
 
   logout() {

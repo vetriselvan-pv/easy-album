@@ -41,6 +41,23 @@ describe('DashboardLayout', () => {
     expect(footerText).toContain('All rights reserved');
   });
 
+  it('adds super admin links for super_admin role and limits customer role to Gallery & Contact', () => {
+    authService.currentUser.set({ id: 'u1', role: 'super_admin' });
+    fixture.detectChanges();
+    const adminLinks = Array.from(
+      fixture.nativeElement.querySelectorAll('nav a .ea-nav-label') as NodeListOf<HTMLSpanElement>,
+    ).map((el) => el.textContent?.trim());
+    expect(adminLinks).toContain('Photographers');
+    expect(adminLinks).toContain('Customer View');
+
+    authService.currentUser.set({ id: 'u2', role: 'customer' });
+    fixture.detectChanges();
+    const customerLinks = Array.from(
+      fixture.nativeElement.querySelectorAll('nav a .ea-nav-label') as NodeListOf<HTMLSpanElement>,
+    ).map((el) => el.textContent?.trim());
+    expect(customerLinks).toEqual(['Gallery', 'Contact']);
+  });
+
   it('toggles mobile navigation drawer and logs out cleanly', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 

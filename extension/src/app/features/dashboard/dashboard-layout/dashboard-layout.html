@@ -45,113 +45,52 @@
         </button>
       </div>
 
-      <!-- Studio Navigation -->
+      <!-- Role-Based Studio Navigation -->
       <nav class="ea-sidebar__nav" aria-label="Main navigation">
-        <a
-          routerLink="/dashboard/events"
-          (click)="closeMobileMenu()"
-          class="ea-nav-item"
-          [class.is-active]="isEventsActive()"
-          [attr.aria-current]="isEventsActive() ? 'page' : null"
-          [attr.title]="isSidebarCollapsed() ? 'Events' : null">
-          <span class="ea-icon text-[20px]" [class.ea-icon--filled]="isEventsActive()" aria-hidden="true">event</span>
-          @if (!isSidebarCollapsed()) {
-            <span class="ea-nav-label ea-label-lg">Events</span>
-          }
-        </a>
+        @for (item of mainNavItems(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            (click)="closeMobileMenu()"
+            class="ea-nav-item"
+            [class.is-active]="isNavActive(item)"
+            [attr.aria-current]="isNavActive(item) ? 'page' : null"
+            [attr.title]="isSidebarCollapsed() ? item.label : null">
+            <span
+              class="ea-icon text-[20px]"
+              [class.ea-icon--filled]="isNavActive(item)"
+              aria-hidden="true">
+              {{ item.icon }}
+            </span>
+            @if (!isSidebarCollapsed()) {
+              <span class="ea-nav-label ea-label-lg">{{ item.label }}</span>
+            }
+          </a>
+        }
 
-        <a
-          routerLink="/dashboard/payments"
-          (click)="closeMobileMenu()"
-          class="ea-nav-item"
-          [class.is-active]="isPaymentsActive()"
-          [attr.aria-current]="isPaymentsActive() ? 'page' : null"
-          [attr.title]="isSidebarCollapsed() ? 'Payments' : null">
-          <span class="ea-icon text-[20px]" [class.ea-icon--filled]="isPaymentsActive()" aria-hidden="true">payments</span>
-          @if (!isSidebarCollapsed()) {
-            <span class="ea-nav-label ea-label-lg">Payments</span>
-          }
-        </a>
-
-        <a
-          routerLink="/dashboard/clients"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: false }"
-          (click)="closeMobileMenu()"
-          class="ea-nav-item"
-          [attr.title]="isSidebarCollapsed() ? 'Clients' : null">
-          <span class="ea-icon text-[20px]" aria-hidden="true">group</span>
-          @if (!isSidebarCollapsed()) {
-            <span class="ea-nav-label ea-label-lg">Clients</span>
-          }
-        </a>
-
-        <a
-          routerLink="/dashboard"
-          (click)="closeMobileMenu()"
-          class="ea-nav-item"
-          [class.is-active]="isGalleryActive()"
-          [attr.aria-current]="isGalleryActive() ? 'page' : null"
-          [attr.title]="isSidebarCollapsed() ? 'Gallery' : null">
-          <span class="ea-icon text-[20px]" [class.ea-icon--filled]="isGalleryActive()" aria-hidden="true">photo_library</span>
-          @if (!isSidebarCollapsed()) {
-            <span class="ea-nav-label ea-label-lg">Gallery</span>
-          }
-        </a>
-
-        <a
-          routerLink="/dashboard/settings"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          (click)="closeMobileMenu()"
-          class="ea-nav-item"
-          [attr.title]="isSidebarCollapsed() ? 'Settings' : null">
-          <span class="ea-icon text-[20px]" aria-hidden="true">settings</span>
-          @if (!isSidebarCollapsed()) {
-            <span class="ea-nav-label ea-label-lg">Settings</span>
-          }
-        </a>
-
-        <a
-          routerLink="/dashboard/contact"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          (click)="closeMobileMenu()"
-          class="ea-nav-item"
-          [attr.title]="isSidebarCollapsed() ? 'Contact' : null">
-          <span class="ea-icon text-[20px]" aria-hidden="true">support_agent</span>
-          @if (!isSidebarCollapsed()) {
-            <span class="ea-nav-label ea-label-lg">Contact</span>
-          }
-        </a>
-
-        @if (isSuperAdmin()) {
+        @if (adminNavItems().length > 0) {
           <div class="ea-sidebar__section">
             @if (!isSidebarCollapsed()) {
               <span class="ea-sidebar__section-label ea-label-sm">Super Admin</span>
             }
-            <a
-              routerLink="/dashboard/photographers"
-              routerLinkActive="is-active"
-              [routerLinkActiveOptions]="{ exact: true }"
-              (click)="closeMobileMenu()"
-              class="ea-nav-item"
-              [attr.title]="isSidebarCollapsed() ? 'Photographers' : null">
-              <span class="ea-icon text-[20px]" aria-hidden="true">shield_person</span>
-              @if (!isSidebarCollapsed()) {
-                <span class="ea-nav-label ea-label-lg">Photographers</span>
-              }
-            </a>
-            <a
-              routerLink="/customer/events"
-              (click)="closeMobileMenu()"
-              class="ea-nav-item"
-              [attr.title]="isSidebarCollapsed() ? 'Customer View' : null">
-              <span class="ea-icon text-[20px]" aria-hidden="true">visibility</span>
-              @if (!isSidebarCollapsed()) {
-                <span class="ea-nav-label ea-label-lg">Customer View</span>
-              }
-            </a>
+            @for (item of adminNavItems(); track item.route) {
+              <a
+                [routerLink]="item.route"
+                (click)="closeMobileMenu()"
+                class="ea-nav-item"
+                [class.is-active]="isNavActive(item)"
+                [attr.aria-current]="isNavActive(item) ? 'page' : null"
+                [attr.title]="isSidebarCollapsed() ? item.label : null">
+                <span
+                  class="ea-icon text-[20px]"
+                  [class.ea-icon--filled]="isNavActive(item)"
+                  aria-hidden="true">
+                  {{ item.icon }}
+                </span>
+                @if (!isSidebarCollapsed()) {
+                  <span class="ea-nav-label ea-label-lg">{{ item.label }}</span>
+                }
+              </a>
+            }
           </div>
         }
       </nav>
