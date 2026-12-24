@@ -4,6 +4,14 @@ import { ApiService } from './api.service';
 import { EventServiceType } from './event.service';
 import { EventPhotoItem, EventPhotoSummary } from './gallery.service';
 
+export type CustomerEventStatus =
+  | 'UPCOMING'
+  | 'DRAFT'
+  | 'SELECTION_OPEN'
+  | 'SELECTION_SUBMITTED'
+  | 'APPROVED'
+  | 'PAID';
+
 export interface CustomerEventSummary {
   id: string;
   eventName?: string;
@@ -15,7 +23,8 @@ export interface CustomerEventSummary {
   photoCount: number;
   selectionLimit: number;
   selectedCount: number;
-  status: 'SELECTION_OPEN';
+  selectionOpen?: boolean;
+  status: CustomerEventStatus;
 }
 
 export interface CustomerEventDetail extends EventPhotoSummary {

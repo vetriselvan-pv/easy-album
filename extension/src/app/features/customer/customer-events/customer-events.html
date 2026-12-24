@@ -1,9 +1,9 @@
 <div class="ea-page space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h2 class="ea-headline-md text-ea-on-surface">Galleries Open for Selection</h2>
+      <h2 class="ea-headline-md text-ea-on-surface">My Events</h2>
       <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">
-        Select your favorite photos from each studio event and submit your final choices.
+        All events you have joined across connected studios.
       </p>
     </div>
 
@@ -23,13 +23,13 @@
     <section class="ea-card max-w-2xl space-y-3">
       <h3 class="ea-title-lg text-ea-on-surface">Merge another photographer's gallery</h3>
       <p class="ea-body-sm text-ea-on-surface-variant">
-        Paste the invite link or token shared by your second studio to keep all your galleries in one place.
+        Paste the invite or event join link shared by your photographer to add it to this account.
       </p>
       <div class="flex flex-col sm:flex-row gap-3">
         <input
           type="text"
           class="ea-input flex-1"
-          placeholder="Paste invite link or token"
+          placeholder="Paste join link, invite link, or token"
           [ngModel]="inviteInput()"
           (ngModelChange)="inviteInput.set($event)">
         <button
@@ -37,7 +37,7 @@
           class="ea-btn ea-btn--primary shrink-0"
           [disabled]="!inviteInput().trim() || isLinking()"
           (click)="linkAnotherStudio()">
-          {{ isLinking() ? 'Linking...' : 'Link Gallery' }}
+          {{ isLinking() ? 'Linking...' : 'Join / Link' }}
         </button>
       </div>
       @if (linkError()) {
@@ -54,71 +54,83 @@
 
   @if (isLoading()) {
     <div class="ea-card ea-empty-state">
-      <p class="ea-body-md text-ea-on-surface-variant">Loading your galleries...</p>
+      <p class="ea-body-md text-ea-on-surface-variant">Loading your events...</p>
     </div>
   } @else if (events().length === 0) {
     <div class="ea-card ea-empty-state">
       <div class="w-14 h-14 rounded-full bg-ea-primary-container text-ea-primary flex items-center justify-center">
-        <span class="ea-icon text-[28px]" aria-hidden="true">photo_library</span>
+        <span class="ea-icon text-[28px]" aria-hidden="true">event</span>
       </div>
-      <h3 class="ea-empty-state__title">No galleries are open for selection</h3>
+      <h3 class="ea-empty-state__title">No joined events yet</h3>
       <p class="ea-empty-state__description">
-        When your photographer opens an event gallery for photo selection, it will appear here. Have an invite link? Use <strong>Link Another Studio</strong> above.
+        Events you join from a photographer's link will appear in this table. Have a link? Click <strong>Link Another Studio</strong> above.
       </p>
       <div class="ea-empty-state__actions">
         <a routerLink="/customer/contact" class="ea-btn ea-btn--secondary">Contact Studio</a>
       </div>
     </div>
   } @else {
-    <section aria-label="Galleries open for selection" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      @for (eventItem of events(); track eventItem.id) {
-        <article class="ea-card ea-card--interactive p-5 flex flex-col justify-between gap-4 h-full">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              @if (eventItem.studioName) {
-                <span class="ea-label-sm text-ea-primary">{{ eventItem.studioName }}</span>
-              }
-              <h3 class="ea-title-lg text-ea-on-surface mt-0.5 truncate">
-                {{ eventItem.eventName || eventItem.clientName || 'Event Gallery' }}
-              </h3>
-              <p class="ea-body-sm text-ea-on-surface-variant ea-tabular mt-0.5">
-                {{ eventItem.eventDate | date:'mediumDate':'UTC' }} · {{ eventItem.photoCount }} photos
-              </p>
-              <p class="ea-body-sm text-ea-on-surface-variant">{{ eventItem.eventLocation }}</p>
-            </div>
-            <span class="ea-badge ea-badge--primary ea-badge--dot">Open</span>
-          </div>
-
-          <!-- Selection Progress Bar -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between ea-body-sm">
-              <span class="text-ea-on-surface-variant">Selected</span>
-              <span class="ea-label-md text-ea-on-surface ea-tabular">
-                {{ eventItem.selectedCount }} / {{ eventItem.selectionLimit }}
-              </span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-ea-surface-high overflow-hidden">
-              <div
-                class="h-full bg-ea-primary rounded-full transition-all"
-                [style.width.%]="eventItem.selectionLimit > 0 ? ((eventItem.selectedCount / eventItem.selectionLimit) * 100) : 0">
-              </div>
-            </div>
-          </div>
-
-          @if (eventItem.services.length > 0) {
-            <div class="flex flex-wrap gap-1.5">
-              @for (service of eventItem.services; track service) {
-                <span class="ea-badge ea-badge--neutral">{{ serviceLabel(service) }}</span>
-              }
-            </div>
+    <section class="ea-table-wrap" aria-label="Joined events table">
+      <table class="ea-table ea-table--interactive">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Studio</th>
+            <th>Date</th>
+            <th>Location</th>
+            <th class="ea-table__numeric">Photos</th>
+            <th class="ea-table__numeric">Selected</th>
+            <th>Status</th>
+            <th class="ea-table__numeric">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (eventItem of events(); track eventItem.id) {
+            <tr>
+              <td class="font-semibold text-ea-on-surface whitespace-nowrap">
+                {{ eventItem.eventName || eventItem.clientName || 'Event' }}
+              </td>
+              <td class="text-ea-on-surface-variant whitespace-nowrap">
+                {{ eventItem.studioName || '—' }}
+              </td>
+              <td class="ea-tabular whitespace-nowrap">
+                {{ eventItem.eventDate | date:'mediumDate':'UTC' }}
+              </td>
+              <td class="text-ea-on-surface-variant">
+                {{ eventItem.eventLocation }}
+              </td>
+              <td class="ea-table__numeric">
+                {{ eventItem.photoCount }}
+              </td>
+              <td class="ea-table__numeric">
+                @if (eventItem.selectionLimit > 0) {
+                  {{ eventItem.selectedCount }} / {{ eventItem.selectionLimit }}
+                } @else {
+                  —
+                }
+              </td>
+              <td class="whitespace-nowrap">
+                <span [class]="statusBadgeClass(eventItem.status)">
+                  {{ statusLabel(eventItem.status) }}
+                </span>
+              </td>
+              <td class="ea-table__numeric">
+                @if (eventItem.status === 'SELECTION_OPEN') {
+                  <a [routerLink]="['/customer/events', eventItem.id, 'photos']" class="ea-btn ea-btn--primary ea-btn--sm">
+                    Select Photos
+                  </a>
+                } @else if (eventItem.status === 'SELECTION_SUBMITTED' || eventItem.status === 'APPROVED' || eventItem.status === 'PAID') {
+                  <a [routerLink]="['/customer/events', eventItem.id, 'photos']" class="ea-btn ea-btn--secondary ea-btn--sm">
+                    View
+                  </a>
+                } @else {
+                  <span class="ea-body-sm text-ea-on-surface-variant">Waiting</span>
+                }
+              </td>
+            </tr>
           }
-
-          <a [routerLink]="['/customer/events', eventItem.id, 'photos']" class="ea-btn ea-btn--primary ea-btn--block">
-            <span class="ea-icon text-[18px]" aria-hidden="true">check_circle</span>
-            <span>Select Photos</span>
-          </a>
-        </article>
-      }
+        </tbody>
+      </table>
     </section>
   }
 </div>

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import {
+  CustomerEventStatus,
   CustomerEventSummary,
   CustomerService,
 } from '../../../core/services/customer.service';
@@ -108,5 +109,35 @@ export class CustomerEvents implements OnInit {
 
   serviceLabel(service: EventServiceType): string {
     return EVENT_SERVICE_OPTIONS.find((item) => item.value === service)?.label ?? service;
+  }
+
+  statusLabel(status: CustomerEventStatus): string {
+    switch (status) {
+      case 'SELECTION_OPEN':
+        return 'Open';
+      case 'SELECTION_SUBMITTED':
+        return 'Submitted';
+      case 'APPROVED':
+        return 'Approved';
+      case 'PAID':
+        return 'Paid';
+      case 'DRAFT':
+        return 'Draft';
+      default:
+        return 'Upcoming';
+    }
+  }
+
+  statusBadgeClass(status: CustomerEventStatus): string {
+    switch (status) {
+      case 'SELECTION_OPEN':
+        return 'ea-badge ea-badge--primary ea-badge--dot';
+      case 'PAID':
+      case 'APPROVED':
+      case 'SELECTION_SUBMITTED':
+        return 'ea-badge ea-badge--success ea-badge--dot';
+      default:
+        return 'ea-badge ea-badge--neutral';
+    }
   }
 }

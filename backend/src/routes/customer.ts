@@ -322,7 +322,7 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     });
   });
 
-  // Returns ONLY events with an open gallery across linked photographers (all open events for super_admin).
+  // Returns ALL joined events across linked photographers (all events for super_admin).
   fastify.get('/events', { preValidation: [fastify.authenticateUser] }, async (request) => {
     const user = request.user as AuthenticatedUser;
     const matchingClients = isSuperAdmin(user)
@@ -345,7 +345,7 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       .lean();
 
     const now = Date.now();
-    const openSummaries = [];
+    const summaries = [];
 
     for (const event of events) {
       const client = clientById.get(event.clientId.toString());
@@ -359,24 +359,40 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
           shoot.status === 'SELECTION_OPEN' &&
           (!shoot.expiresAt || new Date(shoot.expiresAt).getTime() > now),
       );
-      if (openShoots.length === 0) {
-        continue;
+      const relevantShoots = openShoots.length > 0 ? openShoots : shoots;
+      const relevantShootIds = relevantShoots.map((shoot) => shoot._id);
+
+      const [photoCount, selections] =
+        relevantShootIds.length > 0
+          ? await Promise.all([
+              Photo.countDocuments({ shootId: { $in: relevantShootIds }, uploadStatus: 'UPLOADED' }),
+              Selection.find({ shootId: { $in: relevantShootIds } }, { photoIds: 1 }).lean(),
+            ])
+          : [0, []];
+
+      const selectionLimit = relevantShoots.reduce((sum, shoot) => sum + (shoot.selectionLimit ?? 50), 0);
+      const selectedCount = selections.reduce((sum, sel) => sum + (sel.photoIds?.length ?? 0), 0);
+
+      let status: 'UPCOMING' | 'DRAFT' | 'SELECTION_OPEN' | 'SELECTION_SUBMITTED' | 'APPROVED' | 'PAID' =
+        'UPCOMING';
+      if (openShoots.length > 0) {
+        status = 'SELECTION_OPEN';
+      } else if (shoots.some((shoot) => shoot.status === 'PAID')) {
+        status = 'PAID';
+      } else if (shoots.some((shoot) => shoot.status === 'APPROVED')) {
+        status = 'APPROVED';
+      } else if (shoots.some((shoot) => shoot.status === 'SELECTION_SUBMITTED')) {
+        status = 'SELECTION_SUBMITTED';
+      } else if (shoots.length > 0) {
+        status = 'DRAFT';
       }
 
-      const openShootIds = openShoots.map((shoot) => shoot._id);
-      const [photoCount, selections] = await Promise.all([
-        Photo.countDocuments({ shootId: { $in: openShootIds }, uploadStatus: 'UPLOADED' }),
-        Selection.find({ shootId: { $in: openShootIds } }, { photoIds: 1 }).lean(),
-      ]);
-
-      const selectionLimit = openShoots.reduce((sum, shoot) => sum + (shoot.selectionLimit ?? 50), 0);
-      const selectedCount = selections.reduce((sum, sel) => sum + (sel.photoIds?.length ?? 0), 0);
       const photographer =
         client?.photographerId && typeof client.photographerId === 'object'
           ? client.photographerId
           : null;
 
-      openSummaries.push({
+      summaries.push({
         id: event._id.toString(),
         eventName: event.eventName,
         eventDate: event.eventDate,
@@ -387,11 +403,12 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
         photoCount,
         selectionLimit,
         selectedCount,
-        status: 'SELECTION_OPEN',
+        selectionOpen: openShoots.length > 0,
+        status,
       });
     }
 
-    return openSummaries;
+    return summaries;
   });
 
   fastify.get('/events/:eventId/photos', { preValidation: [fastify.authenticateUser] }, async (request, reply) => {
