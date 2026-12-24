@@ -17,6 +17,7 @@ import {
   selector: 'app-payments',
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   templateUrl: './payments.html',
+  styleUrl: './payments.scss',
 })
 export class Payments implements OnInit {
   private paymentService = inject(PaymentService);

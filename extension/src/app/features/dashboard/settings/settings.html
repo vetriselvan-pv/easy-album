@@ -1,50 +1,57 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10">
-
-  <header class="mb-10 border-b border-brand-dark/30 pb-6">
-    <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Settings.</h1>
-    <p class="text-brand-accent mt-1 text-sm">Manage your studio account and storage configuration</p>
-  </header>
-
-  <div class="max-w-3xl space-y-6">
-    <section class="bg-brand-white border border-brand-dark/70 rounded-2xl p-6 md:p-8 shadow-card space-y-5">
-      <h2 class="text-sm font-medium text-brand-accent uppercase tracking-wider">Account</h2>
-
-      <div class="grid sm:grid-cols-2 gap-6 text-sm">
-        <div>
-          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">Name</span>
-          <span class="text-brand-text">{{ currentUser()?.fullName || '—' }}</span>
-        </div>
-        <div>
-          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">Email</span>
-          <span class="text-brand-text">{{ currentUser()?.email || '—' }}</span>
-        </div>
-        <div>
-          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">Role</span>
-          <span class="text-brand-text capitalize">{{ currentUser()?.role || 'photographer' }}</span>
-        </div>
-        <div>
-          <span class="block text-xs text-brand-accent uppercase tracking-wider mb-1">API Endpoint</span>
-          <span class="text-brand-text break-all">{{ apiBaseUrl }}</span>
-        </div>
+<div class="ea-page max-w-4xl space-y-6">
+  <section class="ea-card space-y-6">
+    <div class="flex items-center gap-4 pb-5 border-b border-ea-outline-variant">
+      <div class="w-14 h-14 rounded-full bg-ea-primary-container text-ea-primary border border-ea-outline-variant flex items-center justify-center shrink-0">
+        <span class="ea-icon text-[26px]" aria-hidden="true">storefront</span>
       </div>
-
-      <div class="pt-4 border-t border-brand-base flex justify-end">
-        <button type="button" (click)="logout()"
-          class="px-5 py-2 bg-brand-soft hover:bg-brand-dark/60 text-brand-primary rounded-lg border border-brand-dark/50 text-sm font-medium transition-colors">
-          Sign Out
-        </button>
+      <div>
+        <h2 class="ea-headline-sm text-ea-on-surface">
+          {{ currentUser()?.studioName || currentUser()?.fullName || 'Studio Account' }}
+        </h2>
+        <p class="ea-body-sm text-ea-on-surface-variant">
+          Your account details appear on client gallery invites and notifications.
+        </p>
       </div>
-    </section>
+    </div>
 
-    <section class="bg-brand-white border border-brand-dark/70 rounded-2xl p-6 md:p-8 shadow-card space-y-3">
-      <h2 class="text-sm font-medium text-brand-accent uppercase tracking-wider">Storage</h2>
-      <p class="text-sm text-brand-text/80 leading-relaxed">
-        Photos are uploaded directly to private Cloudflare R2 storage using short-lived presigned URLs issued by your API under
-        <code class="px-1.5 py-0.5 bg-brand-base text-xs">eventname_clientname_clientnumber/</code>.
-      </p>
-      <p class="text-xs text-brand-accent">
-        Upload links expire after 10 minutes; preview and download links expire after 5 minutes.
-      </p>
-    </section>
-  </div>
+    <div class="grid sm:grid-cols-2 gap-6 ea-body-md">
+      <div>
+        <span class="ea-label block mb-1">Full Name</span>
+        <span class="text-ea-on-surface">{{ currentUser()?.fullName || '—' }}</span>
+      </div>
+      <div>
+        <span class="ea-label block mb-1">Email</span>
+        <span class="text-ea-on-surface">{{ currentUser()?.email || '—' }}</span>
+      </div>
+      <div>
+        <span class="ea-label block mb-1">Role</span>
+        <span class="ea-badge ea-badge--primary capitalize">{{ currentUser()?.role || 'photographer' }}</span>
+      </div>
+      <div>
+        <span class="ea-label block mb-1">API Endpoint</span>
+        <span class="ea-mono-sm text-ea-on-surface-variant break-all">{{ apiBaseUrl }}</span>
+      </div>
+    </div>
+
+    <div class="ea-card__footer">
+      <button type="button" (click)="logout()" class="ea-btn ea-btn--secondary">
+        <span class="ea-icon text-[18px]" aria-hidden="true">logout</span>
+        <span>Sign Out</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="ea-card space-y-3">
+    <div class="flex items-center gap-2.5">
+      <span class="ea-icon text-[20px] text-ea-primary" aria-hidden="true">cloud_done</span>
+      <h2 class="ea-headline-sm text-ea-on-surface">Cloudflare R2 Storage</h2>
+    </div>
+    <p class="ea-body-md text-ea-on-surface-variant leading-relaxed">
+      Photos upload directly to private Cloudflare R2 storage using short-lived presigned URLs issued by your API under
+      <code class="ea-mono-sm bg-ea-surface-low border border-ea-outline-variant px-1.5 py-0.5 rounded-sm">eventname_clientname_clientnumber/</code>.
+    </p>
+    <p class="ea-body-sm text-ea-on-surface-variant">
+      Upload links expire after 10 minutes; preview and download links expire after 5 minutes.
+    </p>
+  </section>
 </div>

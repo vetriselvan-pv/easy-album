@@ -1,0 +1,66 @@
+// =============================================================================
+// Easy Album — Studio Design System: Semantic CSS Custom Properties
+// Supports Light (:root / [data-theme="light"]) and Dark ([data-theme="dark"])
+// =============================================================================
+@use 'sass:map';
+@use 'tokens' as t;
+
+@mixin emit-palette($palette) {
+  @each $key, $value in $palette {
+    --ea-#{$key}: #{$value};
+  }
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  @include emit-palette(t.$ea-palette-light);
+
+  // Typography
+  --ea-font-display: #{t.$ea-font-display};
+  --ea-font-body: #{t.$ea-font-body};
+  --ea-font-mono: #{t.$ea-font-mono};
+
+  // Spacing
+  --ea-space-xs: #{t.$ea-space-xs};
+  --ea-space-sm: #{t.$ea-space-sm};
+  --ea-space-md: #{t.$ea-space-md};
+  --ea-space-lg: #{t.$ea-space-lg};
+  --ea-space-xl: #{t.$ea-space-xl};
+  --ea-space-section: #{t.$ea-space-section};
+  --ea-space-page-margin: #{t.$ea-space-page-margin};
+
+  // Layout
+  --ea-sidebar-width: #{t.$ea-sidebar-width};
+  --ea-sidebar-width-collapsed: #{t.$ea-sidebar-width-collapsed};
+  --ea-content-max-width: #{t.$ea-content-max-width};
+
+  // Radii
+  --ea-radius-sm: #{t.$ea-radius-sm};
+  --ea-radius: #{t.$ea-radius-default};
+  --ea-radius-md: #{t.$ea-radius-md};
+  --ea-radius-lg: #{t.$ea-radius-lg};
+  --ea-radius-xl: #{t.$ea-radius-xl};
+  --ea-radius-full: #{t.$ea-radius-full};
+
+  // Elevation
+  --ea-shadow-card: #{t.$ea-shadow-card};
+  --ea-shadow-card-hover: #{t.$ea-shadow-card-hover};
+  --ea-shadow-elevated: #{t.$ea-shadow-elevated};
+  --ea-shadow-drawer: #{t.$ea-shadow-drawer};
+
+  // Motion
+  --ea-transition-state: #{t.$ea-duration-state} #{t.$ea-ease-state};
+  --ea-transition-enter: #{t.$ea-duration-enter} #{t.$ea-ease-enter};
+  --ea-transition-exit: #{t.$ea-duration-exit} #{t.$ea-ease-exit};
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  @include emit-palette(t.$ea-palette-dark);
+
+  --ea-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --ea-shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.36);
+  --ea-shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --ea-shadow-drawer: 0 12px 32px rgba(0, 0, 0, 0.55);
+}

@@ -1,0 +1,316 @@
+// =============================================================================
+// Easy Album — Studio Design System: Primitive & Scale Tokens
+// Source: Editorial Modern spec (Deep Burgundy #800020 + warm neutral surfaces)
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Brand & Status Primitives
+// -----------------------------------------------------------------------------
+$ea-deep-burgundy: #800020 !default;
+$ea-burgundy-hover: #69001a !default;
+$ea-burgundy-dark: #4a0012 !default;
+$ea-burgundy-tint: #fbf1f3 !default;
+
+$ea-success: #15803d !default;
+$ea-success-container: #ecfdf5 !default;
+$ea-on-success-container: #14532d !default;
+
+$ea-warning: #b45309 !default;
+$ea-warning-container: #fffbeb !default;
+$ea-on-warning-container: #78350f !default;
+
+$ea-info: #1d4ed8 !default;
+$ea-info-container: #eff6ff !default;
+$ea-on-info-container: #1e3a8a !default;
+
+$ea-error: #ba1a1a !default;
+$ea-error-container: #fef2f2 !default;
+$ea-on-error-container: #93000a !default;
+
+// Light Theme Token Map
+$ea-palette-light: (
+  'primary': #800020,
+  'primary-hover': #69001a,
+  'primary-dark': #4a0012,
+  'on-primary': #ffffff,
+  'primary-container': #fbf1f3,
+  'on-primary-container': #570013,
+  'secondary': #6c5a5a,
+  'on-secondary': #ffffff,
+  'secondary-container': #f5eeee,
+  'on-secondary-container': #3b2d2d,
+  'tertiary': #003640,
+  'on-tertiary': #ffffff,
+  'tertiary-container': #d9f6ff,
+  'on-tertiary-container': #001f26,
+  'success': $ea-success,
+  'success-container': $ea-success-container,
+  'on-success-container': $ea-on-success-container,
+  'warning': $ea-warning,
+  'warning-container': $ea-warning-container,
+  'on-warning-container': $ea-on-warning-container,
+  'info': $ea-info,
+  'info-container': $ea-info-container,
+  'on-info-container': $ea-on-info-container,
+  'error': $ea-error,
+  'on-error': #ffffff,
+  'error-container': $ea-error-container,
+  'on-error-container': $ea-on-error-container,
+  'background': #faf7f6,
+  'on-background': #251819,
+  'surface': #faf7f6,
+  'surface-dim': #efe8e7,
+  'surface-bright': #ffffff,
+  'surface-container-lowest': #ffffff,
+  'surface-container-low': #f7f2f1,
+  'surface-container': #f2eceb,
+  'surface-container-high': #eae2e1,
+  'surface-container-highest': #e2d8d7,
+  'on-surface': #251819,
+  'surface-variant': #f2eceb,
+  'on-surface-variant': #584141,
+  'outline': #8c7071,
+  'outline-variant': #e6dcdd,
+  'inverse-surface': #3b2d2d,
+  'inverse-on-surface': #faf7f6,
+  'inverse-primary': #ffb3b5,
+  'shadow': #251819,
+  'scrim': #251819,
+) !default;
+
+// Dark Theme Token Map
+$ea-palette-dark: (
+  'primary': #ffb3b5,
+  'primary-hover': #ffd0d1,
+  'primary-dark': #800020,
+  'on-primary': #680018,
+  'primary-container': #800020,
+  'on-primary-container': #ffedec,
+  'secondary': #d8c1c1,
+  'on-secondary': #3b2d2d,
+  'secondary-container': #534343,
+  'on-secondary-container': #f5dddd,
+  'tertiary': #9acfde,
+  'on-tertiary': #003640,
+  'tertiary-container': #004451,
+  'on-tertiary-container': #d9f6ff,
+  'success': #86efac,
+  'success-container': #14532d,
+  'on-success-container': #dcfce7,
+  'warning': #fcd34d,
+  'warning-container': #78350f,
+  'on-warning-container': #fef3c7,
+  'info': #93c5fd,
+  'info-container': #1e3a8a,
+  'on-info-container': #dbeafe,
+  'error': #ffb4ab,
+  'on-error': #690005,
+  'error-container': #93000a,
+  'on-error-container': #ffdad6,
+  'background': #1c1011,
+  'on-background': #f5dddd,
+  'surface': #1c1011,
+  'surface-dim': #170b0b,
+  'surface-bright': #453536,
+  'surface-container-lowest': #170b0b,
+  'surface-container-low': #251819,
+  'surface-container': #291c1d,
+  'surface-container-high': #352627,
+  'surface-container-highest': #403131,
+  'on-surface': #f5dddd,
+  'surface-variant': #584141,
+  'on-surface-variant': #e0bfbf,
+  'outline': #a78a8a,
+  'outline-variant': #584141,
+  'inverse-surface': #f5dddd,
+  'inverse-on-surface': #3b2d2d,
+  'inverse-primary': #800020,
+  'shadow': #000000,
+  'scrim': #000000,
+) !default;
+
+// -----------------------------------------------------------------------------
+// Typography
+// -----------------------------------------------------------------------------
+$ea-font-display: ('Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif) !default;
+$ea-font-body: ('Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif) !default;
+$ea-font-mono: ('Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace) !default;
+
+$ea-type-scales: (
+  'display-lg': (
+    family: $ea-font-display,
+    size: 36px,
+    weight: 700,
+    line-height: 44px,
+    letter-spacing: -0.75px,
+  ),
+  'display-lg-mobile': (
+    family: $ea-font-display,
+    size: 28px,
+    weight: 700,
+    line-height: 34px,
+    letter-spacing: -0.5px,
+  ),
+  'headline-lg': (
+    family: $ea-font-display,
+    size: 26px,
+    weight: 700,
+    line-height: 32px,
+    letter-spacing: -0.4px,
+  ),
+  'headline-md': (
+    family: $ea-font-display,
+    size: 20px,
+    weight: 600,
+    line-height: 28px,
+    letter-spacing: -0.25px,
+  ),
+  'headline-sm': (
+    family: $ea-font-display,
+    size: 17px,
+    weight: 600,
+    line-height: 24px,
+    letter-spacing: -0.15px,
+  ),
+  'title-lg': (
+    family: $ea-font-display,
+    size: 15px,
+    weight: 600,
+    line-height: 22px,
+    letter-spacing: 0px,
+  ),
+  'title-md': (
+    family: $ea-font-body,
+    size: 14px,
+    weight: 600,
+    line-height: 20px,
+    letter-spacing: 0px,
+  ),
+  'body-lg': (
+    family: $ea-font-body,
+    size: 15px,
+    weight: 400,
+    line-height: 22px,
+    letter-spacing: 0px,
+  ),
+  'body-md': (
+    family: $ea-font-body,
+    size: 14px,
+    weight: 400,
+    line-height: 20px,
+    letter-spacing: 0px,
+  ),
+  'body-sm': (
+    family: $ea-font-body,
+    size: 12px,
+    weight: 400,
+    line-height: 18px,
+    letter-spacing: 0.1px,
+  ),
+  'label-lg': (
+    family: $ea-font-body,
+    size: 14px,
+    weight: 600,
+    line-height: 20px,
+    letter-spacing: 0.1px,
+  ),
+  'label-md': (
+    family: $ea-font-body,
+    size: 12px,
+    weight: 600,
+    line-height: 16px,
+    letter-spacing: 0.2px,
+  ),
+  'label-sm': (
+    family: $ea-font-body,
+    size: 12px,
+    weight: 600,
+    line-height: 14px,
+    letter-spacing: 0.3px,
+  ),
+  'mono-sm': (
+    family: $ea-font-mono,
+    size: 12px,
+    weight: 500,
+    line-height: 16px,
+    letter-spacing: 0px,
+  ),
+) !default;
+
+// -----------------------------------------------------------------------------
+// Spacing (4px / 8px strict rhythm)
+// -----------------------------------------------------------------------------
+$ea-space-xs: 4px !default;
+$ea-space-sm: 8px !default;
+$ea-space-md: 16px !default;
+$ea-space-lg: 24px !default;
+$ea-space-xl: 32px !default;
+$ea-space-section: 40px !default;
+$ea-space-page-margin: 24px !default;
+
+$ea-spacing: (
+  'xs': $ea-space-xs,
+  'sm': $ea-space-sm,
+  'md': $ea-space-md,
+  'lg': $ea-space-lg,
+  'xl': $ea-space-xl,
+  'section': $ea-space-section,
+  'page-margin': $ea-space-page-margin,
+) !default;
+
+// -----------------------------------------------------------------------------
+// Layout Dimensions
+// -----------------------------------------------------------------------------
+$ea-sidebar-width: 256px !default;
+$ea-sidebar-width-collapsed: 72px !default;
+$ea-content-max-width: 80rem !default; // max-w-7xl (1280px)
+$ea-extension-width: 390px !default;
+
+// -----------------------------------------------------------------------------
+// Radii (Shapes)
+// -----------------------------------------------------------------------------
+$ea-radius-sm: 6px !default;
+$ea-radius-default: 8px !default;
+$ea-radius-md: 12px !default;
+$ea-radius-lg: 16px !default;
+$ea-radius-xl: 20px !default;
+$ea-radius-full: 9999px !default;
+
+// -----------------------------------------------------------------------------
+// Elevation & Depth
+// -----------------------------------------------------------------------------
+$ea-shadow-card: 0 1px 3px rgba(37, 24, 25, 0.04), 0 4px 12px rgba(37, 24, 25, 0.03) !default;
+$ea-shadow-card-hover: 0 4px 12px rgba(37, 24, 25, 0.07), 0 10px 24px -8px rgba(128, 0, 32, 0.1) !default;
+$ea-shadow-elevated: 0 12px 32px rgba(37, 24, 25, 0.12) !default;
+$ea-shadow-drawer: 0 12px 32px rgba(37, 24, 25, 0.12) !default;
+
+// -----------------------------------------------------------------------------
+// Motion & Micro-interactions
+// -----------------------------------------------------------------------------
+$ea-duration-state: 120ms !default;
+$ea-duration-enter: 220ms !default;
+$ea-duration-exit: 150ms !default;
+
+$ea-ease-state: ease-out !default;
+$ea-ease-enter: cubic-bezier(0.2, 0, 0, 1) !default;
+$ea-ease-exit: cubic-bezier(0.3, 0, 1, 1) !default;
+
+// -----------------------------------------------------------------------------
+// Breakpoints
+// -----------------------------------------------------------------------------
+$ea-bp-ext: 400px !default;
+$ea-bp-sm: 640px !default;
+$ea-bp-md: 768px !default;
+$ea-bp-lg: 1024px !default;
+$ea-bp-xl: 1280px !default;
+
+// -----------------------------------------------------------------------------
+// Z-Index Layers
+// -----------------------------------------------------------------------------
+$ea-z-base: 0 !default;
+$ea-z-sticky: 20 !default;
+$ea-z-header: 30 !default;
+$ea-z-backdrop: 40 !default;
+$ea-z-drawer: 50 !default;
+$ea-z-popover: 60 !default;
+$ea-z-modal: 70 !default;

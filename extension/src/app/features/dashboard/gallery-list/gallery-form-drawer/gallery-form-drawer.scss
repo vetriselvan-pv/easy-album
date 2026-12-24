@@ -1,0 +1,25 @@
+@use '../../../../../styles/index' as ea;
+
+.ea-gallery-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+
+  @include ea.respond-up('sm') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__full {
+    @include ea.respond-up('sm') {
+      grid-column: span 2 / span 2;
+    }
+  }
+
+  &__error {
+    padding: 10px 14px;
+    border-radius: var(--ea-radius);
+    background-color: var(--ea-error-container);
+    color: var(--ea-on-error-container);
+    border: 1px solid color-mix(in srgb, var(--ea-error) 22%, transparent);
+  }
+}

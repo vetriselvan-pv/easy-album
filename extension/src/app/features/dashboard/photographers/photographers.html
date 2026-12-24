@@ -1,154 +1,141 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10">
-
-  <header class="mb-8 border-b border-brand-dark/70 pb-6">
-    <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Photographers.</h1>
-    <p class="text-brand-accent mt-1 text-sm">Super Admin control center — create photographers and monitor all studio data</p>
-  </header>
-
+<div class="ea-page space-y-6">
   @if (overview(); as stats) {
-    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-4">
-        <span class="block text-[10px] uppercase tracking-wider text-brand-accent">Photographers</span>
-        <span class="text-2xl font-semibold text-brand-primary">{{ stats.photographers }}</span>
-      </div>
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-4">
-        <span class="block text-[10px] uppercase tracking-wider text-brand-accent">Customers</span>
-        <span class="text-2xl font-semibold text-brand-text">{{ stats.customers }}</span>
-      </div>
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-4">
-        <span class="block text-[10px] uppercase tracking-wider text-brand-accent">Clients</span>
-        <span class="text-2xl font-semibold text-brand-text">{{ stats.clients }}</span>
-      </div>
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-4">
-        <span class="block text-[10px] uppercase tracking-wider text-brand-accent">Events</span>
-        <span class="text-2xl font-semibold text-brand-text">{{ stats.events }}</span>
-      </div>
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-4">
-        <span class="block text-[10px] uppercase tracking-wider text-brand-accent">Galleries</span>
-        <span class="text-2xl font-semibold text-brand-text">{{ stats.shoots }}</span>
-      </div>
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-4">
-        <span class="block text-[10px] uppercase tracking-wider text-brand-accent">Photos</span>
-        <span class="text-2xl font-semibold text-brand-text">{{ stats.photos }}</span>
-      </div>
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <article class="ea-kpi-card p-4">
+        <span class="ea-kpi-card__label">Photographers</span>
+        <span class="ea-kpi-card__value text-ea-primary">{{ stats.photographers }}</span>
+      </article>
+      <article class="ea-kpi-card p-4">
+        <span class="ea-kpi-card__label">Customers</span>
+        <span class="ea-kpi-card__value">{{ stats.customers }}</span>
+      </article>
+      <article class="ea-kpi-card p-4">
+        <span class="ea-kpi-card__label">Clients</span>
+        <span class="ea-kpi-card__value">{{ stats.clients }}</span>
+      </article>
+      <article class="ea-kpi-card p-4">
+        <span class="ea-kpi-card__label">Events</span>
+        <span class="ea-kpi-card__value">{{ stats.events }}</span>
+      </article>
+      <article class="ea-kpi-card p-4">
+        <span class="ea-kpi-card__label">Galleries</span>
+        <span class="ea-kpi-card__value">{{ stats.shoots }}</span>
+      </article>
+      <article class="ea-kpi-card p-4">
+        <span class="ea-kpi-card__label">Photos</span>
+        <span class="ea-kpi-card__value">{{ stats.photos }}</span>
+      </article>
     </section>
   }
 
-  <div class="grid lg:grid-cols-3 gap-8 items-start">
-
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
     <!-- Create Photographer Form -->
-    <section class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-6 md:p-8">
-      <h2 class="text-lg font-semibold text-brand-text mb-6">Add Photographer</h2>
+    <section class="lg:col-span-4 ea-card space-y-5">
+      <div>
+        <h2 class="ea-headline-sm text-ea-on-surface">Add Photographer</h2>
+        <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">Super Admin control center for studio accounts.</p>
+      </div>
 
-      <form class="space-y-5" [formGroup]="createForm" (ngSubmit)="onSubmit()">
-        <div class="space-y-1">
-          <label for="pgFullName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Full Name *</label>
-          <input id="pgFullName" formControlName="fullName" type="text"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:border-brand-primary transition-colors"
-            placeholder="Arun Studio">
+      <form class="space-y-4" [formGroup]="createForm" (ngSubmit)="onSubmit()">
+        <div class="ea-field">
+          <label for="pgFullName" class="ea-label">Full Name *</label>
+          <input id="pgFullName" formControlName="fullName" type="text" class="ea-input" placeholder="Arun Studio">
         </div>
 
-        <div class="space-y-1">
-          <label for="pgStudioName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Studio Name</label>
-          <input id="pgStudioName" formControlName="studioName" type="text"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:border-brand-primary transition-colors"
-            placeholder="Arun Photography">
+        <div class="ea-field">
+          <label for="pgStudioName" class="ea-label">Studio Name</label>
+          <input id="pgStudioName" formControlName="studioName" type="text" class="ea-input" placeholder="Arun Photography">
         </div>
 
-        <div class="space-y-1">
-          <label for="pgPhone" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Mobile Number</label>
-          <input id="pgPhone" formControlName="phoneNumber" type="tel"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:border-brand-primary transition-colors"
-            placeholder="9876543210">
+        <div class="ea-field">
+          <label for="pgPhone" class="ea-label">Mobile Number</label>
+          <input id="pgPhone" formControlName="phoneNumber" type="tel" class="ea-input ea-tabular" placeholder="9876543210">
         </div>
 
-        <div class="space-y-1">
-          <label for="pgEmail" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Email</label>
-          <input id="pgEmail" formControlName="email" type="email"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:border-brand-primary transition-colors"
-            placeholder="studio@example.com">
+        <div class="ea-field">
+          <label for="pgEmail" class="ea-label">Email</label>
+          <input id="pgEmail" formControlName="email" type="email" class="ea-input" placeholder="studio@example.com">
         </div>
 
-        <div class="space-y-1">
-          <label for="pgPassword" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Password *</label>
-          <input id="pgPassword" formControlName="password" type="password" autocomplete="new-password"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:border-brand-primary transition-colors"
-            placeholder="Minimum 10 characters">
+        <div class="ea-field">
+          <label for="pgPassword" class="ea-label">Password *</label>
+          <input id="pgPassword" formControlName="password" type="password" autocomplete="new-password" class="ea-input" placeholder="Minimum 10 characters">
         </div>
 
         @if (error()) {
-          <div class="p-3 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm">
-            {{ error() }}
-          </div>
+          <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">{{ error() }}</div>
         }
 
         @if (successMessage()) {
-          <div class="p-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm">
-            {{ successMessage() }}
-          </div>
+          <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">{{ successMessage() }}</div>
         }
 
-        <button type="submit" [disabled]="createForm.invalid || isSaving()"
-          class="w-full py-2.5 px-4 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50">
+        <button type="submit" [disabled]="createForm.invalid || isSaving()" class="ea-btn ea-btn--primary ea-btn--block">
           {{ isSaving() ? 'Creating...' : 'Create Photographer' }}
         </button>
       </form>
     </section>
 
-    <!-- Photographers List -->
-    <section class="lg:col-span-2 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card">
-      <div class="p-5 border-b border-brand-base flex items-center justify-between">
-        <h2 class="text-sm font-medium text-brand-accent uppercase tracking-wider">All Photographers</h2>
-        <span class="text-xs text-brand-accent">{{ photographers().length }} total</span>
+    <!-- Photographers Directory Table -->
+    <section class="lg:col-span-8 ea-table-wrap">
+      <div class="px-5 py-4 border-b border-ea-outline-variant flex items-center justify-between">
+        <h2 class="ea-title-md text-ea-on-surface">All Photographers</h2>
+        <span class="ea-badge ea-badge--neutral ea-tabular">{{ photographers().length }} total</span>
       </div>
 
       @if (isLoading()) {
-        <div class="p-10 text-center text-sm text-brand-accent">Loading photographers...</div>
+        <div class="ea-empty-state">
+          <p class="ea-body-md text-ea-on-surface-variant">Loading photographers...</p>
+        </div>
       } @else if (photographers().length === 0) {
-        <div class="p-12 text-center text-sm text-brand-accent">
-          No photographers created yet. Add one using the form.
+        <div class="ea-empty-state">
+          <p class="ea-empty-state__title">No photographers created yet</p>
+          <p class="ea-empty-state__description">Add your first photographer using the form.</p>
         </div>
       } @else {
-        <ul class="divide-y divide-brand-base">
-          @for (pg of photographers(); track pg.id) {
-            <li class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div class="space-y-1 min-w-0">
-                <h3 class="text-base font-medium text-brand-text">
-                  {{ pg.studioName || pg.fullName || 'Photographer' }}
-                </h3>
-                @if (pg.studioName && pg.fullName) {
-                  <p class="text-xs text-brand-accent">{{ pg.fullName }}</p>
-                }
-                <div class="flex flex-wrap gap-3 text-xs text-brand-text/80">
+        <table class="ea-table ea-table--interactive">
+          <thead>
+            <tr>
+              <th>Studio</th>
+              <th>Contact</th>
+              <th>Activity</th>
+              <th class="ea-table__numeric">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (pg of photographers(); track pg.id) {
+              <tr>
+                <td>
+                  <div class="font-semibold text-ea-on-surface">{{ pg.studioName || pg.fullName || 'Photographer' }}</div>
+                  @if (pg.studioName && pg.fullName) {
+                    <div class="ea-body-sm text-ea-on-surface-variant">{{ pg.fullName }}</div>
+                  }
+                </td>
+                <td class="ea-body-sm text-ea-on-surface-variant ea-tabular">
                   @if (pg.phoneNumber) {
-                    <span>{{ pg.phoneNumber }}</span>
+                    <div class="ea-mono-sm text-ea-on-surface">{{ pg.phoneNumber }}</div>
                   }
                   @if (pg.email) {
-                    <span>{{ pg.email }}</span>
+                    <div>{{ pg.email }}</div>
                   }
-                </div>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <span class="px-2 py-0.5 rounded-full bg-brand-soft text-brand-primary text-[10px] font-medium">
-                    {{ pg.clientCount }} clients
-                  </span>
-                  <span class="px-2 py-0.5 rounded-full bg-brand-soft text-brand-primary text-[10px] font-medium">
-                    {{ pg.eventCount }} events
-                  </span>
-                  <span class="px-2 py-0.5 rounded-full bg-brand-soft text-brand-primary text-[10px] font-medium">
-                    {{ pg.shootCount }} galleries
-                  </span>
-                </div>
-              </div>
-
-              <button type="button" (click)="deletePhotographer(pg)"
-                class="shrink-0 px-4 py-1.5 text-red-600 hover:bg-red-50 rounded-lg text-xs font-medium border border-red-200 transition-colors self-start sm:self-center">
-                Delete
-              </button>
-            </li>
-          }
-        </ul>
+                </td>
+                <td>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span class="ea-badge ea-badge--primary">{{ pg.clientCount }} clients</span>
+                    <span class="ea-badge ea-badge--neutral">{{ pg.eventCount }} events</span>
+                    <span class="ea-badge ea-badge--neutral">{{ pg.shootCount }} galleries</span>
+                  </div>
+                </td>
+                <td class="ea-table__numeric">
+                  <button type="button" (click)="deletePhotographer(pg)" class="ea-btn ea-btn--danger ea-btn--sm">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       }
     </section>
-
   </div>
 </div>

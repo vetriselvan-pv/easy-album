@@ -1,0 +1,13 @@
+@use '../../../../styles/index' as ea;
+
+:host {
+  display: contents;
+}
+
+.ea-drawer__header {
+  background-color: var(--ea-surface-container-lowest);
+}
+
+.ea-drawer__footer {
+  background-color: var(--ea-surface-container-low);
+}

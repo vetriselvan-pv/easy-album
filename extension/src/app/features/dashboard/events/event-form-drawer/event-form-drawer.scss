@@ -1,0 +1,63 @@
+@use '../../../../../styles/index' as ea;
+
+.ea-event-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+
+  @include ea.respond-up('sm') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__full {
+    @include ea.respond-up('sm') {
+      grid-column: span 2 / span 2;
+    }
+  }
+
+  &__quick-client {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--ea-radius-md);
+    background-color: var(--ea-surface-container-low);
+    border: 1px solid var(--ea-outline-variant);
+  }
+
+  &__services {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    @include ea.respond-up('sm') {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  &__service-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--ea-radius);
+    background-color: var(--ea-surface-container-low);
+    border: 1px solid var(--ea-outline-variant);
+    cursor: pointer;
+    @include ea.transition-state(background-color, border-color, color);
+
+    &.is-checked {
+      background-color: var(--ea-primary-container);
+      border-color: color-mix(in srgb, var(--ea-primary) 35%, var(--ea-outline-variant));
+      color: var(--ea-primary);
+    }
+  }
+
+  &__error {
+    padding: 10px 14px;
+    border-radius: var(--ea-radius);
+    background-color: var(--ea-error-container);
+    color: var(--ea-on-error-container);
+    border: 1px solid color-mix(in srgb, var(--ea-error) 22%, transparent);
+  }
+}

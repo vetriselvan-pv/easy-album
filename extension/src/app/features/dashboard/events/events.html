@@ -1,322 +1,92 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10">
-
-  <header class="mb-10 border-b border-brand-dark/30 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-    <div>
-      <button routerLink="/dashboard" class="flex items-center text-brand-accent hover:text-brand-text transition-colors mb-4 text-sm font-medium">
-        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-        </svg>
-        Dashboard
-      </button>
-      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Events.</h1>
-      <p class="text-brand-accent mt-1 text-sm">Schedule future events with client details and coverage requirements</p>
+<div class="ea-page">
+  <!-- Search, Count & Primary CTA Toolbar -->
+  <section class="ea-events-toolbar">
+    <div class="ea-events-search">
+      <span class="ea-icon ea-events-search__icon text-[18px]" aria-hidden="true">search</span>
+      <input
+        type="search"
+        class="ea-input ea-events-search__input"
+        placeholder="Search event, client, phone, or Event ID..."
+        aria-label="Search events"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)">
     </div>
 
-    <button routerLink="/dashboard/clients"
-      class="px-5 py-2.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-sm font-medium transition-colors self-start sm:self-auto">
-      Client Master
-    </button>
-  </header>
+    <div class="flex items-center justify-between sm:justify-end gap-4">
+      <span class="ea-body-sm text-ea-on-surface-variant ea-tabular">
+        {{ filteredEvents().length }} upcoming {{ filteredEvents().length === 1 ? 'event' : 'events' }}
+      </span>
+      <button type="button" class="ea-btn ea-btn--primary" (click)="openCreateDrawer()">
+        <span class="ea-icon text-[18px]" aria-hidden="true">add</span>
+        <span>Add Event</span>
+      </button>
+    </div>
+  </section>
 
-  <div class="grid lg:grid-cols-5 gap-8 items-start">
+  @if (error()) {
+    <div class="ea-events-banner ea-events-banner--error ea-body-sm">{{ error() }}</div>
+  }
 
-    <!-- Add / Edit Event Form -->
-    <section class="lg:col-span-2 bg-brand-white border border-brand-dark/70 rounded-2xl p-6 md:p-8 shadow-card">
-      <h2 class="text-lg font-semibold text-brand-text mb-6">
-        {{ editingEventId() ? 'Edit Event' : 'Add Future Event' }}
+  @if (successMessage()) {
+    <div class="ea-events-banner ea-events-banner--success ea-body-sm">{{ successMessage() }}</div>
+  }
+
+  <!-- Events List -->
+  @if (isLoading()) {
+    <div class="ea-card ea-empty-state">
+      <p class="ea-body-md text-ea-on-surface-variant">Loading events...</p>
+    </div>
+  } @else if (filteredEvents().length === 0) {
+    <div class="ea-card ea-empty-state">
+      <div class="ea-events-empty-icon" aria-hidden="true">
+        <span class="ea-icon text-[28px]">event</span>
+      </div>
+      <h2 class="ea-empty-state__title">
+        {{ searchQuery() ? 'No matching events' : 'No upcoming events yet' }}
       </h2>
-
-      <form class="space-y-6" [formGroup]="eventForm" (ngSubmit)="onSubmit()">
-
-        <!-- Client Name (from Client Master) -->
-        <div class="space-y-1">
-          <div class="flex items-center justify-between">
-            <label for="eventClient" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-              Client Name *
-            </label>
-            <button type="button" (click)="toggleQuickClientForm()"
-              class="text-xs font-medium text-brand-primary underline underline-offset-4 hover:text-brand-primaryHover">
-              {{ showQuickClientForm() ? 'Close' : '+ New Client' }}
-            </button>
-          </div>
-          <select id="eventClient" formControlName="clientId"
-            (change)="onClientSelected($event)"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
-            <option value="">Select a client</option>
-            @for (client of clients(); track client.id) {
-              <option [value]="client.id">
-                {{ client.name }}{{ client.phoneNumber ? ' (' + client.phoneNumber + ')' : '' }}
-              </option>
-            }
-          </select>
-          @if (eventForm.controls.clientId.touched && eventForm.controls.clientId.invalid) {
-            <p class="text-xs text-red-600 pt-1">Please select a client.</p>
-          }
-        </div>
-
-        <!-- Inline Quick Add Client Master -->
-        @if (showQuickClientForm()) {
-          <div class="p-4 bg-brand-base/60 border border-brand-dark/30 space-y-4" [formGroup]="quickClientForm">
-            <p class="text-xs font-medium text-brand-accent uppercase tracking-wider">New Client Master</p>
-
-            <input formControlName="name" type="text"
-              class="w-full px-0 py-2 bg-transparent border-b border-brand-dark text-sm text-brand-text focus:outline-none focus:border-brand-primary"
-              placeholder="Client name *">
-
-            <input formControlName="phoneNumber" type="tel"
-              class="w-full px-0 py-2 bg-transparent border-b border-brand-dark text-sm text-brand-text focus:outline-none focus:border-brand-primary"
-              placeholder="Phone number">
-
-            <textarea formControlName="address" rows="2"
-              class="w-full px-0 py-2 bg-transparent border-b border-brand-dark text-sm text-brand-text focus:outline-none focus:border-brand-primary resize-none"
-              placeholder="Client address"></textarea>
-
-            @if (quickClientError()) {
-              <p class="text-xs text-red-600">{{ quickClientError() }}</p>
-            }
-
-            <div class="flex justify-end">
-              <button type="button" (click)="saveQuickClient()" [disabled]="quickClientForm.invalid || isSavingClient()"
-                class="px-4 py-1.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-xs font-medium transition-colors disabled:opacity-50">
-                {{ isSavingClient() ? 'Saving...' : 'Save & Select Client' }}
-              </button>
-            </div>
-          </div>
-        }
-
-        <!-- Event Name -->
-        <div class="space-y-1">
-          <label for="eventName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Event Name
-          </label>
-          <input id="eventName" formControlName="eventName" type="text"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
-            placeholder="Wedding Reception">
-        </div>
-
-        <!-- Event Date -->
-        <div class="space-y-1">
-          <label for="eventDate" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Event Date *
-          </label>
-          <input id="eventDate" formControlName="eventDate" type="date" [min]="todayDate"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none">
-        </div>
-
-        <!-- Primary Phone Number -->
-        <div class="space-y-1">
-          <label for="eventContact" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Primary Phone Number *
-          </label>
-          <input id="eventContact" formControlName="eventContact" type="tel"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
-            placeholder="Pre-filled from selected client">
-          <p class="text-[11px] text-brand-accent pt-0.5">Auto-filled from the client's saved mobile number when selected.</p>
-        </div>
-
-        <!-- Alternative Phone Number -->
-        <div class="space-y-1">
-          <label for="alternatePhone" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Alternative Phone Number
-          </label>
-          <input id="alternatePhone" formControlName="alternatePhone" type="tel"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
-            placeholder="Optional secondary contact number">
-        </div>
-
-        <!-- Event Location -->
-        <div class="space-y-1">
-          <label for="eventLocation" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Event Location *
-          </label>
-          <input id="eventLocation" formControlName="eventLocation" type="text"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
-            placeholder="Venue / City">
-        </div>
-
-        <!-- Fee Amount -->
-        <div class="space-y-1">
-          <label for="feeAmount" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Fee Amount
-          </label>
-          <input id="feeAmount" formControlName="feeAmount" type="number" min="0" step="0.01"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none"
-            placeholder="e.g. 25000">
-          <p class="text-[11px] text-brand-accent pt-0.5">Total agreed event fee used to track pending balance in Payments.</p>
-        </div>
-
-        <!-- Coverage Checkboxes -->
-        <div class="space-y-3">
-          <span class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Coverage</span>
-          <div class="grid grid-cols-2 gap-3">
-            @for (option of serviceOptions; track option.value) {
-              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-brand-dark/70 bg-brand-base/40 cursor-pointer hover:border-brand-primary transition-colors">
-                <input type="checkbox"
-                  [checked]="isServiceSelected(option.value)"
-                  (change)="toggleService(option.value, $event)"
-                  class="accent-brand-primary h-4 w-4">
-                <span class="text-sm text-brand-text">{{ option.label }}</span>
-              </label>
-            }
-          </div>
-        </div>
-
-        <!-- Notes -->
-        <div class="space-y-1">
-          <label for="notes" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-            Notes
-          </label>
-          <textarea id="notes" formControlName="notes" rows="3"
-            class="w-full px-0 py-2.5 bg-transparent border-b border-brand-dark text-brand-text focus:outline-none focus:border-brand-primary transition-colors rounded-none resize-none"
-            placeholder="Timing, deliverables, special instructions..."></textarea>
-        </div>
-
-        @if (error()) {
-          <div class="text-red-600 text-sm bg-red-50 border border-red-200 p-3">{{ error() }}</div>
-        }
-
-        @if (successMessage()) {
-          <div class="text-green-700 text-sm bg-green-50 border border-green-200 p-3">{{ successMessage() }}</div>
-        }
-
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-brand-base">
-          @if (editingEventId()) {
-            <button type="button" (click)="cancelEdit()"
-              class="px-4 py-2 text-brand-accent hover:text-brand-text text-sm font-medium transition-colors">
-              Cancel
-            </button>
-          }
-          <button type="submit" [disabled]="eventForm.invalid || isSaving()"
-            class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-            {{ isSaving() ? 'Saving...' : (editingEventId() ? 'Update Event' : 'Add Event') }}
+      <p class="ea-empty-state__description">
+        {{ searchQuery()
+          ? 'Try searching with a different event name, client, phone number, or Event ID.'
+          : 'Create your first event to track coverage, share join links, and record payments.' }}
+      </p>
+      @if (!searchQuery()) {
+        <div class="ea-empty-state__actions">
+          <button type="button" class="ea-btn ea-btn--primary" (click)="openCreateDrawer()">
+            <span class="ea-icon text-[18px]" aria-hidden="true">add</span>
+            <span>Add Event</span>
           </button>
         </div>
-      </form>
-    </section>
-
-    <!-- Upcoming Events List -->
-    <section class="lg:col-span-3 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card">
-      <div class="p-5 border-b border-brand-base flex items-center justify-between">
-        <h2 class="text-sm font-medium text-brand-accent uppercase tracking-wider">Upcoming Events</h2>
-        <span class="text-xs text-brand-accent">{{ events().length }} scheduled</span>
-      </div>
-
-      @if (isLoading()) {
-        <div class="p-10 text-center text-sm text-brand-accent">Loading events...</div>
-      } @else if (events().length === 0) {
-        <div class="p-12 text-center text-sm text-brand-accent">
-          No upcoming events yet. Add your first event using the form.
-        </div>
-      } @else {
-        <ul class="divide-y divide-brand-base">
-          @for (eventItem of events(); track eventItem.id) {
-            <li class="p-6 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div class="space-y-1">
-                  <h3 class="text-lg font-medium text-brand-text">
-                    {{ eventItem.eventName || eventItem.client?.name || 'Scheduled Event' }}
-                  </h3>
-                  <p class="text-sm text-brand-accent">
-                    Client: <span class="text-brand-text">{{ eventItem.client?.name || '—' }}</span>
-                    @if (eventItem.client?.phoneNumber) {
-                      <span> · {{ eventItem.client?.phoneNumber }}</span>
-                    }
-                  </p>
-                  @if (eventItem.client?.address) {
-                    <p class="text-xs text-brand-accent">{{ eventItem.client?.address }}</p>
-                  }
-                  <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                    <span class="text-[11px] font-mono text-brand-accent bg-brand-base/70 px-2 py-0.5 rounded border border-brand-dark/40">
-                      ID: {{ eventItem.id }}
-                    </span>
-                    <button type="button" (click)="copyEventId(eventItem.id)"
-                      class="text-[11px] font-medium text-brand-primary hover:underline">
-                      Copy ID
-                    </button>
-                  </div>
-                </div>
-
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-brand-soft text-brand-primary text-xs font-medium self-start">
-                  {{ eventItem.eventDate | date:'mediumDate':'UTC' }}
-                </span>
-              </div>
-
-              <div class="grid sm:grid-cols-2 gap-3 text-sm">
-                <div>
-                  <span class="text-brand-accent text-xs uppercase tracking-wider block">Primary Phone</span>
-                  <span class="text-brand-text">{{ eventItem.eventContact }}</span>
-                  @if (eventItem.alternatePhone) {
-                    <span class="text-brand-accent text-xs uppercase tracking-wider block mt-2">Alternative Phone</span>
-                    <span class="text-brand-text">{{ eventItem.alternatePhone }}</span>
-                  }
-                </div>
-                <div>
-                  <span class="text-brand-accent text-xs uppercase tracking-wider block">Location</span>
-                  <span class="text-brand-text">{{ eventItem.eventLocation }}</span>
-                  <span class="text-brand-accent text-xs uppercase tracking-wider block mt-2">Event Fee</span>
-                  <span class="text-brand-primary font-semibold">₹{{ (eventItem.feeAmount ?? 0) | number:'1.2-2' }}</span>
-                </div>
-              </div>
-
-              @if (eventItem.services.length > 0) {
-                <div class="flex flex-wrap gap-2">
-                  @for (service of eventItem.services; track service) {
-                    <span class="px-2.5 py-1 rounded-full bg-brand-soft border border-brand-primary/20 text-brand-primary text-[11px] uppercase tracking-wider font-medium">
-                      {{ serviceLabel(service) }}
-                    </span>
-                  }
-                </div>
-              }
-
-              @if (eventItem.notes) {
-                <p class="text-sm text-brand-text/80 whitespace-pre-line bg-brand-base/50 p-3 border border-brand-base">
-                  {{ eventItem.notes }}
-                </p>
-              }
-
-              <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
-                <button type="button" (click)="shareJoinLink(eventItem)"
-                  [disabled]="sharingEventId() === eventItem.id"
-                  class="px-4 py-1.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-lg text-xs font-medium transition-colors disabled:opacity-50">
-                  {{ sharingEventId() === eventItem.id ? 'Creating Link...' : 'Share Join Link' }}
-                </button>
-                <button type="button" [routerLink]="['/dashboard/payments']" [queryParams]="{ eventId: eventItem.id }"
-                  class="px-4 py-1.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-primary/30 rounded-lg text-xs font-medium transition-colors">
-                  Payments
-                </button>
-                <button type="button" [routerLink]="['/dashboard/events', eventItem.id, 'photos']"
-                  class="px-4 py-1.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-xs font-medium transition-colors">
-                  View Photos
-                </button>
-                <button type="button" (click)="startEdit(eventItem)"
-                  class="px-4 py-1.5 bg-brand-soft hover:bg-brand-dark/60 text-brand-primary rounded-lg text-xs font-medium border border-brand-dark/50 transition-colors">
-                  Edit
-                </button>
-                <button type="button" (click)="deleteEvent(eventItem)"
-                  class="px-4 py-1.5 text-red-600 hover:bg-red-50 rounded-lg text-xs font-medium border border-red-200 transition-colors">
-                  Delete
-                </button>
-              </div>
-
-              @if (lastJoinLink()?.eventId === eventItem.id) {
-                <div class="p-3 rounded-xl bg-brand-soft border border-brand-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div class="min-w-0">
-                    <span class="block truncate text-brand-text font-medium">{{ lastJoinLink()!.url }}</span>
-                    @if (lastJoinLink()!.requiresPhoneMatch) {
-                      <span class="text-[11px] text-brand-accent">Customer must sign in or register with the saved mobile number.</span>
-                    }
-                  </div>
-                  <button type="button" (click)="copyJoinUrl(lastJoinLink()!.url)"
-                    class="shrink-0 px-3 py-1.5 rounded-lg bg-brand-primary text-white font-medium hover:bg-brand-primaryHover">
-                    Copy Link
-                  </button>
-                </div>
-              }
-            </li>
-          }
-        </ul>
+      }
+    </div>
+  } @else {
+    <section aria-label="Upcoming events" class="ea-events-list">
+      @for (eventItem of filteredEvents(); track eventItem.id) {
+        <app-event-card
+          [event]="eventItem"
+          [isSharing]="sharingEventId() === eventItem.id"
+          [joinLink]="lastJoinLink()?.eventId === eventItem.id ? lastJoinLink() : null"
+          (shareLink)="shareJoinLink($event)"
+          (edit)="openEditDrawer($event)"
+          (remove)="deleteEvent($event)"
+          (copyId)="copyEventId($event)"
+          (copyUrl)="copyJoinUrl($event)">
+        </app-event-card>
       }
     </section>
+  }
 
-  </div>
+  <!-- Slide-Over Create / Edit Event Drawer -->
+  <app-event-form-drawer
+    [open]="isDrawerOpen()"
+    [clients]="clients()"
+    [editingEvent]="editingEvent()"
+    [newlyAddedClient]="newlyAddedClient()"
+    [isSaving]="isSaving()"
+    [isSavingClient]="isSavingClient()"
+    [error]="formError()"
+    [quickClientError]="quickClientError()"
+    (closed)="closeDrawer()"
+    (saveEvent)="handleSaveEvent($event)"
+    (saveQuickClient)="handleSaveQuickClient($event)">
+  </app-event-form-drawer>
 </div>

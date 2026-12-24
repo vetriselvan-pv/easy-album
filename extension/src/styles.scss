@@ -1,0 +1,100 @@
+// =============================================================================
+// Easy Album — Global Stylesheet Entry Point
+// Order: Sass @use modules first, then Tailwind layers & legacy utility aliases.
+// =============================================================================
+@use 'styles/tokens' as *;
+@use 'styles/themes';
+@use 'styles/mixins' as *;
+@use 'styles/typography';
+@use 'styles/components';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    font-family: var(--ea-font-body);
+    background-color: var(--ea-background);
+    color: var(--ea-on-background);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--ea-font-display);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--ea-font-mono);
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--ea-primary) 16%, transparent);
+    color: var(--ea-primary);
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--ea-primary);
+  }
+}
+
+// Backwards-compatible aliases backed by the variable-based SCSS system
+@layer components {
+  .modern-card {
+    @include card-surface(false);
+    border-radius: var(--ea-radius-lg);
+  }
+
+  .modern-btn-primary {
+    @include button-base;
+    background-color: var(--ea-primary);
+    color: var(--ea-on-primary);
+    border-radius: var(--ea-radius-md);
+    box-shadow: 0 1px 2px rgba(37, 24, 25, 0.08);
+
+    &:hover:not(:disabled) {
+      background-color: var(--ea-primary-hover);
+    }
+  }
+
+  .modern-btn-secondary {
+    @include button-base;
+    background-color: var(--ea-surface-container-lowest);
+    color: var(--ea-on-surface);
+    border: 1px solid var(--ea-outline-variant);
+    border-radius: var(--ea-radius-md);
+
+    &:hover:not(:disabled) {
+      background-color: var(--ea-primary-container);
+      color: var(--ea-primary);
+    }
+  }
+}
+
+/* Subtle custom scrollbars using design system variables */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ea-background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ea-surface-container-highest);
+  border-radius: var(--ea-radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ea-primary);
+}

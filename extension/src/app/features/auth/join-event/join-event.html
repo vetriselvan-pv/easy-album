@@ -1,155 +1,135 @@
-<div class="flex items-center justify-center min-h-screen p-4 relative bg-brand-primaryDark">
-  <div class="absolute inset-0 bg-gradient-to-br from-brand-primary/85 via-brand-primaryDark/90 to-[#2A000B]"></div>
-
-  <div class="w-full max-w-md p-8 sm:p-10 space-y-6 bg-brand-white rounded-2xl shadow-elevated border border-white/20 relative z-10">
-
-    <div class="text-center space-y-2">
-      <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-primary text-white flex items-center justify-center text-base font-semibold tracking-wider shadow-md">
-        EA
-      </div>
-      <h1 class="text-2xl font-semibold text-brand-text tracking-tight">
-        @if (joinInfo()?.mustChangePassword) {
-          Set Password &amp; Join Event
-        } @else {
-          Join Event Gallery
-        }
-      </h1>
-      @if (joinInfo(); as info) {
-        <p class="text-sm text-brand-accent">
-          <strong class="text-brand-primary">{{ info.studioName }}</strong> invited you to join this event.
-        </p>
-      }
+<div class="min-h-screen bg-ea-background flex flex-col">
+  <header class="h-16 px-6 lg:px-8 border-b border-ea-outline-variant bg-ea-surface-lowest flex items-center gap-2.5">
+    <div class="w-9 h-9 rounded bg-ea-primary text-white flex items-center justify-center shadow-sm">
+      <span class="ea-icon text-[20px]" aria-hidden="true">photo_album</span>
     </div>
+    <span class="ea-title-lg text-ea-on-surface">Easy Album</span>
+  </header>
 
-    @if (isLoading()) {
-      <div class="py-8 flex justify-center">
-        <svg class="animate-spin h-8 w-8 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-        </svg>
-      </div>
-    } @else if (joinInfo(); as info) {
-      <div class="p-4 rounded-xl bg-brand-soft border border-brand-primary/20 text-sm space-y-1.5">
-        <p><span class="text-brand-accent">Event:</span> <strong class="text-brand-text">{{ info.eventName }}</strong></p>
-        <p><span class="text-brand-accent">Date:</span> <span class="text-brand-text">{{ info.eventDate | date:'mediumDate':'UTC' }}</span></p>
-        <p><span class="text-brand-accent">Location:</span> <span class="text-brand-text">{{ info.eventLocation }}</span></p>
-        @if (info.phoneHint) {
-          <p class="text-xs text-brand-accent pt-1">
-            Invited mobile number: <strong class="text-brand-primary">{{ info.phoneHint }}</strong>
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-8">
+    <div class="w-full max-w-xl ea-card ea-card--elevated p-0 overflow-hidden">
+      <div class="bg-ea-primary text-white px-6 py-6 sm:px-8">
+        <span class="ea-label-sm uppercase tracking-wider text-white/75">Event Join Link</span>
+        <h1 class="ea-headline-md mt-1">
+          @if (joinInfo()?.mustChangePassword) {
+            Set Password &amp; Join Event
+          } @else {
+            Join Event Gallery
+          }
+        </h1>
+        @if (joinInfo(); as info) {
+          <p class="ea-body-sm text-white/85 mt-1">
+            <strong>{{ info.studioName }}</strong> invited you to join this event.
           </p>
         }
       </div>
 
-      @if (successMessage()) {
-        <div class="p-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm">
-          {{ successMessage() }}
-        </div>
-      }
-
-      @if (error()) {
-        <div class="p-3 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm space-y-2">
-          <p>{{ error() }}</p>
-          @if (isLoggedIn()) {
-            <button type="button" (click)="switchAccount()"
-              class="text-xs font-semibold underline underline-offset-4 hover:text-brand-primaryHover">
-              Switch Account
-            </button>
-          }
-        </div>
-      }
-
-      @if (info.mustChangePassword) {
-        <form class="space-y-4" [formGroup]="setPasswordForm" (ngSubmit)="submitSetPassword()">
-          <p class="text-xs text-brand-accent">
-            Enter the temporary default password shared by your photographer and choose your own password to join <strong>{{ info.eventName }}</strong>.
-          </p>
-
-          <div class="space-y-1.5">
-            <label for="jeName" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Your Name</label>
-            <input id="jeName" formControlName="fullName" type="text"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all">
+      <div class="p-6 sm:p-8 space-y-5">
+        @if (isLoading()) {
+          <div class="ea-empty-state">
+            <p class="ea-body-md text-ea-on-surface-variant">Loading event details...</p>
           </div>
-
-          <div class="space-y-1.5">
-            <label for="jeDefault" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Default Password *</label>
-            <input id="jeDefault" formControlName="defaultPassword" type="password" autocomplete="current-password"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
-              placeholder="Temporary password from photographer">
-          </div>
-
-          <div class="space-y-1.5">
-            <label for="jeNew" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">New Password *</label>
-            <input id="jeNew" formControlName="newPassword" type="password" autocomplete="new-password"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
-              placeholder="At least 12 characters">
-            @if (setPasswordForm.controls.newPassword.touched && setPasswordForm.controls.newPassword.hasError('minlength')) {
-              <p class="text-xs text-brand-primary pt-0.5">Password must be at least 12 characters.</p>
+        } @else if (joinInfo(); as info) {
+          <div class="p-4 rounded bg-ea-primary-container border border-ea-outline-variant ea-body-sm space-y-1">
+            <p><span class="text-ea-on-surface-variant">Event:</span> <strong class="text-ea-on-surface">{{ info.eventName }}</strong></p>
+            <p class="ea-tabular"><span class="text-ea-on-surface-variant">Date:</span> <span class="text-ea-on-surface">{{ info.eventDate | date:'mediumDate':'UTC' }}</span></p>
+            <p><span class="text-ea-on-surface-variant">Location:</span> <span class="text-ea-on-surface">{{ info.eventLocation }}</span></p>
+            @if (info.phoneHint) {
+              <p class="pt-1 text-ea-on-surface-variant">
+                Invited mobile number: <strong class="ea-mono-sm text-ea-primary">{{ info.phoneHint }}</strong>
+              </p>
             }
           </div>
 
-          <div class="space-y-1.5">
-            <label for="jeConfirm" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Confirm New Password *</label>
-            <input id="jeConfirm" formControlName="confirmPassword" type="password" autocomplete="new-password"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
-              placeholder="Re-enter your new password">
-          </div>
-
-          <button type="submit" [disabled]="setPasswordForm.invalid || isJoining()"
-            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
-            {{ isJoining() ? 'Updating & Joining...' : 'Set Password & Join Event' }}
-          </button>
-        </form>
-      } @else if (isLoggedIn()) {
-        <div class="space-y-3">
-          <button type="button" (click)="joinEvent()" [disabled]="isJoining()"
-            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
-            {{ isJoining() ? 'Joining...' : 'Join Event' }}
-          </button>
-          <a routerLink="/customer/events"
-            class="block w-full text-center py-2.5 px-4 rounded-xl bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark text-sm font-medium transition-colors">
-            Go to My Galleries
-          </a>
-        </div>
-      } @else {
-        <form class="space-y-4" [formGroup]="loginJoinForm" (ngSubmit)="signInAndJoin()">
-          <p class="text-xs text-brand-accent">
-            Sign in below to join <strong>{{ info.eventName }}</strong>.
-          </p>
-
-          <div class="space-y-1.5">
-            <label for="jeIdentifier" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Mobile Number or Email</label>
-            <input id="jeIdentifier" formControlName="identifier" type="text" autocomplete="username"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
-              placeholder="Mobile number or email">
-          </div>
-
-          <div class="space-y-1.5">
-            <label for="jePassword" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">Password</label>
-            <input id="jePassword" formControlName="password" type="password" autocomplete="current-password"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all"
-              placeholder="Enter your password">
-          </div>
-
-          <button type="submit" [disabled]="loginJoinForm.invalid || isJoining()"
-            class="w-full py-3 px-4 rounded-xl text-sm font-medium text-white bg-brand-primary hover:bg-brand-primaryHover transition-colors disabled:opacity-50 shadow-sm">
-            {{ isJoining() ? 'Signing In & Joining...' : 'Sign In & Join Event' }}
-          </button>
-
-          @if (!info.existingAccount) {
-            <button type="button" (click)="goToRegister()"
-              class="w-full py-2.5 px-4 rounded-xl text-sm font-medium text-brand-primary bg-brand-white hover:bg-brand-soft border border-brand-dark transition-colors">
-              Create Customer Account
-            </button>
+          @if (successMessage()) {
+            <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">
+              {{ successMessage() }}
+            </div>
           }
-        </form>
-      }
-    } @else {
-      <div class="p-4 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm text-center">
-        {{ error() }}
+
+          @if (error()) {
+            <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm space-y-2">
+              <p>{{ error() }}</p>
+              @if (isLoggedIn()) {
+                <button type="button" (click)="switchAccount()" class="ea-label-sm underline">Switch Account</button>
+              }
+            </div>
+          }
+
+          @if (info.mustChangePassword) {
+            <form class="space-y-4" [formGroup]="setPasswordForm" (ngSubmit)="submitSetPassword()">
+              <p class="ea-body-sm text-ea-on-surface-variant">
+                Enter the temporary default password shared by your photographer and choose your own password to join <strong>{{ info.eventName }}</strong>.
+              </p>
+
+              <div class="ea-field">
+                <label for="jeName" class="ea-label">Your Name</label>
+                <input id="jeName" formControlName="fullName" type="text" class="ea-input">
+              </div>
+
+              <div class="ea-field">
+                <label for="jeDefault" class="ea-label">Default Password *</label>
+                <input id="jeDefault" formControlName="defaultPassword" type="password" autocomplete="current-password" class="ea-input" placeholder="Temporary password from photographer">
+              </div>
+
+              <div class="ea-field">
+                <label for="jeNew" class="ea-label">New Password *</label>
+                <input id="jeNew" formControlName="newPassword" type="password" autocomplete="new-password" class="ea-input" placeholder="At least 12 characters">
+                @if (setPasswordForm.controls.newPassword.touched && setPasswordForm.controls.newPassword.hasError('minlength')) {
+                  <p class="ea-error-text">Password must be at least 12 characters.</p>
+                }
+              </div>
+
+              <div class="ea-field">
+                <label for="jeConfirm" class="ea-label">Confirm New Password *</label>
+                <input id="jeConfirm" formControlName="confirmPassword" type="password" autocomplete="new-password" class="ea-input" placeholder="Re-enter your new password">
+              </div>
+
+              <button type="submit" [disabled]="setPasswordForm.invalid || isJoining()" class="ea-btn ea-btn--primary ea-btn--block">
+                {{ isJoining() ? 'Updating & Joining...' : 'Set Password & Join Event' }}
+              </button>
+            </form>
+          } @else if (isLoggedIn()) {
+            <div class="space-y-3">
+              <button type="button" (click)="joinEvent()" [disabled]="isJoining()" class="ea-btn ea-btn--primary ea-btn--block">
+                {{ isJoining() ? 'Joining...' : 'Join Event' }}
+              </button>
+              <a routerLink="/customer/events" class="ea-btn ea-btn--secondary ea-btn--block">Go to My Galleries</a>
+            </div>
+          } @else {
+            <form class="space-y-4" [formGroup]="loginJoinForm" (ngSubmit)="signInAndJoin()">
+              <p class="ea-body-sm text-ea-on-surface-variant">
+                Sign in below to join <strong>{{ info.eventName }}</strong>.
+              </p>
+
+              <div class="ea-field">
+                <label for="jeIdentifier" class="ea-label">Mobile Number or Email</label>
+                <input id="jeIdentifier" formControlName="identifier" type="text" autocomplete="username" class="ea-input" placeholder="Mobile number or email">
+              </div>
+
+              <div class="ea-field">
+                <label for="jePassword" class="ea-label">Password</label>
+                <input id="jePassword" formControlName="password" type="password" autocomplete="current-password" class="ea-input" placeholder="Enter your password">
+              </div>
+
+              <button type="submit" [disabled]="loginJoinForm.invalid || isJoining()" class="ea-btn ea-btn--primary ea-btn--block">
+                {{ isJoining() ? 'Signing In & Joining...' : 'Sign In & Join Event' }}
+              </button>
+
+              @if (!info.existingAccount) {
+                <button type="button" (click)="goToRegister()" class="ea-btn ea-btn--secondary ea-btn--block">
+                  Create Customer Account
+                </button>
+              }
+            </form>
+          }
+        } @else {
+          <div class="p-4 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm text-center">
+            {{ error() }}
+          </div>
+          <a routerLink="/login" class="ea-btn ea-btn--secondary ea-btn--block">Go to Sign In</a>
+        }
       </div>
-      <a routerLink="/login"
-        class="block w-full text-center py-2.5 px-4 rounded-xl bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark text-sm font-medium transition-colors">
-        Go to Sign In
-      </a>
-    }
-  </div>
+    </div>
+  </main>
 </div>

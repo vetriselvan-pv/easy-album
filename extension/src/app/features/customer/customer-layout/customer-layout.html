@@ -1,124 +1,86 @@
-<div class="min-h-screen md:h-screen md:overflow-hidden bg-brand-base text-brand-text flex flex-col md:flex-row">
-
-  <!-- Mobile Header -->
-  <header class="md:hidden sticky top-0 z-30 bg-brand-primary text-white shadow-md px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <span class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-xs font-semibold tracking-wider">EA</span>
-      <span class="text-base font-semibold tracking-tight">Easy Album</span>
-    </div>
-    <div class="flex items-center gap-2">
-      <app-notification-bell variant="dark" align="right"></app-notification-bell>
-      <button
-        type="button"
-        (click)="toggleMobileMenu()"
-        aria-label="Toggle navigation"
-        class="p-2 rounded-lg text-white/90 hover:bg-white/15 transition-colors">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          @if (isMobileMenuOpen()) {
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"></path>
-          } @else {
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"></path>
-          }
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <!-- Mobile Backdrop -->
+<div class="ea-shell">
   @if (isMobileMenuOpen()) {
-    <div
-      (click)="closeMobileMenu()"
-      class="md:hidden fixed inset-0 z-40 bg-brand-primaryDark/50 backdrop-blur-[2px]"></div>
+    <div class="ea-drawer-backdrop lg:hidden" (click)="closeMobileMenu()" aria-hidden="true"></div>
   }
 
-  <!-- Left Sidebar (Customer: Gallery & Contact only) -->
-  <aside
-    class="fixed md:sticky top-0 left-0 z-50 md:z-20 h-screen w-64 shrink-0 bg-gradient-to-b from-brand-primary via-[#69001A] to-brand-primaryDark text-white shadow-elevated flex flex-col transition-transform duration-200 md:translate-x-0"
-    [class.-translate-x-full]="!isMobileMenuOpen()"
-    [class.translate-x-0]="isMobileMenuOpen()">
-
-    <!-- Brand -->
-    <div class="px-6 py-7 border-b border-white/10 flex items-center justify-between">
-      <a routerLink="/customer/events" (click)="closeMobileMenu()" class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center text-sm font-semibold tracking-wider text-white">
-          EA
-        </div>
-        <div>
-          <span class="block text-lg font-semibold tracking-tight text-white leading-tight">Easy Album</span>
-          <span class="block text-[10px] uppercase tracking-[0.18em] text-white/65 mt-0.5">Customer Portal</span>
-        </div>
-      </a>
-      <div class="flex items-center gap-1.5">
-        <div class="hidden md:block">
-          <app-notification-bell variant="dark" align="left"></app-notification-bell>
-        </div>
+  <!-- Editorial Left Sidebar (Customer: Gallery & Contact only) -->
+  <aside class="ea-sidebar" [class.is-mobile-open]="isMobileMenuOpen()">
+    <div class="ea-sidebar__top">
+      <div class="ea-sidebar__brand">
+        <a routerLink="/customer/events" (click)="closeMobileMenu()" class="ea-sidebar__brand-link">
+          <div class="ea-sidebar__logo">
+            <span class="ea-icon text-[20px]" aria-hidden="true">photo_album</span>
+          </div>
+          <div class="min-w-0">
+            <span class="ea-title-lg block text-ea-on-surface truncate leading-tight">Easy Album</span>
+            <span class="ea-body-sm block text-ea-on-surface-variant truncate leading-tight">Customer Portal</span>
+          </div>
+        </a>
         <button
           type="button"
-          (click)="closeMobileMenu()"
+          class="ea-btn ea-btn--ghost ea-btn--icon lg:hidden"
           aria-label="Close navigation"
-          class="md:hidden p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
+          (click)="closeMobileMenu()">
+          <span class="ea-icon text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
+
+      <nav class="ea-sidebar__nav" aria-label="Customer navigation">
+        <a
+          routerLink="/customer/events"
+          (click)="closeMobileMenu()"
+          class="ea-nav-item"
+          [class.is-active]="isGalleryActive()"
+          [attr.aria-current]="isGalleryActive() ? 'page' : null">
+          <span class="ea-icon text-[20px]" [class.ea-icon--filled]="isGalleryActive()" aria-hidden="true">photo_library</span>
+          <span class="ea-nav-label ea-label-lg">Gallery</span>
+        </a>
+
+        <a
+          routerLink="/customer/contact"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeMobileMenu()"
+          class="ea-nav-item">
+          <span class="ea-icon text-[20px]" aria-hidden="true">support_agent</span>
+          <span class="ea-nav-label ea-label-lg">Contact</span>
+        </a>
+      </nav>
     </div>
 
-    <!-- Navigation Links -->
-    <nav class="flex-1 px-3.5 py-6 space-y-1 overflow-y-auto" aria-label="Customer navigation">
-      <a
-        routerLink="/customer/events"
-        (click)="closeMobileMenu()"
-        class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
-        [class]="isGalleryActive() ? 'bg-white text-brand-primary shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white'">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-        </svg>
-        Gallery
-      </a>
-
-      <a
-        routerLink="/customer/contact"
-        routerLinkActive="!bg-white !text-brand-primary shadow-sm"
-        [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeMobileMenu()"
-        class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-        </svg>
-        Contact
-      </a>
-    </nav>
-
-    <!-- User Footer -->
-    <div class="p-4 border-t border-white/10 space-y-3">
-      @if (currentUser()) {
-        <div class="px-3 py-2.5 rounded-xl bg-white/10 ring-1 ring-white/10">
-          <p class="text-sm font-medium text-white truncate">{{ currentUser()!.fullName || 'Customer' }}</p>
-          <p class="text-xs text-white/70 truncate">{{ currentUser()!.email }}</p>
+    <div class="ea-sidebar__footer">
+      <div class="ea-sidebar__user">
+        <div class="ea-sidebar__avatar" aria-hidden="true">{{ userInitials() }}</div>
+        <div class="min-w-0 flex-1">
+          <p class="ea-title-md text-ea-on-surface truncate leading-tight">{{ currentUser()?.fullName || 'Customer' }}</p>
+          <p class="ea-body-sm text-ea-on-surface-variant truncate leading-tight">{{ currentUser()?.phoneNumber || currentUser()?.email || 'Client Account' }}</p>
         </div>
-      }
-      <button
-        type="button"
-        (click)="logout()"
-        class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white ring-1 ring-white/15 text-sm font-medium transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-        </svg>
-        Sign Out
+      </div>
+      <button type="button" class="ea-btn ea-btn--ghost ea-btn--sm ea-btn--block" (click)="logout()">
+        <span class="ea-icon text-[18px]" aria-hidden="true">logout</span>
+        <span>Sign Out</span>
       </button>
     </div>
   </aside>
 
-  <!-- Active Page Content (internal scroll) + Copyright Footer -->
-  <div class="flex-1 min-w-0 flex flex-col md:h-screen md:overflow-hidden">
-    <main class="flex-1 min-h-0 md:overflow-y-auto">
+  <div class="ea-shell__main">
+    <header class="ea-topbar">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" class="ea-btn ea-btn--secondary ea-btn--icon lg:hidden" aria-label="Open navigation" (click)="toggleMobileMenu()">
+          <span class="ea-icon text-[20px]" aria-hidden="true">menu</span>
+        </button>
+        <h1 class="ea-headline-md text-ea-on-surface truncate">{{ pageTitle() }}</h1>
+      </div>
+      <app-notification-bell variant="light" align="right"></app-notification-bell>
+    </header>
+
+    <main class="ea-shell__content">
       <router-outlet></router-outlet>
     </main>
 
-    <footer class="shrink-0 bg-brand-white border-t border-brand-dark/70 px-6 lg:px-10 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-brand-accent">
-      <p>© {{ currentYear }} <span class="font-medium text-brand-primary">Easy Album</span>. All rights reserved.</p>
-      <p class="text-[11px] tracking-wide">Customer Gallery Portal</p>
+    <footer class="ea-footer">
+      <p class="ea-body-sm text-ea-on-surface-variant">© {{ currentYear }} <span class="font-semibold text-ea-primary">Easy Album</span>. All rights reserved.</p>
+      <p class="ea-body-sm text-ea-on-surface-variant">Customer Gallery Portal</p>
     </footer>
   </div>
 </div>

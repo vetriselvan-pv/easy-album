@@ -1,283 +1,237 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10 space-y-8">
-
-  <header class="border-b border-brand-dark/30 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-    <div>
-      <button routerLink="/dashboard" class="flex items-center text-brand-accent hover:text-brand-text transition-colors mb-4 text-sm font-medium">
-        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-        </svg>
-        Dashboard
-      </button>
-      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Payments.</h1>
-      <p class="text-brand-accent mt-1 text-sm">Find an event by ID to record client payments and track pending balance</p>
-    </div>
-
-    <button routerLink="/dashboard/events"
-      class="px-5 py-2.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-sm font-medium transition-colors self-start sm:self-auto">
-      Manage Events
-    </button>
-  </header>
-
+<div class="ea-page ea-payments-page">
   <!-- Event Lookup Bar -->
-  <section class="bg-brand-white border border-brand-dark/70 rounded-2xl p-6 shadow-card">
-    <div class="grid md:grid-cols-2 gap-6 items-end">
-      <form (ngSubmit)="findByEventId()" class="space-y-1.5">
-        <label for="searchEventId" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-          Find Event by Event ID
-        </label>
-        <div class="flex gap-2.5">
+  <section aria-label="Event lookup" class="ea-card ea-card--compact ea-payments-lookup">
+    <form (ngSubmit)="findByEventId()" class="ea-field">
+      <label for="searchEventId" class="ea-label">Lookup by Event ID</label>
+      <div class="ea-payments-lookup__row">
+        <div class="ea-payments-lookup__input-wrap">
+          <span class="ea-icon ea-payments-lookup__icon text-[18px]" aria-hidden="true">qr_code_2</span>
           <input
             id="searchEventId"
             type="text"
-            [ngModel]="searchEventId()"
-            (ngModelChange)="searchEventId.set($event)"
             name="searchEventId"
+            class="ea-input ea-font-mono ea-payments-lookup__input"
             placeholder="Paste Event ID (24-character ID)"
-            class="flex-1 min-w-0 px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm font-mono text-brand-text focus:bg-white focus:border-brand-primary focus:outline-none transition-all">
-          <button
-            type="submit"
-            [disabled]="isLoadingPayments()"
-            class="shrink-0 px-5 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl text-sm font-medium shadow-sm transition-colors disabled:opacity-50">
-            {{ isLoadingPayments() ? 'Finding...' : 'Find Event' }}
-          </button>
+            [ngModel]="searchEventId()"
+            (ngModelChange)="searchEventId.set($event)">
         </div>
-      </form>
-
-      <div class="space-y-1.5">
-        <label for="eventQuickSelect" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-          Or Select From Events
-        </label>
-        <select
-          id="eventQuickSelect"
-          [value]="selectedEvent()?.id || ''"
-          (change)="onEventDropdownChange($event)"
-          class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary focus:outline-none transition-all">
-          <option value="">Choose an event...</option>
-          @for (ev of events(); track ev.id) {
-            <option [value]="ev.id">
-              {{ ev.eventName || ev.client?.name || 'Event' }} — {{ ev.client?.name || 'Client' }} ({{ ev.id.slice(-6) }})
-            </option>
-          }
-        </select>
+        <button type="submit" class="ea-btn ea-btn--primary shrink-0" [disabled]="isLoadingPayments()">
+          {{ isLoadingPayments() ? 'Finding...' : 'Find' }}
+        </button>
       </div>
+    </form>
+
+    <div class="ea-field">
+      <label for="eventQuickSelect" class="ea-label">Quick Event Selector</label>
+      <select
+        id="eventQuickSelect"
+        class="ea-select"
+        [value]="selectedEvent()?.id || ''"
+        (change)="onEventDropdownChange($event)">
+        <option value="">Choose an event...</option>
+        @for (ev of events(); track ev.id) {
+          <option [value]="ev.id">
+            {{ ev.eventName || ev.client?.name || 'Event' }} ({{ ev.id.slice(-6) }})
+          </option>
+        }
+      </select>
     </div>
-
-    @if (error()) {
-      <div class="mt-4 text-brand-primary text-sm bg-brand-soft border border-brand-primary/25 rounded-xl p-3">
-        {{ error() }}
-      </div>
-    }
-
-    @if (successMessage()) {
-      <div class="mt-4 text-green-700 text-sm bg-green-50 border border-green-200 rounded-xl p-3">
-        {{ successMessage() }}
-      </div>
-    }
   </section>
 
+  @if (error()) {
+    <div class="ea-payments-banner ea-payments-banner--error ea-body-sm">{{ error() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="ea-payments-banner ea-payments-banner--success ea-body-sm">{{ successMessage() }}</div>
+  }
+
   @if (isLoadingPayments()) {
-    <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-12 text-center text-sm text-brand-accent shadow-card">
-      Loading event payment details...
+    <div class="ea-card ea-empty-state">
+      <p class="ea-body-md text-ea-on-surface-variant">Loading event payment details...</p>
     </div>
   } @else if (selectedEvent(); as ev) {
-    <!-- Selected Event Header & Balance KPIs -->
-    <section class="space-y-4">
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="space-y-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-xl font-semibold text-brand-text">{{ ev.eventName }}</h2>
-            @if (summary()?.isFullyPaid) {
-              <span class="px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 text-[11px] font-semibold uppercase tracking-wider">
-                Fully Paid
-              </span>
-            } @else if ((summary()?.pendingAmount ?? 0) > 0) {
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold uppercase tracking-wider">
-                Balance Pending
-              </span>
-            }
-          </div>
-          <p class="text-sm text-brand-accent">
-            Client: <span class="text-brand-text font-medium">{{ ev.clientName || '—' }}</span>
-            @if (ev.clientPhone || ev.eventContact) {
-              <span> · {{ ev.clientPhone || ev.eventContact }}</span>
-            }
-            <span> · {{ ev.eventDate | date:'mediumDate':'UTC' }}</span>
-          </p>
-          <p class="text-xs font-mono text-brand-accent">Event ID: {{ ev.id }}</p>
+    <!-- Selected Event Summary Strip -->
+    <div class="ea-card ea-card--compact flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="ea-headline-sm text-ea-on-surface">{{ ev.eventName }}</h2>
+          <span class="ea-mono-sm text-ea-on-surface-variant bg-ea-surface-low border border-ea-outline-variant px-2 py-0.5 rounded-sm">
+            {{ ev.id }}
+          </span>
         </div>
-
-        <a [routerLink]="['/dashboard/events', ev.id, 'photos']"
-          class="px-4 py-2 rounded-xl bg-brand-soft hover:bg-brand-dark/60 text-brand-primary border border-brand-dark/50 text-xs font-medium transition-colors self-start sm:self-auto">
-          View Event Photos
-        </a>
+        <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">
+          <strong class="text-ea-on-surface">{{ ev.clientName || '—' }}</strong>
+          @if (ev.clientPhone || ev.eventContact) {
+            <span class="ea-tabular"> · {{ ev.clientPhone || ev.eventContact }}</span>
+          }
+          <span class="ea-tabular"> · {{ ev.eventDate | date:'mediumDate':'UTC' }}</span>
+        </p>
       </div>
+      <a [routerLink]="['/dashboard/events', ev.id, 'photos']" class="ea-btn ea-btn--secondary ea-btn--sm self-start sm:self-auto">
+        <span class="ea-icon text-[16px]" aria-hidden="true">photo_library</span>
+        <span>View Photos</span>
+      </a>
+    </div>
 
-      @if (summary(); as s) {
-        <div class="grid sm:grid-cols-3 gap-4">
-          <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-5 shadow-card">
-            <p class="text-xs uppercase tracking-wider text-brand-accent font-medium">Total Event Fee</p>
-            <p class="text-2xl font-semibold text-brand-text mt-1">₹{{ s.feeAmount | number:'1.2-2' }}</p>
+    <!-- 3 Prominent KPI Cards -->
+    @if (summary(); as s) {
+      <section aria-label="Selected event financial summary" class="ea-payments-kpis">
+        <article class="ea-kpi-card">
+          <span class="ea-kpi-card__label">Total Event Fee</span>
+          <p class="ea-kpi-card__value ea-display-lg">₹{{ s.feeAmount | number:'1.2-2' }}</p>
+        </article>
+
+        <article class="ea-kpi-card">
+          <span class="ea-kpi-card__label">Total Paid</span>
+          <p class="ea-kpi-card__value ea-display-lg ea-text-success">₹{{ s.totalPaid | number:'1.2-2' }}</p>
+          <span class="ea-body-sm text-ea-on-surface-variant ea-tabular">{{ s.paymentCount }} record(s)</span>
+        </article>
+
+        <article
+          class="ea-kpi-card"
+          [class.ea-payments-kpi-pending]="!(s.pendingAmount === 0 && s.feeAmount > 0)"
+          [class.ea-payments-kpi-paid]="s.pendingAmount === 0 && s.feeAmount > 0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="ea-kpi-card__label">Pending Balance</span>
+            @if (s.isFullyPaid) {
+              <span class="ea-badge ea-badge--success">Fully Paid</span>
+            } @else if (s.pendingAmount > 0) {
+              <span class="ea-badge ea-badge--warning">Pending</span>
+            }
           </div>
+          <p class="ea-kpi-card__value ea-display-lg">₹{{ s.pendingAmount | number:'1.2-2' }}</p>
+          @if (s.overpaidAmount > 0) {
+            <span class="ea-body-sm ea-tabular">Overpaid by ₹{{ s.overpaidAmount | number:'1.2-2' }}</span>
+          }
+        </article>
+      </section>
+    }
 
-          <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-5 shadow-card">
-            <p class="text-xs uppercase tracking-wider text-brand-accent font-medium">Total Paid</p>
-            <p class="text-2xl font-semibold text-emerald-700 mt-1">₹{{ s.totalPaid | number:'1.2-2' }}</p>
-            <p class="text-xs text-brand-accent mt-1">{{ s.paymentCount }} payment(s) recorded</p>
-          </div>
+    <!-- Side-by-Side: Add Payment Record + Payment History -->
+    <section class="ea-payments-grid">
+      <!-- Left: Add Payment Form -->
+      <form class="ea-card ea-payments-form" [formGroup]="paymentForm" (ngSubmit)="submitPayment()">
+        <h2 class="ea-headline-sm text-ea-on-surface">Add Payment Record</h2>
 
-          <div class="rounded-2xl p-5 shadow-card border"
-            [class]="s.pendingAmount === 0 && s.feeAmount > 0 ? 'bg-green-50 border-green-200' : 'bg-brand-primary text-white border-brand-primaryDark'">
-            <p class="text-xs uppercase tracking-wider font-medium"
-              [class]="s.pendingAmount === 0 && s.feeAmount > 0 ? 'text-green-700' : 'text-white/75'">
-              Pending Balance
+        <div class="ea-field">
+          <label for="paymentAmount" class="ea-label">Amount (₹) *</label>
+          <input
+            id="paymentAmount"
+            formControlName="amount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            class="ea-input ea-tabular"
+            placeholder="e.g. 200">
+          @if (paymentForm.controls.amount.touched && paymentForm.controls.amount.invalid) {
+            <p class="ea-error-text">Enter a valid amount greater than 0.</p>
+          }
+          @if (enteredAmount() > 0 && projectedBalance() !== null) {
+            <p class="ea-payments-preview ea-body-sm ea-tabular">
+              Balance after this payment: ₹{{ summary()?.pendingAmount | number:'1.2-2' }} − ₹{{ enteredAmount() | number:'1.2-2' }} =
+              <strong>₹{{ projectedBalance()! | number:'1.2-2' }}</strong>
             </p>
-            <p class="text-2xl font-semibold mt-1">₹{{ s.pendingAmount | number:'1.2-2' }}</p>
-            @if (s.overpaidAmount > 0) {
-              <p class="text-xs mt-1 opacity-85">Overpaid by ₹{{ s.overpaidAmount | number:'1.2-2' }}</p>
-            }
-          </div>
+          }
         </div>
-      }
-    </section>
 
-    <div class="grid lg:grid-cols-5 gap-8 items-start">
-      <!-- Record Payment Form -->
-      <section class="lg:col-span-2 bg-brand-white border border-brand-dark/70 rounded-2xl p-6 md:p-8 shadow-card">
-        <h3 class="text-lg font-semibold text-brand-text mb-6">Add Payment Record</h3>
-
-        <form class="space-y-5" [formGroup]="paymentForm" (ngSubmit)="submitPayment()">
-          <div class="space-y-1.5">
-            <label for="paymentAmount" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-              Amount *
-            </label>
-            <input
-              id="paymentAmount"
-              formControlName="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              placeholder="e.g. 200"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary focus:outline-none transition-all">
-            @if (paymentForm.controls.amount.touched && paymentForm.controls.amount.invalid) {
-              <p class="text-xs text-red-600">Enter a valid amount greater than 0.</p>
-            }
-            @if (enteredAmount() > 0 && projectedBalance() !== null) {
-              <p class="text-xs text-brand-primary font-medium pt-0.5">
-                Balance after this payment: ₹{{ projectedBalance()! | number:'1.2-2' }}
-              </p>
-            }
-          </div>
-
-          <div class="space-y-1.5">
-            <label for="cashMode" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-              Cash Mode *
-            </label>
-            <select
-              id="cashMode"
-              formControlName="cashMode"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary focus:outline-none transition-all">
+        <div class="ea-payments-form__row">
+          <div class="ea-field">
+            <label for="cashMode" class="ea-label">Cash Mode *</label>
+            <select id="cashMode" formControlName="cashMode" class="ea-select">
               @for (option of cashModeOptions; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
             </select>
           </div>
 
-          <div class="space-y-1.5">
-            <label for="paymentDate" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-              Date *
-            </label>
-            <input
-              id="paymentDate"
-              formControlName="paymentDate"
-              type="date"
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary focus:outline-none transition-all">
+          <div class="ea-field">
+            <label for="paymentDate" class="ea-label">Date *</label>
+            <input id="paymentDate" formControlName="paymentDate" type="date" class="ea-input ea-tabular">
           </div>
+        </div>
 
-          <div class="space-y-1.5">
-            <label for="paymentNotes" class="block text-xs font-medium text-brand-accent uppercase tracking-wider">
-              Notes (optional)
-            </label>
-            <textarea
-              id="paymentNotes"
-              formControlName="notes"
-              rows="2"
-              placeholder="Receipt number or remarks..."
-              class="w-full px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary focus:outline-none transition-all resize-none"></textarea>
-          </div>
+        <div class="ea-field">
+          <label for="paymentNotes" class="ea-label">Notes (optional)</label>
+          <textarea
+            id="paymentNotes"
+            formControlName="notes"
+            rows="2"
+            class="ea-textarea"
+            placeholder="Receipt number or remarks..."></textarea>
+        </div>
 
-          <button
-            type="submit"
-            [disabled]="paymentForm.invalid || isSaving()"
-            class="w-full py-3 px-4 rounded-xl bg-brand-primary hover:bg-brand-primaryHover text-white text-sm font-medium shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-            {{ isSaving() ? 'Recording...' : 'Record Payment' }}
-          </button>
-        </form>
-      </section>
+        <button
+          type="submit"
+          class="ea-btn ea-btn--primary ea-btn--block"
+          [disabled]="paymentForm.invalid || isSaving()">
+          <span class="ea-icon text-[18px]" aria-hidden="true">add_card</span>
+          <span>{{ isSaving() ? 'Recording...' : 'Record Payment' }}</span>
+        </button>
+      </form>
 
-      <!-- Payment History Filtered by Event ID -->
-      <section class="lg:col-span-3 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card overflow-hidden">
-        <div class="p-5 border-b border-brand-base flex items-center justify-between">
+      <!-- Right: Payment History Table -->
+      <div class="ea-table-wrap ea-payments-history">
+        <div class="ea-payments-history__header">
           <div>
-            <h3 class="text-sm font-semibold text-brand-text uppercase tracking-wider">Payment History</h3>
-            <p class="text-xs text-brand-accent mt-0.5">Filtered by Event ID: <span class="font-mono">{{ ev.id }}</span></p>
+            <h3 class="ea-title-md text-ea-on-surface">Payment History</h3>
+            <p class="ea-body-sm text-ea-on-surface-variant">
+              Filtered by Event ID: <span class="ea-mono-sm">{{ ev.id }}</span>
+            </p>
           </div>
-          <span class="text-xs font-medium text-brand-accent">{{ payments().length }} record(s)</span>
+          <span class="ea-badge ea-badge--neutral">{{ payments().length }} record(s)</span>
         </div>
 
         @if (payments().length === 0) {
-          <div class="p-12 text-center text-sm text-brand-accent">
-            No payments recorded for this event yet. Add the first payment using the form.
+          <div class="ea-empty-state">
+            <p class="ea-empty-state__title">No payments recorded yet</p>
+            <p class="ea-empty-state__description">Use the form to add the first payment for this event.</p>
           </div>
         } @else {
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-brand-soft/50 text-xs uppercase tracking-wider text-brand-accent border-b border-brand-base">
+          <table class="ea-table ea-table--interactive">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Cash Mode</th>
+                <th>Notes</th>
+                <th class="ea-table__numeric">Amount</th>
+                <th class="ea-table__numeric">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of payments(); track item.id) {
                 <tr>
-                  <th class="px-5 py-3 font-medium">Date</th>
-                  <th class="px-5 py-3 font-medium">Cash Mode</th>
-                  <th class="px-5 py-3 font-medium">Notes</th>
-                  <th class="px-5 py-3 font-medium text-right">Amount</th>
-                  <th class="px-5 py-3 font-medium text-right">Action</th>
+                  <td class="ea-tabular whitespace-nowrap">{{ item.paymentDate | date:'mediumDate':'UTC' }}</td>
+                  <td class="whitespace-nowrap">
+                    <span class="ea-badge ea-badge--primary">{{ cashModeLabel(item.cashMode) }}</span>
+                  </td>
+                  <td class="text-ea-on-surface-variant">{{ item.notes || '—' }}</td>
+                  <td class="ea-table__numeric font-semibold">₹{{ item.amount | number:'1.2-2' }}</td>
+                  <td class="ea-table__numeric">
+                    <button
+                      type="button"
+                      class="ea-btn ea-btn--danger ea-btn--sm"
+                      [disabled]="deletingPaymentId() === item.id"
+                      (click)="deletePayment(item)">
+                      {{ deletingPaymentId() === item.id ? 'Removing...' : 'Delete' }}
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody class="divide-y divide-brand-base">
-                @for (item of payments(); track item.id) {
-                  <tr class="hover:bg-brand-soft/25 transition-colors">
-                    <td class="px-5 py-3.5 whitespace-nowrap text-brand-text">
-                      {{ item.paymentDate | date:'mediumDate':'UTC' }}
-                    </td>
-                    <td class="px-5 py-3.5 whitespace-nowrap">
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-primary border border-brand-primary/20 text-[11px] font-semibold">
-                        {{ cashModeLabel(item.cashMode) }}
-                      </span>
-                    </td>
-                    <td class="px-5 py-3.5 text-brand-accent max-w-xs truncate">
-                      {{ item.notes || '—' }}
-                    </td>
-                    <td class="px-5 py-3.5 whitespace-nowrap text-right font-semibold text-brand-text">
-                      ₹{{ item.amount | number:'1.2-2' }}
-                    </td>
-                    <td class="px-5 py-3.5 whitespace-nowrap text-right">
-                      <button
-                        type="button"
-                        (click)="deletePayment(item)"
-                        [disabled]="deletingPaymentId() === item.id"
-                        class="text-xs font-medium text-red-600 hover:underline disabled:opacity-50">
-                        {{ deletingPaymentId() === item.id ? 'Removing...' : 'Delete' }}
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+              }
+            </tbody>
+          </table>
         }
-      </section>
-    </div>
+      </div>
+    </section>
   } @else {
-    <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-12 text-center shadow-card">
-      <p class="text-base font-medium text-brand-text">Search by Event ID to manage payments</p>
-      <p class="text-sm text-brand-accent mt-1">Paste an Event ID above or pick an event from the dropdown to see its fee, balance, and payment history.</p>
+    <div class="ea-card ea-empty-state">
+      <div class="ea-payments-empty-icon" aria-hidden="true">
+        <span class="ea-icon text-[28px]">payments</span>
+      </div>
+      <h2 class="ea-empty-state__title">Lookup an event to track payments</h2>
+      <p class="ea-empty-state__description">
+        Paste an Event ID above or select an event from the dropdown to view its fee, balance, and payment history.
+      </p>
     </div>
   }
 </div>

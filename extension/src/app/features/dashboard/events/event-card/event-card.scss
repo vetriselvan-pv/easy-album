@@ -1,0 +1,110 @@
+@use '../../../../../styles/index' as ea;
+
+.ea-event-card {
+  padding: 20px;
+
+  &__top {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    @include ea.respond-up('lg') {
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+  }
+
+  &__identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  &__thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--ea-radius);
+    background-color: var(--ea-primary-container);
+    color: var(--ea-primary);
+    border: 1px solid var(--ea-outline-variant);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  &__id-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--ea-radius-sm);
+    background-color: var(--ea-surface-container-low);
+    border: 1px solid var(--ea-outline-variant);
+    color: var(--ea-on-surface-variant);
+    cursor: pointer;
+    @include ea.transition-state(background-color, color, border-color);
+
+    &:hover {
+      background-color: var(--ea-primary-container);
+      color: var(--ea-primary);
+      border-color: color-mix(in srgb, var(--ea-primary) 24%, var(--ea-outline-variant));
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    row-gap: 4px;
+    color: var(--ea-on-surface-variant);
+  }
+
+  &__aside {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+
+    @include ea.respond-up('sm') {
+      align-items: flex-end;
+    }
+  }
+
+  &__notes {
+    color: var(--ea-on-surface-variant);
+    background-color: var(--ea-surface-container-low);
+    border: 1px solid var(--ea-outline-variant);
+    border-radius: var(--ea-radius);
+    padding: 8px 14px;
+    white-space: pre-line;
+  }
+
+  &__share-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: var(--ea-radius);
+    background-color: var(--ea-primary-container);
+    border: 1px solid color-mix(in srgb, var(--ea-primary) 22%, var(--ea-outline-variant));
+
+    @include ea.respond-up('sm') {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  &__footer {
+    padding-top: 12px;
+    border-top: 1px solid var(--ea-outline-variant);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}

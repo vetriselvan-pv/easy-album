@@ -1,0 +1,117 @@
+// =============================================================================
+// Easy Album — Studio Design System: Reusable Sass Mixins
+// =============================================================================
+@use 'sass:list';
+@use 'sass:map';
+@use 'tokens' as t;
+
+/// Apply a typography scale token from `$ea-type-scales`.
+@mixin type-scale($name) {
+  $scale: map.get(t.$ea-type-scales, $name);
+  @if $scale == null {
+    @error 'Unknown Easy Album type scale: #{$name}';
+  }
+
+  font-family: map.get($scale, family);
+  font-size: map.get($scale, size);
+  font-weight: map.get($scale, weight);
+  line-height: map.get($scale, line-height);
+  letter-spacing: map.get($scale, letter-spacing);
+}
+
+/// Enable tabular numerals for currency, photo counts, and date alignment.
+@mixin tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/// Accessible burgundy focus ring using CSS variables.
+@mixin focus-ring($color: var(--ea-primary)) {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #{$color} 18%, transparent);
+  border-color: $color;
+}
+
+/// Hairline editorial card surface.
+@mixin card-surface($elevated: false) {
+  background-color: var(--ea-surface-container-lowest);
+  border: 1px solid var(--ea-outline-variant);
+  border-radius: var(--ea-radius-md);
+
+  @if $elevated {
+    box-shadow: var(--ea-shadow-elevated);
+  } @else {
+    box-shadow: var(--ea-shadow-card);
+  }
+}
+
+/// Motion transition targeting non-layout properties only.
+@mixin transition-state($properties...) {
+  @if list.length($properties) == 0 {
+    transition:
+      background-color var(--ea-transition-state),
+      border-color var(--ea-transition-state),
+      color var(--ea-transition-state),
+      opacity var(--ea-transition-state),
+      transform var(--ea-transition-state),
+      box-shadow var(--ea-transition-state);
+  } @else {
+    $list: ();
+    @each $prop in $properties {
+      $list: list.append($list, #{$prop} var(--ea-transition-state), comma);
+    }
+    transition: $list;
+  }
+}
+
+/// Shared base style for all buttons.
+@mixin button-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ea-space-sm);
+  border-radius: var(--ea-radius);
+  padding: 10px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  @include type-scale('label-lg');
+  @include transition-state;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+/// Responsive breakpoint helpers (mobile-first).
+@mixin respond-up($bp) {
+  $width: null;
+  @if $bp == 'ext' {
+    $width: t.$ea-bp-ext;
+  } @else if $bp == 'sm' {
+    $width: t.$ea-bp-sm;
+  } @else if $bp == 'md' {
+    $width: t.$ea-bp-md;
+  } @else if $bp == 'lg' {
+    $width: t.$ea-bp-lg;
+  } @else if $bp == 'xl' {
+    $width: t.$ea-bp-xl;
+  } @else {
+    @error 'Unknown breakpoint: #{$bp}';
+  }
+
+  @media (min-width: $width) {
+    @content;
+  }
+}
+
+/// Compact Chrome extension popup helper (<= 400px).
+@mixin extension-viewport {
+  @media (max-width: t.$ea-bp-ext) {
+    @content;
+  }
+}

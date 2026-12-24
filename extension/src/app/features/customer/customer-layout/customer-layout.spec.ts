@@ -27,8 +27,8 @@ describe('CustomerLayout', () => {
 
   it('shows only Gallery and Contact links in the customer navigation', () => {
     const links = Array.from(
-      fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>,
-    ).map((a) => a.textContent?.trim());
+      fixture.nativeElement.querySelectorAll('nav a .ea-nav-label') as NodeListOf<HTMLSpanElement>,
+    ).map((el) => el.textContent?.trim());
 
     expect(links).toEqual(['Gallery', 'Contact']);
   });

@@ -1,20 +1,18 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10">
-
-  <header class="mb-8 border-b border-brand-dark/70 pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+<div class="ea-page pb-28 space-y-6">
+  <!-- Header -->
+  <header class="ea-page__header">
     <div>
-      <button routerLink="/customer/events" class="flex items-center text-brand-accent hover:text-brand-primary transition-colors mb-4 text-sm font-medium">
-        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-        </svg>
-        Back to Galleries
-      </button>
-      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">
-        {{ eventInfo()?.eventName || eventInfo()?.clientName || 'Event Gallery.' }}
+      <a routerLink="/customer/events" class="inline-flex items-center gap-1.5 ea-label-md text-ea-on-surface-variant hover:text-ea-primary mb-3">
+        <span class="ea-icon text-[16px]" aria-hidden="true">arrow_back</span>
+        <span>Back to Galleries</span>
+      </a>
+      <h1 class="ea-page__title">
+        {{ eventInfo()?.eventName || eventInfo()?.clientName || 'Event Gallery' }}
       </h1>
-      <p class="text-brand-accent mt-1 text-sm">
+      <p class="ea-page__subtitle ea-tabular">
         @if (eventInfo()) {
           @if (eventInfo()!.studioName) {
-            <span class="font-medium text-brand-primary">{{ eventInfo()!.studioName }}</span>
+            <span class="font-semibold text-ea-primary">{{ eventInfo()!.studioName }}</span>
             <span> · </span>
           }
           <span>{{ eventInfo()!.eventDate | date:'mediumDate':'UTC' }} · </span>
@@ -23,86 +21,69 @@
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-4">
-      <div class="px-4 py-2 rounded-xl bg-brand-white border border-brand-dark/70 shadow-card text-sm">
-        <span class="text-brand-accent mr-2">Selected:</span>
-        <span class="font-semibold" [class.text-brand-primary]="selectedCount() >= selectionLimit()">
-          {{ selectedCount() }}
-        </span>
-        <span class="text-brand-accent"> / {{ selectionLimit() }}</span>
-      </div>
-
+    <div class="flex items-center gap-3">
       @if (isSelectionOpen() && submittedFileNames() === null) {
-        <button
-          type="button"
-          (click)="openSubmitModal()"
-          [disabled]="selectedCount() === 0 || isSubmitting()"
-          class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-          Submit Selection
-        </button>
-      } @else {
-        <span class="px-4 py-2 rounded-full bg-green-50 text-green-700 border border-green-200 text-xs font-semibold uppercase tracking-wider">
-          Submitted
+        <span class="ea-badge ea-badge--primary ea-tabular">
+          {{ selectedCount() }} / {{ selectionLimit() }} selected
         </span>
+      } @else {
+        <span class="ea-badge ea-badge--success ea-badge--dot">Submitted</span>
       }
     </div>
   </header>
 
   @if (error()) {
-    <div class="mb-6 p-4 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm">
+    <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
       {{ error() }}
     </div>
   }
 
   @if (selectionNotice()) {
-    <div class="mb-6 p-3 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm">
+    <div class="p-3 rounded bg-ea-warning-container border border-ea-warning/25 text-ea-warning ea-body-sm">
       {{ selectionNotice() }}
     </div>
   }
 
   @if (submittedFileNames(); as fileNames) {
-    <section class="mb-8 p-6 bg-brand-white border border-green-200 rounded-2xl shadow-card space-y-3">
-      <h2 class="text-lg font-semibold text-green-700">Selections Submitted</h2>
-      <p class="text-sm text-brand-text/80">
-        Your <strong>{{ fileNames.length }}</strong> selected {{ fileNames.length === 1 ? 'photo has' : 'photos have' }} been sent to your photographer:
+    <section class="ea-card border-ea-success/30 space-y-3">
+      <h2 class="ea-headline-sm text-ea-success">Selections Submitted</h2>
+      <p class="ea-body-md text-ea-on-surface-variant">
+        Your <strong class="text-ea-on-surface ea-tabular">{{ fileNames.length }}</strong>
+        selected {{ fileNames.length === 1 ? 'photo has' : 'photos have' }} been sent to your photographer:
       </p>
       <div class="flex flex-wrap gap-2 pt-1">
         @for (name of fileNames; track name) {
-          <span class="px-2.5 py-1 rounded-full bg-brand-soft border border-brand-primary/20 text-brand-primary text-xs font-medium">
-            {{ name }}
-          </span>
+          <span class="ea-badge ea-badge--primary">{{ name }}</span>
         }
       </div>
     </section>
   }
 
   @if (isLoading()) {
-    <div class="flex justify-center items-center h-64">
-      <svg class="animate-spin h-10 w-10 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-      </svg>
+    <div class="ea-card ea-empty-state">
+      <p class="ea-body-md text-ea-on-surface-variant">Loading gallery photos...</p>
     </div>
   } @else if (photos().length === 0 && !error()) {
-    <div class="text-center py-24 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card">
-      <h2 class="text-xl font-semibold text-brand-text mb-2">No photos yet</h2>
-      <p class="text-brand-accent text-sm">Check back once your photographer uploads images for this event.</p>
+    <div class="ea-card ea-empty-state">
+      <h2 class="ea-empty-state__title">No photos yet</h2>
+      <p class="ea-empty-state__description">Check back once your photographer uploads images for this event.</p>
     </div>
   } @else {
-    <main class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+    <main class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
       @for (photo of photos(); track photo.id) {
         <div
           role="button"
           tabindex="0"
           (click)="openLightbox(photo)"
           (keydown.enter)="openLightbox(photo)"
-          class="group relative block w-full bg-brand-white border rounded-2xl shadow-card aspect-[3/4] overflow-hidden cursor-pointer transition-all"
-          [class]="isSelected(photo.id) ? 'border-2 border-brand-primary ring-2 ring-brand-primary/20' : 'border-brand-dark/60 hover:border-brand-primary/40'">
+          class="group relative block w-full bg-ea-surface-lowest rounded-md border aspect-[3/4] overflow-hidden cursor-pointer transition-all"
+          [class]="isSelected(photo.id) ? 'border-2 border-ea-primary ring-2 ring-brand-primary/20' : 'border-ea-outline-variant hover:border-ea-primary/40'">
           @if (hasImageFailed(photo.id)) {
-            <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-brand-accent gap-2">
-              <p class="text-xs font-medium text-brand-text truncate max-w-full">{{ photo.fileName }}</p>
-              <p class="text-[11px]">Preview unavailable</p>
+            <div class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-ea-on-surface-variant gap-2">
+              <p class="ea-body-sm font-semibold text-ea-on-surface truncate max-w-full">{{ photo.fileName }}</p>
+              <p class="ea-body-sm">Preview unavailable</p>
               <a [href]="photo.url" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()"
-                class="text-[11px] font-medium text-brand-primary underline underline-offset-4 hover:text-brand-primaryHover">
+                class="ea-label-sm text-ea-primary underline">
                 Open Image
               </a>
             </div>
@@ -113,78 +94,89 @@
               decoding="async"
               referrerpolicy="no-referrer"
               (error)="markImageFailed(photo.id)"
-              class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90" />
+              class="absolute inset-0 w-full h-full object-cover transition-opacity duration-200 group-hover:opacity-90" />
           }
 
-          <!-- Select toggle button -->
           <button
             type="button"
             (click)="toggleSelection(photo, $event)"
             [disabled]="!isSelectionOpen() || submittedFileNames() !== null"
             [attr.aria-label]="isSelected(photo.id) ? 'Deselect ' + photo.fileName : 'Select ' + photo.fileName"
-            class="absolute top-3 right-3 p-2 rounded-full backdrop-blur-sm border transition-all shadow-sm disabled:cursor-not-allowed"
-            [class]="isSelected(photo.id) ? 'bg-brand-primary text-white border-brand-primary' : 'bg-white/90 text-brand-accent border-brand-dark/40 hover:text-brand-primary hover:border-brand-primary'">
-            <svg class="w-4 h-4" [attr.fill]="isSelected(photo.id) ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-            </svg>
+            class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full border flex items-center justify-center transition-all shadow-sm disabled:cursor-not-allowed"
+            [class]="isSelected(photo.id) ? 'bg-ea-primary text-white border-ea-primary' : 'bg-white/95 text-ea-on-surface-variant border-ea-outline-variant hover:text-ea-primary hover:border-ea-primary'">
+            <span class="ea-icon text-[18px]" [class.ea-icon--filled]="isSelected(photo.id)" aria-hidden="true">
+              {{ isSelected(photo.id) ? 'check_circle' : 'radio_button_unchecked' }}
+            </span>
           </button>
 
-          <!-- File name caption -->
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent p-3 pointer-events-none">
-            <p class="text-[11px] text-white truncate">{{ photo.fileName }}</p>
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent p-2.5 pointer-events-none">
+            <p class="ea-mono-sm text-white truncate text-[11px]">{{ photo.fileName }}</p>
           </div>
         </div>
       }
     </main>
 
     @if (hasMore()) {
-      <div #scrollSentinel class="py-10 flex flex-col items-center justify-center gap-4">
+      <div #scrollSentinel class="py-8 flex flex-col items-center justify-center gap-3">
         @if (isLoadingMore()) {
-          <div class="flex items-center gap-3 text-sm text-brand-accent">
-            <svg class="animate-spin h-5 w-5 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-            </svg>
-            Loading more photos...
-          </div>
+          <p class="ea-body-sm text-ea-on-surface-variant">Loading more photos...</p>
         } @else {
-          <button type="button" (click)="loadNextPage()"
-            class="px-5 py-2 rounded-xl bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark text-xs font-medium uppercase tracking-wider transition-colors">
-            Load More
+          <button type="button" (click)="loadNextPage()" class="ea-btn ea-btn--secondary ea-btn--sm">
+            Load More Photos
           </button>
         }
       </div>
     } @else {
-      <p class="py-10 text-center text-xs text-brand-accent uppercase tracking-wider">
+      <p class="py-8 text-center ea-body-sm text-ea-on-surface-variant ea-tabular">
         Showing all {{ photos().length }} of {{ total() }} photos
       </p>
     }
   }
 
+  <!-- Sticky Bottom Selection Counter Bar -->
+  @if (isSelectionOpen() && submittedFileNames() === null && photos().length > 0) {
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(640px,calc(100vw-2rem))] bg-ea-surface-lowest border border-ea-outline-variant rounded-lg shadow-elevated px-5 py-3 flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <p class="ea-title-md text-ea-on-surface ea-tabular">
+          <span [class.text-ea-primary]="selectedCount() >= selectionLimit()">{{ selectedCount() }}</span>
+          / {{ selectionLimit() }} selected
+        </p>
+        <p class="ea-body-sm text-ea-on-surface-variant hidden sm:block">
+          Review your favorites and submit when ready.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="ea-btn ea-btn--primary shrink-0"
+        [disabled]="selectedCount() === 0 || isSubmitting()"
+        (click)="openSubmitModal()">
+        <span class="ea-icon text-[18px]" aria-hidden="true">send</span>
+        <span>Submit Selection</span>
+      </button>
+    </div>
+  }
+
   <!-- Lightbox Modal -->
   @if (activePhoto(); as photo) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-brand-white/95 backdrop-blur-md p-6">
-      <button type="button" (click)="closeLightbox()" class="absolute top-6 right-6 p-2 text-brand-text hover:text-brand-primary transition-colors">
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path>
-        </svg>
+    <div class="ea-modal-backdrop bg-black/90" (click)="closeLightbox()">
+      <button type="button" (click)="closeLightbox()" class="ea-btn ea-btn--icon bg-white/10 text-white absolute top-5 right-5" aria-label="Close preview">
+        <span class="ea-icon text-[24px]" aria-hidden="true">close</span>
       </button>
 
-      <img [src]="photo.url" [alt]="photo.fileName"
-        class="max-h-[82vh] max-w-[90vw] object-contain shadow-elevated rounded-xl border border-brand-dark/30" />
+      <img [src]="photo.url" [alt]="photo.fileName" (click)="$event.stopPropagation()"
+        class="max-h-[82vh] max-w-[90vw] object-contain rounded-md shadow-elevated" />
 
-      <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-brand-white border border-brand-dark/70 rounded-2xl px-6 py-3 shadow-card">
-        <p class="text-xs text-brand-accent truncate max-w-[200px] md:max-w-none">{{ photo.fileName }}</p>
-        <div class="w-px h-4 bg-brand-dark/50"></div>
+      <div (click)="$event.stopPropagation()"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-ea-surface-lowest border border-ea-outline-variant rounded-lg px-5 py-2.5 shadow-elevated">
+        <span class="ea-mono-sm text-ea-on-surface-variant truncate max-w-[220px] sm:max-w-none">{{ photo.fileName }}</span>
         <button
           type="button"
-          (click)="toggleSelection(photo, $event)"
+          class="ea-btn ea-btn--sm"
+          [class]="isSelected(photo.id) ? 'ea-btn--primary' : 'ea-btn--secondary'"
           [disabled]="!isSelectionOpen() || submittedFileNames() !== null"
-          class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap disabled:opacity-50"
-          [class]="isSelected(photo.id) ? 'text-brand-primary' : 'text-brand-text hover:text-brand-primary'">
-          <svg class="w-4 h-4" [attr.fill]="isSelected(photo.id) ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-          </svg>
-          {{ isSelected(photo.id) ? 'Selected' : 'Select' }}
+          (click)="toggleSelection(photo, $event)">
+          <span class="ea-icon text-[16px]" aria-hidden="true">{{ isSelected(photo.id) ? 'check_circle' : 'add_circle' }}</span>
+          <span>{{ isSelected(photo.id) ? 'Selected' : 'Select' }}</span>
         </button>
       </div>
     </div>
@@ -192,37 +184,29 @@
 
   <!-- Submit Confirmation Modal -->
   @if (showSubmitModal()) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-brand-primaryDark/40 backdrop-blur-sm p-4">
-      <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-8 max-w-lg w-full shadow-elevated space-y-5">
+    <div class="ea-modal-backdrop">
+      <div class="ea-modal space-y-5" role="dialog" aria-modal="true" aria-label="Submit Selections">
         <div>
-          <h3 class="text-2xl font-semibold text-brand-text">Submit Selections</h3>
-          <p class="text-sm text-brand-accent mt-2">
-            You selected <strong class="text-brand-text">{{ selectedCount() }}</strong> of {{ selectionLimit() }} photos.
+          <h3 class="ea-headline-md text-ea-on-surface">Submit Selections</h3>
+          <p class="ea-body-md text-ea-on-surface-variant mt-1.5">
+            You selected <strong class="text-ea-on-surface ea-tabular">{{ selectedCount() }}</strong> of
+            <span class="ea-tabular">{{ selectionLimit() }}</span> photos.
             Once submitted, your choices will be sent to the photographer and locked.
           </p>
         </div>
 
-        <div class="max-h-40 overflow-y-auto p-3 rounded-xl bg-brand-base border border-brand-dark/50 flex flex-wrap gap-2">
+        <div class="max-h-40 overflow-y-auto p-3 rounded bg-ea-surface-low border border-ea-outline-variant flex flex-wrap gap-2">
           @for (name of selectedFileNames(); track name) {
-            <span class="px-2.5 py-1 rounded-full bg-brand-white border border-brand-primary/20 text-brand-primary text-xs">
-              {{ name }}
-            </span>
+            <span class="ea-badge ea-badge--primary">{{ name }}</span>
           }
         </div>
 
         <div class="flex justify-end gap-3 pt-2">
-          <button type="button" (click)="showSubmitModal.set(false)" [disabled]="isSubmitting()"
-            class="px-5 py-2.5 rounded-xl text-brand-accent hover:text-brand-text text-sm font-medium transition-colors">
+          <button type="button" class="ea-btn ea-btn--secondary" [disabled]="isSubmitting()" (click)="showSubmitModal.set(false)">
             Cancel
           </button>
-          <button type="button" (click)="confirmSubmit()" [disabled]="isSubmitting()"
-            class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50">
-            @if (isSubmitting()) {
-              <svg class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-              </svg>
-            }
-            Confirm &amp; Submit
+          <button type="button" class="ea-btn ea-btn--primary" [disabled]="isSubmitting()" (click)="confirmSubmit()">
+            {{ isSubmitting() ? 'Submitting...' : 'Confirm & Submit' }}
           </button>
         </div>
       </div>

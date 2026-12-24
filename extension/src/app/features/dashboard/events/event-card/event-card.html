@@ -1,0 +1,118 @@
+<article class="ea-card ea-card--action ea-event-card">
+  <div class="ea-event-card__top">
+    <div class="ea-event-card__identity">
+      <div class="ea-event-card__thumb" aria-hidden="true">
+        <span class="ea-icon text-[24px]">event</span>
+      </div>
+
+      <div class="min-w-0 flex flex-col gap-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="ea-headline-sm text-ea-on-surface">
+            {{ event().eventName || event().client?.name || 'Scheduled Event' }}
+          </h2>
+          <button
+            type="button"
+            class="ea-event-card__id-pill"
+            title="Copy Event ID"
+            (click)="onCopyId()">
+            <span class="ea-mono-sm">{{ event().id }}</span>
+            <span class="ea-icon text-[13px]" aria-hidden="true">
+              {{ copiedId() ? 'check' : 'content_copy' }}
+            </span>
+          </button>
+        </div>
+
+        <div class="ea-event-card__meta ea-body-sm">
+          <span class="font-semibold text-ea-on-surface">{{ event().client?.name || '—' }}</span>
+          <span class="ea-tabular">{{ event().eventDate | date:'mediumDate':'UTC' }}</span>
+          <span>{{ event().eventLocation }}</span>
+        </div>
+
+        <div class="ea-event-card__meta ea-body-sm ea-tabular">
+          <span>Primary: {{ event().eventContact }}</span>
+          <span>Alt: {{ event().alternatePhone || '—' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ea-event-card__aside">
+      <span class="ea-headline-sm text-ea-primary ea-tabular">
+        ₹{{ (event().feeAmount ?? 0) | number:'1.2-2' }}
+      </span>
+      @if (event().services.length > 0) {
+        <div class="flex flex-wrap sm:justify-end gap-1.5">
+          @for (service of event().services; track service) {
+            <span class="ea-badge ea-badge--primary">{{ serviceLabel(service) }}</span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (event().notes) {
+    <p class="ea-event-card__notes ea-body-sm">
+      <strong>Notes:</strong> {{ event().notes }}
+    </p>
+  }
+
+  @if (joinLink(); as link) {
+    <div class="ea-event-card__share-box">
+      <div class="min-w-0">
+        <span class="ea-mono-sm block truncate text-ea-on-surface">{{ link.url }}</span>
+        @if (link.requiresPhoneMatch) {
+          <span class="ea-body-sm text-ea-on-surface-variant">
+            Customer must sign in with the invited mobile number.
+          </span>
+        }
+      </div>
+      <button
+        type="button"
+        class="ea-btn ea-btn--primary ea-btn--sm shrink-0"
+        (click)="copyUrl.emit(link.url)">
+        <span class="ea-icon text-[15px]" aria-hidden="true">content_copy</span>
+        <span>Copy Link</span>
+      </button>
+    </div>
+  }
+
+  <footer class="ea-event-card__footer">
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        class="ea-btn ea-btn--primary ea-btn--sm"
+        [disabled]="isSharing()"
+        (click)="shareLink.emit(event())">
+        <span class="ea-icon text-[16px]" aria-hidden="true">share</span>
+        <span>{{ isSharing() ? 'Creating Link...' : 'Share Join Link' }}</span>
+      </button>
+      <a
+        [routerLink]="['/dashboard/payments']"
+        [queryParams]="{ eventId: event().id }"
+        class="ea-btn ea-btn--secondary ea-btn--sm">
+        <span class="ea-icon text-[16px]" aria-hidden="true">payments</span>
+        <span>Payments</span>
+      </a>
+      <a
+        [routerLink]="['/dashboard/events', event().id, 'photos']"
+        class="ea-btn ea-btn--secondary ea-btn--sm">
+        <span class="ea-icon text-[16px]" aria-hidden="true">photo_library</span>
+        <span>View Photos</span>
+      </a>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="ea-btn ea-btn--secondary ea-btn--sm"
+        (click)="edit.emit(event())">
+        Edit
+      </button>
+      <button
+        type="button"
+        class="ea-btn ea-btn--danger ea-btn--sm"
+        (click)="remove.emit(event())">
+        Delete
+      </button>
+    </div>
+  </footer>
+</article>

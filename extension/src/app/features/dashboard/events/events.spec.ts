@@ -45,20 +45,16 @@ describe('Events', () => {
     localStorage.clear();
   });
 
-  it('pre-populates primary phone number when a client is selected', () => {
-    component.onClientSelected({ target: { value: 'client-1' } } as unknown as Event);
-    expect(component.eventForm.controls.eventContact.value).toBe('+91 98765 43210');
+  it('opens the add event drawer and creates an event with coverage, fee, and alternative phone', () => {
+    component.openCreateDrawer();
+    expect(component.isDrawerOpen()).toBe(true);
 
-    component.onClientSelected({ target: { value: '' } } as unknown as Event);
-    expect(component.eventForm.controls.eventContact.value).toBe('');
-  });
-
-  it('creates an event with selected coverage checkboxes, alternative phone, and notes', () => {
     const futureDate = new Date();
     futureDate.setDate(futureDate.getDate() + 10);
     const dateStr = futureDate.toISOString().slice(0, 10);
 
-    component.eventForm.setValue({
+    component.handleSaveEvent({
+      editingEventId: null,
       clientId: 'client-1',
       eventName: 'Reception',
       eventDate: dateStr,
@@ -66,17 +62,9 @@ describe('Events', () => {
       alternatePhone: '+91 91234 56789',
       feeAmount: 1000,
       eventLocation: 'Taj Coromandel',
+      services: ['CAMERA', 'CANDID', 'VIDEO'],
       notes: 'Stage lighting arrives at 5pm',
     });
-
-    const checkEvent = (checked: boolean) => ({ target: { checked } }) as unknown as Event;
-    component.toggleService('CAMERA', checkEvent(true));
-    component.toggleService('CANDID', checkEvent(true));
-    component.toggleService('DRONE', checkEvent(true));
-    component.toggleService('VIDEO', checkEvent(true));
-    component.toggleService('DRONE', checkEvent(false));
-
-    component.onSubmit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/events`);
     expect(req.request.method).toBe('POST');
@@ -99,8 +87,14 @@ describe('Events', () => {
       client: { id: 'client-1', name: 'Arun & Priya', phoneNumber: '+91 98765 43210', address: 'Chennai' },
     });
 
+    expect(component.isDrawerOpen()).toBe(false);
     expect(component.events().length).toBe(1);
-    expect(component.events()[0].services).toEqual(['CAMERA', 'CANDID', 'VIDEO']);
-    expect(component.events()[0].alternatePhone).toBe('+91 91234 56789');
+    expect(component.filteredEvents().length).toBe(1);
+
+    component.searchQuery.set('does-not-match');
+    expect(component.filteredEvents().length).toBe(0);
+
+    component.searchQuery.set('event-1');
+    expect(component.filteredEvents().length).toBe(1);
   });
 });

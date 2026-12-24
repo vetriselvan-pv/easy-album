@@ -1,124 +1,124 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10">
-
-  <header class="mb-10 border-b border-brand-dark/70 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+<div class="ea-page space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Galleries Open for Selection.</h1>
-      <p class="text-brand-accent mt-1 text-sm">Choose your favorite photos from each event and submit your final selection</p>
+      <h2 class="ea-headline-md text-ea-on-surface">Galleries Open for Selection</h2>
+      <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">
+        Select your favorite photos from each studio event and submit your final choices.
+      </p>
     </div>
 
-    <button
-      type="button"
-      (click)="toggleLinkForm()"
-      class="px-4 py-2.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-xs font-medium uppercase tracking-wider transition-colors self-start sm:self-auto">
-      {{ showLinkForm() ? 'Close' : '+ Link Another Studio' }}
+    <button type="button" (click)="toggleLinkForm()" class="ea-btn ea-btn--secondary self-start sm:self-auto">
+      <span class="ea-icon text-[18px]" aria-hidden="true">{{ showLinkForm() ? 'close' : 'link' }}</span>
+      <span>{{ showLinkForm() ? 'Close' : 'Link Another Studio' }}</span>
     </button>
-  </header>
+  </div>
 
   @if (linkMessage()) {
-    <div class="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm">
+    <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">
       {{ linkMessage() }}
     </div>
   }
 
   @if (showLinkForm()) {
-    <section class="mb-8 p-5 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card space-y-3 max-w-2xl">
-      <h2 class="text-sm font-semibold text-brand-text">Merge another photographer's gallery</h2>
-      <p class="text-xs text-brand-accent">Paste the invite link or token sent by your second photographer to view all your galleries under this account.</p>
+    <section class="ea-card max-w-2xl space-y-3">
+      <h3 class="ea-title-lg text-ea-on-surface">Merge another photographer's gallery</h3>
+      <p class="ea-body-sm text-ea-on-surface-variant">
+        Paste the invite link or token shared by your second studio to keep all your galleries in one place.
+      </p>
       <div class="flex flex-col sm:flex-row gap-3">
         <input
           type="text"
-          [ngModel]="inviteInput()"
-          (ngModelChange)="inviteInput.set($event)"
+          class="ea-input flex-1"
           placeholder="Paste invite link or token"
-          class="flex-1 px-3.5 py-2.5 bg-brand-base/60 border border-brand-dark rounded-xl text-sm text-brand-text focus:bg-white focus:border-brand-primary transition-all">
+          [ngModel]="inviteInput()"
+          (ngModelChange)="inviteInput.set($event)">
         <button
           type="button"
-          (click)="linkAnotherStudio()"
+          class="ea-btn ea-btn--primary shrink-0"
           [disabled]="!inviteInput().trim() || isLinking()"
-          class="px-5 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50">
+          (click)="linkAnotherStudio()">
           {{ isLinking() ? 'Linking...' : 'Link Gallery' }}
         </button>
       </div>
       @if (linkError()) {
-        <p class="text-xs text-brand-primary">{{ linkError() }}</p>
+        <p class="ea-error-text">{{ linkError() }}</p>
       }
     </section>
   }
 
   @if (error()) {
-    <div class="mb-8 p-4 rounded-xl bg-brand-soft border border-brand-primary/25 text-brand-primary text-sm">
+    <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
       {{ error() }}
     </div>
   }
 
   @if (isLoading()) {
-    <div class="flex justify-center items-center h-64">
-      <svg class="animate-spin h-10 w-10 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-      </svg>
+    <div class="ea-card ea-empty-state">
+      <p class="ea-body-md text-ea-on-surface-variant">Loading your galleries...</p>
     </div>
   } @else if (events().length === 0) {
-    <div class="text-center py-24 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card px-6">
-      <h2 class="text-xl font-semibold text-brand-text mb-2">No galleries are open for selection</h2>
-      <p class="text-brand-accent text-sm max-w-md mx-auto">
-        When your photographer opens an event gallery for photo selection, it will appear here. Have an invite link from a studio? Click <strong>+ Link Another Studio</strong> above.
+    <div class="ea-card ea-empty-state">
+      <div class="w-14 h-14 rounded-full bg-ea-primary-container text-ea-primary flex items-center justify-center">
+        <span class="ea-icon text-[28px]" aria-hidden="true">photo_library</span>
+      </div>
+      <h3 class="ea-empty-state__title">No galleries are open for selection</h3>
+      <p class="ea-empty-state__description">
+        When your photographer opens an event gallery for photo selection, it will appear here. Have an invite link? Use <strong>Link Another Studio</strong> above.
       </p>
-      <a routerLink="/customer/contact"
-        class="mt-6 inline-flex px-5 py-2.5 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-sm font-medium transition-colors">
-        Contact Studio
-      </a>
+      <div class="ea-empty-state__actions">
+        <a routerLink="/customer/contact" class="ea-btn ea-btn--secondary">Contact Studio</a>
+      </div>
     </div>
   } @else {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <section aria-label="Galleries open for selection" class="grid grid-cols-1 md:grid-cols-2 gap-6">
       @for (eventItem of events(); track eventItem.id) {
-        <div class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-6 hover:shadow-elevated hover:border-brand-primary/30 transition-all flex flex-col h-full">
-          <div class="flex justify-between items-start gap-3 mb-4">
+        <article class="ea-card ea-card--interactive p-5 flex flex-col justify-between gap-4 h-full">
+          <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               @if (eventItem.studioName) {
-                <span class="inline-block mb-1.5 px-2 py-0.5 rounded-full bg-brand-soft text-brand-primary text-[10px] font-semibold uppercase tracking-wider">
-                  {{ eventItem.studioName }}
-                </span>
+                <span class="ea-label-sm text-ea-primary">{{ eventItem.studioName }}</span>
               }
-              <h2 class="text-lg font-semibold text-brand-text truncate">
+              <h3 class="ea-title-lg text-ea-on-surface mt-0.5 truncate">
                 {{ eventItem.eventName || eventItem.clientName || 'Event Gallery' }}
-              </h2>
-              <p class="text-xs text-brand-accent mt-0.5">{{ eventItem.eventLocation }}</p>
+              </h3>
+              <p class="ea-body-sm text-ea-on-surface-variant ea-tabular mt-0.5">
+                {{ eventItem.eventDate | date:'mediumDate':'UTC' }} · {{ eventItem.photoCount }} photos
+              </p>
+              <p class="ea-body-sm text-ea-on-surface-variant">{{ eventItem.eventLocation }}</p>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-brand-soft text-brand-primary text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">
-              Open
-            </span>
+            <span class="ea-badge ea-badge--primary ea-badge--dot">Open</span>
           </div>
 
-          <div class="space-y-3 mb-6 flex-grow text-sm">
-            <div class="flex justify-between">
-              <span class="text-brand-accent">Event Date</span>
-              <span class="text-brand-text">{{ eventItem.eventDate | date:'mediumDate':'UTC' }}</span>
+          <!-- Selection Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between ea-body-sm">
+              <span class="text-ea-on-surface-variant">Selected</span>
+              <span class="ea-label-md text-ea-on-surface ea-tabular">
+                {{ eventItem.selectedCount }} / {{ eventItem.selectionLimit }}
+              </span>
             </div>
-            <div class="flex justify-between">
-              <span class="text-brand-accent">Photos</span>
-              <span class="text-brand-text">{{ eventItem.photoCount }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-brand-accent">Selection Limit</span>
-              <span class="text-brand-text">{{ eventItem.selectionLimit }} photos</span>
-            </div>
-            @if (eventItem.services.length > 0) {
-              <div class="flex flex-wrap gap-2 pt-1">
-                @for (service of eventItem.services; track service) {
-                  <span class="px-2.5 py-0.5 rounded-full bg-brand-soft border border-brand-primary/20 text-brand-primary text-[10px] uppercase tracking-wider font-medium">
-                    {{ serviceLabel(service) }}
-                  </span>
-                }
+            <div class="w-full h-1.5 rounded-full bg-ea-surface-high overflow-hidden">
+              <div
+                class="h-full bg-ea-primary rounded-full transition-all"
+                [style.width.%]="eventItem.selectionLimit > 0 ? ((eventItem.selectedCount / eventItem.selectionLimit) * 100) : 0">
               </div>
-            }
+            </div>
           </div>
 
-          <button [routerLink]="['/customer/events', eventItem.id, 'photos']"
-            class="w-full px-4 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
-            Select Photos
-          </button>
-        </div>
+          @if (eventItem.services.length > 0) {
+            <div class="flex flex-wrap gap-1.5">
+              @for (service of eventItem.services; track service) {
+                <span class="ea-badge ea-badge--neutral">{{ serviceLabel(service) }}</span>
+              }
+            </div>
+          }
+
+          <a [routerLink]="['/customer/events', eventItem.id, 'photos']" class="ea-btn ea-btn--primary ea-btn--block">
+            <span class="ea-icon text-[18px]" aria-hidden="true">check_circle</span>
+            <span>Select Photos</span>
+          </a>
+        </article>
       }
-    </div>
+    </section>
   }
 </div>

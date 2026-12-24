@@ -1,0 +1,3 @@
+// Barrel export for component-level SCSS: `@use 'styles' as ea;` or `@use '.../styles/index' as ea;`
+@forward 'tokens';
+@forward 'mixins';

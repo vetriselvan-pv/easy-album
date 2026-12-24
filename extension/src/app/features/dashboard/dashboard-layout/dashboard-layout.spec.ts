@@ -31,10 +31,10 @@ describe('DashboardLayout', () => {
     localStorage.clear();
   });
 
-  it('renders left sidebar links for events, clients, gallery, settings, and contact', () => {
+  it('renders left sidebar links for events, payments, clients, gallery, settings, and contact', () => {
     const links = Array.from(
-      fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>,
-    ).map((a) => a.textContent?.trim());
+      fixture.nativeElement.querySelectorAll('nav a .ea-nav-label') as NodeListOf<HTMLSpanElement>,
+    ).map((el) => el.textContent?.trim());
 
     expect(links).toEqual(['Events', 'Payments', 'Clients', 'Gallery', 'Settings', 'Contact']);
     const footerText = fixture.nativeElement.querySelector('footer')?.textContent ?? '';

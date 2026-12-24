@@ -1,10 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
+import { Drawer } from '../../../shared/ui/drawer/drawer';
 
 interface ShareInviteBundle {
   clientId: string;
@@ -17,8 +18,9 @@ interface ShareInviteBundle {
 
 @Component({
   selector: 'app-client-master',
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, Drawer],
   templateUrl: './client-master.html',
+  styleUrl: './client-master.scss',
 })
 export class ClientMaster implements OnInit {
   private clientService = inject(ClientService);
@@ -27,15 +29,31 @@ export class ClientMaster implements OnInit {
   private router = inject(Router);
   private fb = inject(FormBuilder);
 
-  clients = signal<Client[]>([]);
-  events = signal<PhotoEvent[]>([]);
-  editingClientId = signal<string | null>(null);
-  isLoading = signal(true);
-  isSaving = signal(false);
-  invitingClientId = signal<string | null>(null);
-  lastInviteUrl = signal<ShareInviteBundle | null>(null);
-  error = signal('');
-  successMessage = signal('');
+  readonly clients = signal<Client[]>([]);
+  readonly events = signal<PhotoEvent[]>([]);
+  readonly searchQuery = signal('');
+  readonly isDrawerOpen = signal(false);
+  readonly editingClientId = signal<string | null>(null);
+  readonly isLoading = signal(true);
+  readonly isSaving = signal(false);
+  readonly invitingClientId = signal<string | null>(null);
+  readonly lastInviteUrl = signal<ShareInviteBundle | null>(null);
+  readonly error = signal('');
+  readonly formError = signal('');
+  readonly successMessage = signal('');
+
+  readonly filteredClients = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const list = this.clients();
+    if (!query) return list;
+    return list.filter((c) =>
+      [c.name, c.phoneNumber, c.email, c.address]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    );
+  });
 
   clientForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
@@ -82,11 +100,37 @@ export class ClientMaster implements OnInit {
     });
   }
 
+  openCreateDrawer() {
+    this.resetForm();
+    this.formError.set('');
+    this.isDrawerOpen.set(true);
+  }
+
+  startEdit(client: Client) {
+    this.editingClientId.set(client.id);
+    this.formError.set('');
+    this.clientForm.setValue({
+      name: client.name,
+      email: client.email ?? '',
+      phoneNumber: client.phoneNumber ?? '',
+      address: client.address ?? '',
+      eventId: '',
+    });
+    this.isDrawerOpen.set(true);
+  }
+
+  closeDrawer() {
+    this.isDrawerOpen.set(false);
+    this.resetForm();
+    this.formError.set('');
+  }
+
   onSubmit() {
     this.clientForm.markAllAsTouched();
     if (this.clientForm.invalid || this.isSaving()) return;
 
     this.isSaving.set(true);
+    this.formError.set('');
     this.error.set('');
     this.successMessage.set('');
 
@@ -113,8 +157,8 @@ export class ClientMaster implements OnInit {
               list.map((item) => (item.id === saved.id ? saved : item)),
             );
             this.successMessage.set('Client updated.');
-            this.resetForm();
             this.isSaving.set(false);
+            this.closeDrawer();
           },
           error: (err) => {
             if (err.status === 401) {
@@ -122,7 +166,7 @@ export class ClientMaster implements OnInit {
               this.router.navigate(['/login']);
               return;
             }
-            this.error.set(this.extractError(err, 'Failed to save client'));
+            this.formError.set(this.extractError(err, 'Failed to save client'));
             this.isSaving.set(false);
           },
         });
@@ -146,14 +190,14 @@ export class ClientMaster implements OnInit {
           });
           this.successMessage.set(
             saved.existingUser
-              ? `Client already exists as a user. Share the join link so ${saved.name} can sign in and join.`
-              : `Client account created for ${saved.name}. Share the join link and temporary default password below.`,
+              ? `Existing user found — share the join link so ${saved.name} can sign in and join.`
+              : `Client account created for ${saved.name}. Share the join link and temporary password below.`,
           );
         } else {
           this.successMessage.set('Client added.');
         }
-        this.resetForm();
         this.isSaving.set(false);
+        this.closeDrawer();
       },
       error: (err) => {
         if (err.status === 401) {
@@ -161,28 +205,10 @@ export class ClientMaster implements OnInit {
           this.router.navigate(['/login']);
           return;
         }
-        this.error.set(this.extractError(err, 'Failed to save client'));
+        this.formError.set(this.extractError(err, 'Failed to save client'));
         this.isSaving.set(false);
       },
     });
-  }
-
-  startEdit(client: Client) {
-    this.editingClientId.set(client.id);
-    this.error.set('');
-    this.successMessage.set('');
-    this.clientForm.setValue({
-      name: client.name,
-      email: client.email ?? '',
-      phoneNumber: client.phoneNumber ?? '',
-      address: client.address ?? '',
-      eventId: '',
-    });
-  }
-
-  cancelEdit() {
-    this.resetForm();
-    this.error.set('');
   }
 
   generateInvite(client: Client) {
@@ -252,7 +278,7 @@ export class ClientMaster implements OnInit {
       next: () => {
         this.clients.update((list) => list.filter((item) => item.id !== client.id));
         if (this.editingClientId() === client.id) {
-          this.resetForm();
+          this.closeDrawer();
         }
         this.successMessage.set('Client deleted.');
       },

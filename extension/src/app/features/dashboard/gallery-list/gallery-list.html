@@ -1,102 +1,146 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10">
-  
-  <!-- Header -->
-  <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-12 border-b border-brand-dark/30 pb-6">
-    <div>
-      <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Galleries.</h1>
-      <p class="text-brand-accent mt-1 text-sm">Manage and share your client collections</p>
+<div class="ea-page space-y-6">
+  <!-- Filter & Action Toolbar -->
+  <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+      <select
+        aria-label="Filter by Client"
+        class="ea-select w-auto min-w-[180px] bg-ea-surface-lowest"
+        [ngModel]="selectedClient()"
+        (ngModelChange)="selectedClient.set($event)">
+        <option value="">All Clients</option>
+        @for (client of clientNames(); track client) {
+          <option [value]="client">{{ client }}</option>
+        }
+      </select>
+
+      <select
+        aria-label="Filter by Status"
+        class="ea-select w-auto min-w-[180px] bg-ea-surface-lowest"
+        [ngModel]="selectedStatus()"
+        (ngModelChange)="selectedStatus.set($event)">
+        <option value="">All Statuses</option>
+        <option value="DRAFT">Draft</option>
+        <option value="SELECTION_OPEN">Open for Selection</option>
+        <option value="SELECTION_SUBMITTED">Selection Submitted</option>
+        <option value="APPROVED">Approved</option>
+        <option value="PAID">Paid</option>
+      </select>
     </div>
-    <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-      <button routerLink="/dashboard/create"
-        class="flex-1 sm:flex-none flex items-center justify-center px-5 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors shadow-sm">
-        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-        </svg>
-        New Gallery
+
+    <div class="flex items-center justify-between sm:justify-end gap-4">
+      <span class="ea-body-sm text-ea-on-surface-variant ea-tabular">
+        {{ filteredGalleries().length }} {{ filteredGalleries().length === 1 ? 'gallery' : 'galleries' }}
+      </span>
+      <button type="button" (click)="openCreateDrawer()" class="ea-btn ea-btn--primary">
+        <span class="ea-icon text-[18px]" aria-hidden="true">add</span>
+        <span>New Gallery</span>
       </button>
     </div>
-  </header>
+  </section>
 
-  <!-- Error State -->
   @if (error()) {
-    <div class="mb-8 p-4 bg-red-50 border border-red-200 text-red-600 text-sm">
+    <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
       {{ error() }}
     </div>
   }
 
-  <!-- Loading State -->
+  @if (copiedMessage()) {
+    <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">
+      {{ copiedMessage() }}
+    </div>
+  }
+
   @if (isLoading()) {
-    <div class="flex justify-center items-center h-64">
-      <svg class="animate-spin h-10 w-10 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
-      </svg>
+    <div class="ea-card ea-empty-state">
+      <p class="ea-body-md text-ea-on-surface-variant">Loading galleries...</p>
     </div>
-  }
-
-  <!-- Empty State -->
-  @if (!isLoading() && galleries().length === 0) {
-    <div class="text-center py-24 bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card">
-      <h3 class="text-xl font-semibold text-brand-text mb-2">No galleries yet</h3>
-      <p class="text-brand-accent text-sm mb-8">Create your first gallery to start sharing photos.</p>
-      <button routerLink="/dashboard/create" class="px-6 py-2.5 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
-        Create Gallery
-      </button>
-    </div>
-  }
-
-  <!-- Galleries Grid -->
-  @if (!isLoading() && galleries().length > 0) {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      @for (gallery of galleries(); track gallery.id) {
-        <div class="group relative bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card p-6 hover:shadow-elevated hover:border-brand-primary/30 transition-all flex flex-col h-full">
-          
-          <div class="flex justify-between items-start mb-6">
-            <div>
-              <h3 class="text-lg font-medium text-brand-text mb-1">{{ gallery.title }}</h3>
-              <p class="text-xs text-brand-accent">{{ gallery.clientName }}</p>
-            </div>
-            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold"
-              [class]="gallery.status === 'PAID' || gallery.status === 'SELECTION_SUBMITTED' ? 'bg-green-50 text-green-700' : 'bg-brand-base text-brand-text'">
-              {{ gallery.status.replaceAll('_', ' ') }}
-            </span>
-          </div>
-
-          <div class="space-y-3 mb-8 flex-grow">
-            <div class="flex justify-between text-sm">
-              <span class="text-brand-accent">Expires</span>
-              <span class="text-brand-text">{{ (gallery.expiresAt | date:'mediumDate') || '—' }}</span>
-            </div>
-            <div class="flex justify-between text-sm">
-              <span class="text-brand-accent">Limit</span>
-              <span class="text-brand-text">{{ gallery.selectionLimit }} photos</span>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-brand-base">
-            <button [routerLink]="['/dashboard/upload', gallery.id]"
-              class="flex-1 px-4 py-2 bg-brand-soft hover:bg-brand-dark/60 text-brand-primary rounded-lg text-sm font-medium transition-colors text-center border border-brand-dark/50">
-              Manage
-            </button>
-            @if (gallery.status === 'DRAFT') {
-              <button (click)="publishShoot(gallery)"
-                class="px-4 py-2 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl transition-colors text-sm font-medium">
-                Publish
-              </button>
-            } @else if (gallery.status === 'SELECTION_SUBMITTED' || gallery.status === 'APPROVED') {
-              <button (click)="markPaid(gallery)"
-                class="px-4 py-2 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl transition-colors text-sm font-medium">
-                Mark Paid
-              </button>
-            }
-            <button (click)="copyLink(gallery.shareToken)" [disabled]="!gallery.shareToken" title="Copy Share Link"
-              class="px-4 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm transition-colors text-sm font-medium flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
-              Share
-            </button>
-          </div>
-
+  } @else if (filteredGalleries().length === 0) {
+    <div class="ea-card ea-empty-state">
+      <div class="w-14 h-14 rounded-full bg-ea-primary-container text-ea-primary flex items-center justify-center">
+        <span class="ea-icon text-[28px]" aria-hidden="true">photo_library</span>
+      </div>
+      <h2 class="ea-empty-state__title">No galleries found</h2>
+      <p class="ea-empty-state__description">
+        {{ galleries().length === 0
+          ? 'Create your first gallery to upload photos and share selection links with clients.'
+          : 'Try clearing the client or status filter to see more galleries.' }}
+      </p>
+      @if (galleries().length === 0) {
+        <div class="ea-empty-state__actions">
+          <button type="button" (click)="openCreateDrawer()" class="ea-btn ea-btn--primary">
+            <span class="ea-icon text-[18px]" aria-hidden="true">add</span>
+            <span>Create Gallery</span>
+          </button>
         </div>
+      }
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      @for (gallery of filteredGalleries(); track gallery.id) {
+        <article class="ea-card ea-card--action ea-card--interactive flex flex-col justify-between h-full">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h2 class="ea-title-lg text-ea-on-surface truncate">{{ gallery.title }}</h2>
+                <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">{{ gallery.clientName }}</p>
+              </div>
+              <span [class]="statusBadgeClass(gallery.status)">
+                {{ gallery.status.replaceAll('_', ' ') }}
+              </span>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-ea-outline-variant ea-body-sm">
+              <div class="flex justify-between">
+                <span class="text-ea-on-surface-variant">Expires</span>
+                <span class="text-ea-on-surface ea-tabular">{{ (gallery.expiresAt | date:'mediumDate') || '—' }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-ea-on-surface-variant">Selection Limit</span>
+                <span class="text-ea-on-surface ea-tabular">{{ gallery.selectionLimit }} photos</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ea-card__footer justify-between">
+            <a [routerLink]="['/dashboard/upload', gallery.id]" class="ea-btn ea-btn--secondary ea-btn--sm">
+              <span class="ea-icon text-[16px]" aria-hidden="true">upload</span>
+              <span>Manage</span>
+            </a>
+
+            <div class="flex items-center gap-2">
+              @if (gallery.status === 'DRAFT') {
+                <button type="button" (click)="publishShoot(gallery)" class="ea-btn ea-btn--secondary ea-btn--sm">
+                  Publish
+                </button>
+              } @else if (gallery.status === 'SELECTION_SUBMITTED' || gallery.status === 'APPROVED') {
+                <button type="button" (click)="markPaid(gallery)" class="ea-btn ea-btn--secondary ea-btn--sm">
+                  Mark Paid
+                </button>
+              }
+              <button
+                type="button"
+                (click)="copyLink(gallery.shareToken)"
+                [disabled]="!gallery.shareToken"
+                class="ea-btn ea-btn--primary ea-btn--sm">
+                <span class="ea-icon text-[15px]" aria-hidden="true">share</span>
+                <span>Share</span>
+              </button>
+            </div>
+          </div>
+        </article>
       }
     </div>
   }
 
+  <!-- Slide-Over Add Gallery Drawer -->
+  <app-gallery-form-drawer
+    [open]="isDrawerOpen()"
+    [clients]="clients()"
+    [events]="allEvents()"
+    [isLoadingMasters]="isLoadingMasters()"
+    [isSaving]="isSavingGallery()"
+    [error]="formError()"
+    (closed)="closeDrawer()"
+    (saveGallery)="handleCreateGallery($event)">
+  </app-gallery-form-drawer>
 </div>

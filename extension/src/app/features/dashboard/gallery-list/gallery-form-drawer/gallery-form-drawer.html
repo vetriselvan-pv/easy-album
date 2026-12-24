@@ -1,0 +1,116 @@
+<app-drawer
+  [open]="open()"
+  title="Add new gallery"
+  subtitle="Link a client and event to start uploading photos and sharing selection links."
+  maxWidth="540px"
+  (closed)="closed.emit()">
+
+  <form id="gallery-drawer-form" class="ea-gallery-form" [formGroup]="createForm" (ngSubmit)="onSubmit()">
+    <!-- Client Name -->
+    <div class="ea-field ea-gallery-form__full">
+      <div class="flex items-center justify-between">
+        <label for="gd-clientId" class="ea-label">Client Name *</label>
+        <a routerLink="/dashboard/clients" (click)="closed.emit()" class="ea-label-sm text-ea-primary hover:underline">
+          + Manage Clients
+        </a>
+      </div>
+      <select
+        id="gd-clientId"
+        formControlName="clientId"
+        class="ea-select"
+        (change)="onClientChange()">
+        <option value="">{{ isLoadingMasters() ? 'Loading clients...' : 'Select a client' }}</option>
+        @for (client of clients(); track client.id) {
+          <option [value]="client.id">
+            {{ client.name }}{{ client.phoneNumber ? ' (' + client.phoneNumber + ')' : '' }}
+          </option>
+        }
+      </select>
+      @if (!isLoadingMasters() && clients().length === 0) {
+        <p class="ea-hint">No clients yet. Add one in Client Master first.</p>
+      } @else if (createForm.controls.clientId.touched && createForm.controls.clientId.invalid) {
+        <p class="ea-error-text">Please select a client.</p>
+      }
+    </div>
+
+    <!-- Event Name -->
+    <div class="ea-field ea-gallery-form__full">
+      <div class="flex items-center justify-between">
+        <label for="gd-eventId" class="ea-label">Event Name *</label>
+        <a routerLink="/dashboard/events" (click)="closed.emit()" class="ea-label-sm text-ea-primary hover:underline">
+          + Manage Events
+        </a>
+      </div>
+      <select
+        id="gd-eventId"
+        formControlName="eventId"
+        class="ea-select"
+        [attr.disabled]="!selectedClientId() ? '' : null">
+        <option value="">
+          {{ !selectedClientId() ? 'Select a client first' : 'Select an event' }}
+        </option>
+        @for (event of filteredEvents(); track event.id) {
+          <option [value]="event.id">{{ eventOptionLabel(event) }}</option>
+        }
+      </select>
+      @if (selectedClientId() && !isLoadingMasters() && filteredEvents().length === 0) {
+        <p class="ea-hint">No events for this client yet. Add one in Events first.</p>
+      } @else if (createForm.controls.eventId.touched && createForm.controls.eventId.invalid) {
+        <p class="ea-error-text">Please select an event.</p>
+      }
+    </div>
+
+    <!-- Client Access PIN -->
+    <div class="ea-field">
+      <label for="gd-pin" class="ea-label">Client Access PIN *</label>
+      <input
+        id="gd-pin"
+        formControlName="pin"
+        type="password"
+        inputmode="numeric"
+        class="ea-input ea-font-mono"
+        placeholder="4-12 digits">
+      <p class="ea-hint">Clients enter this PIN to access the gallery.</p>
+      @if (createForm.controls.pin.touched && createForm.controls.pin.invalid) {
+        <p class="ea-error-text">Enter a 4 to 12 digit numeric PIN.</p>
+      }
+    </div>
+
+    <!-- Expires On -->
+    <div class="ea-field">
+      <label for="gd-expiresAt" class="ea-label">Expires On *</label>
+      <input id="gd-expiresAt" formControlName="expiresAt" type="date" class="ea-input ea-tabular">
+    </div>
+
+    <!-- Selection Limit -->
+    <div class="ea-field ea-gallery-form__full">
+      <label for="gd-selectionLimit" class="ea-label">Selection Limit *</label>
+      <input
+        id="gd-selectionLimit"
+        formControlName="selectionLimit"
+        type="number"
+        min="1"
+        max="1000"
+        class="ea-input ea-tabular"
+        placeholder="50">
+      <p class="ea-hint">Maximum number of photos the client can select.</p>
+    </div>
+
+    @if (error()) {
+      <div class="ea-gallery-form__full ea-gallery-form__error ea-body-sm">
+        {{ error() }}
+      </div>
+    }
+  </form>
+
+  <div drawerFooter class="flex items-center justify-end gap-3">
+    <button type="button" class="ea-btn ea-btn--secondary" (click)="closed.emit()">Cancel</button>
+    <button
+      type="submit"
+      form="gallery-drawer-form"
+      class="ea-btn ea-btn--primary"
+      [disabled]="createForm.invalid || isSaving()">
+      {{ isSaving() ? 'Creating...' : 'Create Gallery' }}
+    </button>
+  </div>
+</app-drawer>

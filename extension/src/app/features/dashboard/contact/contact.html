@@ -1,159 +1,122 @@
-<div class="min-h-full bg-brand-base p-6 lg:p-10">
-
-  <header class="mb-10 border-b border-brand-dark/70 pb-6">
-    <h1 class="text-3xl font-semibold text-brand-text tracking-tight">Contact.</h1>
-    <p class="text-brand-accent mt-1 text-sm">Reach our photography studio or the application developer</p>
-  </header>
-
-  <div class="max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
-
-    <!-- Photography Shop Card -->
-    <section class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card overflow-hidden flex flex-col">
-      <div class="bg-gradient-to-r from-brand-primary to-brand-primaryDark px-6 py-5 text-white">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
-            </svg>
-          </div>
-          <div>
-            <span class="block text-[10px] uppercase tracking-[0.18em] text-white/70">Photography Shop</span>
-            <h2 class="text-lg font-semibold leading-tight">{{ shopContact.name }}</h2>
-          </div>
+<div class="ea-page max-w-5xl">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+    <!-- Card 1: Photography Shop -->
+    <article class="ea-card flex flex-col justify-between gap-6">
+      <div class="flex flex-col gap-4">
+        <div class="w-11 h-11 rounded-full bg-ea-primary-container text-ea-primary flex items-center justify-center shrink-0">
+          <span class="ea-icon text-[22px]" aria-hidden="true">photo_camera</span>
         </div>
-      </div>
 
-      <div class="p-6 md:p-7 space-y-5 flex-1 flex flex-col">
-        <p class="text-sm text-brand-text/80 leading-relaxed">{{ shopContact.tagline }}</p>
+        <div>
+          <span class="ea-label-sm text-ea-primary">Photography Shop</span>
+          <h2 class="ea-headline-sm text-ea-on-surface mt-1">{{ shopContact.name }}</h2>
+          <p class="ea-body-md text-ea-on-surface-variant mt-1.5 leading-relaxed">{{ shopContact.tagline }}</p>
+        </div>
 
-        <dl class="space-y-4 text-sm flex-1">
+        <dl class="space-y-3 pt-2 ea-body-sm">
           <div>
-            <dt class="text-[11px] font-medium text-brand-accent uppercase tracking-wider">Email</dt>
-            <dd class="mt-0.5 text-brand-text">
-              <a [href]="'mailto:' + ((!isCustomer && currentUser()?.email) || shopContact.email)" class="text-brand-primary hover:text-brand-primaryHover underline underline-offset-4">
+            <dt class="ea-label text-ea-on-surface-variant">Email</dt>
+            <dd class="mt-0.5">
+              <a [href]="'mailto:' + ((!isCustomer && currentUser()?.email) || shopContact.email)" class="text-ea-primary hover:underline font-medium">
                 {{ (!isCustomer && currentUser()?.email) || shopContact.email }}
               </a>
             </dd>
           </div>
-
           <div>
-            <dt class="text-[11px] font-medium text-brand-accent uppercase tracking-wider">Phone</dt>
-            <dd class="mt-0.5 text-brand-text">{{ shopContact.phone }}</dd>
+            <dt class="ea-label text-ea-on-surface-variant">Phone</dt>
+            <dd class="mt-0.5 text-ea-on-surface ea-tabular">{{ shopContact.phone }}</dd>
           </div>
-
           <div>
-            <dt class="text-[11px] font-medium text-brand-accent uppercase tracking-wider">Address</dt>
-            <dd class="mt-0.5 text-brand-text">{{ shopContact.address }}</dd>
+            <dt class="ea-label text-ea-on-surface-variant">Address</dt>
+            <dd class="mt-0.5 text-ea-on-surface">{{ shopContact.address }}</dd>
           </div>
-
           <div>
-            <dt class="text-[11px] font-medium text-brand-accent uppercase tracking-wider">Working Hours</dt>
-            <dd class="mt-0.5 text-brand-text">{{ shopContact.hours }}</dd>
+            <dt class="ea-label text-ea-on-surface-variant">Working Hours</dt>
+            <dd class="mt-0.5 text-ea-on-surface">{{ shopContact.hours }}</dd>
           </div>
         </dl>
-
-        <div class="pt-4 border-t border-brand-base flex flex-wrap items-center justify-between gap-3">
-          @if (isCustomer) {
-            <a routerLink="/customer/events"
-              class="px-4 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-colors shadow-sm">
-              My Galleries
-            </a>
-          } @else {
-            <a routerLink="/dashboard/events"
-              class="px-4 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-colors shadow-sm">
-              Book an appointment
-            </a>
-          }
-
-          <div class="flex items-center gap-2">
-            <a [href]="shopContact.instagramUrl" target="_blank" rel="noopener noreferrer"
-              aria-label="Photography Shop Instagram"
-              title="Instagram"
-              class="w-9 h-9 rounded-xl bg-brand-soft hover:bg-brand-primary text-brand-primary hover:text-white border border-brand-primary/20 flex items-center justify-center transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"></path>
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-              </svg>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Developer Card -->
-    <section class="bg-brand-white border border-brand-dark/70 rounded-2xl shadow-card overflow-hidden flex flex-col">
-      <div class="bg-gradient-to-r from-brand-primaryDark to-brand-primary px-6 py-5 text-white">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-            </svg>
-          </div>
-          <div>
-            <span class="block text-[10px] uppercase tracking-[0.18em] text-white/70">Designer and Developer</span>
-            <h2 class="text-lg font-semibold leading-tight">{{ developerContact.name }}</h2>
-          </div>
-        </div>
       </div>
 
-      <div class="p-6 md:p-7 space-y-5 flex-1 flex flex-col">
-        <p class="text-sm text-brand-text/80 leading-relaxed">{{ developerContact.supportNote }}</p>
+      <div class="ea-card__footer justify-between">
+        @if (isCustomer) {
+          <a routerLink="/customer/events" class="ea-btn ea-btn--primary ea-btn--sm">My Galleries</a>
+        } @else {
+          <a routerLink="/dashboard/events" class="ea-btn ea-btn--primary ea-btn--sm">Book an appointment</a>
+        }
 
-        <dl class="space-y-4 text-sm flex-1">
+        <a [href]="shopContact.instagramUrl" target="_blank" rel="noopener noreferrer"
+          aria-label="Photography Shop Instagram"
+          title="Instagram"
+          class="ea-btn ea-btn--secondary ea-btn--icon">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"></path>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+          </svg>
+        </a>
+      </div>
+    </article>
+
+    <!-- Card 2: Designer and Developer -->
+    <article class="ea-card flex flex-col justify-between gap-6">
+      <div class="flex flex-col gap-4">
+        <div class="w-11 h-11 rounded-full bg-ea-primary-container text-ea-primary flex items-center justify-center shrink-0">
+          <span class="ea-icon text-[22px]" aria-hidden="true">code</span>
+        </div>
+
+        <div>
+          <span class="ea-label-sm text-ea-primary">Designer and Developer</span>
+          <h2 class="ea-headline-sm text-ea-on-surface mt-1">{{ developerContact.name }}</h2>
+          <p class="ea-body-md text-ea-on-surface-variant mt-1.5 leading-relaxed">{{ developerContact.supportNote }}</p>
+        </div>
+
+        <dl class="space-y-3 pt-2 ea-body-sm">
           <div>
-            <dt class="text-[11px] font-medium text-brand-accent uppercase tracking-wider">Role</dt>
-            <dd class="mt-0.5 text-brand-text">{{ developerContact.role }}</dd>
+            <dt class="ea-label text-ea-on-surface-variant">Role</dt>
+            <dd class="mt-0.5 text-ea-on-surface">{{ developerContact.role }}</dd>
           </div>
-
           <div>
-            <dt class="text-[11px] font-medium text-brand-accent uppercase tracking-wider">Application</dt>
-            <dd class="mt-0.5 text-brand-text">{{ developerContact.product }}</dd>
+            <dt class="ea-label text-ea-on-surface-variant">Application</dt>
+            <dd class="mt-0.5 text-ea-on-surface">{{ developerContact.product }}</dd>
           </div>
-
           <div>
-            <dt class="text-[11px] font-medium text-brand-accent uppercase tracking-wider">Email</dt>
-            <dd class="mt-0.5 text-brand-text">
-              <a [href]="'mailto:' + developerContact.email" class="text-brand-primary hover:text-brand-primaryHover underline underline-offset-4">
+            <dt class="ea-label text-ea-on-surface-variant">Email</dt>
+            <dd class="mt-0.5">
+              <a [href]="'mailto:' + developerContact.email" class="text-ea-primary hover:underline font-medium">
                 {{ developerContact.email }}
               </a>
             </dd>
           </div>
         </dl>
+      </div>
 
-        <div class="pt-4 border-t border-brand-base flex flex-wrap items-center justify-between gap-3">
-          <a [href]="'mailto:' + developerContact.email + '?subject=Easy%20Album%20Support'"
-            class="inline-flex items-center gap-2 px-4 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-colors shadow-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+      <div class="ea-card__footer justify-between">
+        <a [href]="'mailto:' + developerContact.email + '?subject=Easy%20Album%20Support'" class="ea-btn ea-btn--primary ea-btn--sm">
+          <span class="ea-icon text-[16px]" aria-hidden="true">mail</span>
+          <span>Contact Developer</span>
+        </a>
+
+        <div class="flex items-center gap-2">
+          <a [href]="developerContact.instagramUrl" target="_blank" rel="noopener noreferrer"
+            aria-label="Developer Instagram"
+            title="Instagram"
+            class="ea-btn ea-btn--secondary ea-btn--icon">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
-            Contact Developer
           </a>
-
-          <div class="flex items-center gap-2">
-            <a [href]="developerContact.instagramUrl" target="_blank" rel="noopener noreferrer"
-              aria-label="Developer Instagram"
-              title="Instagram"
-              class="w-9 h-9 rounded-xl bg-brand-soft hover:bg-brand-primary text-brand-primary hover:text-white border border-brand-primary/20 flex items-center justify-center transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"></path>
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-              </svg>
-            </a>
-            <a [href]="developerContact.linkedinUrl" target="_blank" rel="noopener noreferrer"
-              aria-label="Developer LinkedIn"
-              title="LinkedIn"
-              class="w-9 h-9 rounded-xl bg-brand-soft hover:bg-brand-primary text-brand-primary hover:text-white border border-brand-primary/20 flex items-center justify-center transition-colors">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M19 3A2 2 0 0121 5v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
-              </svg>
-            </a>
-          </div>
+          <a [href]="developerContact.linkedinUrl" target="_blank" rel="noopener noreferrer"
+            aria-label="Developer LinkedIn"
+            title="LinkedIn"
+            class="ea-btn ea-btn--secondary ea-btn--icon">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M19 3A2 2 0 0121 5v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
+            </svg>
+          </a>
         </div>
       </div>
-    </section>
-
+    </article>
   </div>
 </div>

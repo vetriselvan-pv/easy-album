@@ -1,0 +1,131 @@
+<app-drawer
+  [open]="open()"
+  [title]="editingEvent() ? 'Edit event' : 'Add new event'"
+  subtitle="Selecting a client auto-fills their primary phone from Client Master."
+  maxWidth="576px"
+  (closed)="closed.emit()">
+
+  <form id="event-drawer-form" class="ea-event-form" [formGroup]="eventForm" (ngSubmit)="onSubmit()">
+    <!-- Client Dropdown -->
+    <div class="ea-field ea-event-form__full">
+      <div class="flex items-center justify-between">
+        <label for="ev-client" class="ea-label">Client *</label>
+        <button
+          type="button"
+          class="ea-label text-ea-primary hover:underline"
+          (click)="toggleQuickClientForm()">
+          {{ showQuickClientForm() ? 'Close' : '+ New Client' }}
+        </button>
+      </div>
+      <select
+        id="ev-client"
+        formControlName="clientId"
+        class="ea-select"
+        (change)="onClientSelected($event)">
+        <option value="">Select a client</option>
+        @for (client of clients(); track client.id) {
+          <option [value]="client.id">
+            {{ client.name }}{{ client.phoneNumber ? ' (' + client.phoneNumber + ')' : '' }}
+          </option>
+        }
+      </select>
+      @if (eventForm.controls.clientId.touched && eventForm.controls.clientId.invalid) {
+        <p class="ea-error-text">Please select a client.</p>
+      }
+    </div>
+
+    <!-- Inline Quick Add Client -->
+    @if (showQuickClientForm()) {
+      <div class="ea-event-form__quick-client ea-event-form__full" [formGroup]="quickClientForm">
+        <p class="ea-label text-ea-on-surface">Quick add client</p>
+        <input formControlName="name" type="text" class="ea-input" placeholder="Client name *">
+        <input formControlName="phoneNumber" type="tel" class="ea-input" placeholder="Mobile number">
+        <textarea formControlName="address" rows="2" class="ea-textarea" placeholder="Client address"></textarea>
+        @if (quickClientError()) {
+          <p class="ea-error-text">{{ quickClientError() }}</p>
+        }
+        <div class="flex justify-end">
+          <button
+            type="button"
+            class="ea-btn ea-btn--primary ea-btn--sm"
+            [disabled]="quickClientForm.invalid || isSavingClient()"
+            (click)="onSubmitQuickClient()">
+            {{ isSavingClient() ? 'Saving...' : 'Save & Select Client' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <div class="ea-field">
+      <label for="ev-name" class="ea-label">Event Name</label>
+      <input id="ev-name" formControlName="eventName" type="text" class="ea-input" placeholder="e.g. Reception">
+    </div>
+
+    <div class="ea-field">
+      <label for="ev-date" class="ea-label">Event Date *</label>
+      <input id="ev-date" formControlName="eventDate" type="date" [min]="todayDate" class="ea-input ea-tabular">
+    </div>
+
+    <div class="ea-field">
+      <label for="ev-phone" class="ea-label">Primary Phone Number *</label>
+      <input id="ev-phone" formControlName="eventContact" type="tel" class="ea-input ea-tabular" placeholder="Auto-filled from client">
+    </div>
+
+    <div class="ea-field">
+      <label for="ev-alt-phone" class="ea-label">Alternative Phone Number</label>
+      <input id="ev-alt-phone" formControlName="alternatePhone" type="tel" class="ea-input ea-tabular" placeholder="Optional">
+    </div>
+
+    <div class="ea-field">
+      <label for="ev-loc" class="ea-label">Event Location *</label>
+      <input id="ev-loc" formControlName="eventLocation" type="text" class="ea-input" placeholder="Venue / City">
+    </div>
+
+    <div class="ea-field">
+      <label for="ev-fee" class="ea-label">Fee Amount (₹)</label>
+      <input id="ev-fee" formControlName="feeAmount" type="number" min="0" step="0.01" class="ea-input ea-tabular" placeholder="e.g. 25000">
+    </div>
+
+    <!-- Coverage Checkboxes -->
+    <div class="ea-field ea-event-form__full">
+      <span class="ea-label">Coverage</span>
+      <div class="ea-event-form__services">
+        @for (option of serviceOptions; track option.value) {
+          <label class="ea-event-form__service-pill" [class.is-checked]="isServiceSelected(option.value)">
+            <input
+              type="checkbox"
+              [checked]="isServiceSelected(option.value)"
+              (change)="toggleService(option.value, $event)"
+              class="accent-brand-primary h-4 w-4">
+            <span class="ea-body-sm font-medium">{{ option.label }}</span>
+          </label>
+        }
+      </div>
+    </div>
+
+    <div class="ea-field ea-event-form__full">
+      <label for="ev-notes" class="ea-label">Notes</label>
+      <textarea
+        id="ev-notes"
+        formControlName="notes"
+        rows="3"
+        class="ea-textarea"
+        placeholder="Schedule, venue contacts, or special shot requests..."></textarea>
+    </div>
+
+    @if (error()) {
+      <div class="ea-event-form__full ea-event-form__error ea-body-sm">{{ error() }}</div>
+    }
+  </form>
+
+  <div drawerFooter class="flex items-center justify-end gap-3">
+    <button type="button" class="ea-btn ea-btn--secondary" (click)="closed.emit()">Cancel</button>
+    <button
+      type="submit"
+      form="event-drawer-form"
+      class="ea-btn ea-btn--primary"
+      [disabled]="eventForm.invalid || isSaving()">
+      {{ isSaving() ? 'Saving...' : (editingEvent() ? 'Update Event' : 'Save Event') }}
+    </button>
+  </div>
+</app-drawer>

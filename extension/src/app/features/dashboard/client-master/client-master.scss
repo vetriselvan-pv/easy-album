@@ -1,0 +1,117 @@
+@use '../../../../styles/index' as ea;
+
+.ea-clients-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ea-clients-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include ea.respond-up('sm') {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.ea-clients-search {
+  position: relative;
+  width: 100%;
+
+  @include ea.respond-up('sm') {
+    max-width: 340px;
+  }
+
+  &__icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ea-on-surface-variant);
+    pointer-events: none;
+  }
+
+  &__input {
+    padding-left: 38px;
+    background-color: var(--ea-surface-container-lowest);
+  }
+}
+
+.ea-share-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: color-mix(in srgb, var(--ea-primary) 30%, var(--ea-outline-variant));
+  background-color: var(--ea-primary-container);
+
+  &__row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--ea-radius);
+    background-color: var(--ea-surface-container-lowest);
+    border: 1px solid var(--ea-outline-variant);
+
+    @include ea.respond-up('sm') {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    &--warn {
+      background-color: var(--ea-warning-container);
+      border-color: color-mix(in srgb, var(--ea-warning) 30%, transparent);
+      color: var(--ea-on-warning-container);
+    }
+  }
+}
+
+.ea-client-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+
+  @include ea.respond-up('sm') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__full {
+    @include ea.respond-up('sm') {
+      grid-column: span 2 / span 2;
+    }
+  }
+}
+
+.ea-clients-banner {
+  padding: 12px 16px;
+  border-radius: var(--ea-radius);
+  border: 1px solid transparent;
+
+  &--error {
+    background-color: var(--ea-error-container);
+    color: var(--ea-on-error-container);
+    border-color: color-mix(in srgb, var(--ea-error) 22%, transparent);
+  }
+
+  &--success {
+    background-color: var(--ea-success-container);
+    color: var(--ea-on-success-container);
+    border-color: color-mix(in srgb, var(--ea-success) 22%, transparent);
+  }
+}
+
+.ea-clients-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--ea-radius-full);
+  background-color: var(--ea-primary-container);
+  color: var(--ea-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

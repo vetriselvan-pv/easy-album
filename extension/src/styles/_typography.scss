@@ -1,0 +1,37 @@
+// =============================================================================
+// Easy Album — Studio Design System: Typography Scale Classes
+// Uses Plus Jakarta Sans (display), Instrument Sans (body), Spline Sans Mono
+// =============================================================================
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+@each $name, $scale in t.$ea-type-scales {
+  .ea-#{$name} {
+    @include m.type-scale($name);
+  }
+}
+
+.ea-display-lg {
+  @include m.type-scale('display-lg-mobile');
+
+  @include m.respond-up('md') {
+    @include m.type-scale('display-lg');
+  }
+}
+
+.ea-tabular {
+  @include m.tabular-nums;
+}
+
+.ea-font-display {
+  font-family: var(--ea-font-display);
+}
+
+.ea-font-body {
+  font-family: var(--ea-font-body);
+}
+
+.ea-font-mono {
+  font-family: var(--ea-font-mono);
+  @include m.tabular-nums;
+}
