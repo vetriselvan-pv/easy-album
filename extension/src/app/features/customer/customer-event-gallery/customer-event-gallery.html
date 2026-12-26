@@ -22,12 +22,17 @@
     </div>
 
     <div class="flex items-center gap-3">
-      @if (isSelectionOpen() && submittedFileNames() === null) {
+      @if (canEditSelection()) {
         <span class="ea-badge ea-badge--primary ea-tabular">
           {{ selectedCount() }} / {{ selectionLimit() }} selected
         </span>
+        @if (isAlreadySubmitted()) {
+          <span class="ea-badge ea-badge--success ea-badge--dot">Submitted · Editable</span>
+        }
       } @else {
-        <span class="ea-badge ea-badge--success ea-badge--dot">Submitted</span>
+        <span class="ea-badge ea-badge--success ea-badge--dot">
+          {{ (eventInfo()?.status || 'LOCKED').replaceAll('_', ' ') }}
+        </span>
       }
     </div>
   </header>
@@ -35,6 +40,12 @@
   @if (error()) {
     <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
       {{ error() }}
+    </div>
+  }
+
+  @if (savedNotice()) {
+    <div class="p-3 rounded bg-green-50 border border-green-200 text-green-700 ea-body-sm">
+      {{ savedNotice() }}
     </div>
   }
 
@@ -46,10 +57,13 @@
 
   @if (submittedFileNames(); as fileNames) {
     <section class="ea-card border-ea-success/30 space-y-3">
-      <h2 class="ea-headline-sm text-ea-success">Selections Submitted</h2>
+      <h2 class="ea-headline-sm text-ea-success">
+        {{ wasUpdateSubmission() ? 'Selections Updated' : 'Selections Submitted' }}
+      </h2>
       <p class="ea-body-md text-ea-on-surface-variant">
         Your <strong class="text-ea-on-surface ea-tabular">{{ fileNames.length }}</strong>
-        selected {{ fileNames.length === 1 ? 'photo has' : 'photos have' }} been sent to your photographer:
+        selected {{ fileNames.length === 1 ? 'photo has' : 'photos have' }} been sent to your photographer.
+        You can still add or remove photos and click <strong class="text-ea-on-surface">Update Selection</strong> until the gallery is approved.
       </p>
       <div class="flex flex-wrap gap-2 pt-1">
         @for (name of fileNames; track name) {
@@ -100,7 +114,7 @@
           <button
             type="button"
             (click)="toggleSelection(photo, $event)"
-            [disabled]="!isSelectionOpen() || submittedFileNames() !== null"
+            [disabled]="!canEditSelection()"
             [attr.aria-label]="isSelected(photo.id) ? 'Deselect ' + photo.fileName : 'Select ' + photo.fileName"
             class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full border flex items-center justify-center transition-all shadow-sm disabled:cursor-not-allowed"
             [class]="isSelected(photo.id) ? 'bg-ea-primary text-white border-ea-primary' : 'bg-white/95 text-ea-on-surface-variant border-ea-outline-variant hover:text-ea-primary hover:border-ea-primary'">
@@ -134,25 +148,37 @@
   }
 
   <!-- Sticky Bottom Selection Counter Bar -->
-  @if (isSelectionOpen() && submittedFileNames() === null && photos().length > 0) {
-    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(640px,calc(100vw-2rem))] bg-ea-surface-lowest border border-ea-outline-variant rounded-lg shadow-elevated px-5 py-3 flex items-center justify-between gap-4">
+  @if (canEditSelection() && photos().length > 0) {
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(720px,calc(100vw-2rem))] bg-ea-surface-lowest border border-ea-outline-variant rounded-lg shadow-elevated px-5 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">
         <p class="ea-title-md text-ea-on-surface ea-tabular">
           <span [class.text-ea-primary]="selectedCount() >= selectionLimit()">{{ selectedCount() }}</span>
           / {{ selectionLimit() }} selected
+          @if (hasUnsavedChanges()) {
+            <span class="ml-2 text-xs font-medium text-ea-warning">Unsaved changes</span>
+          }
         </p>
         <p class="ea-body-sm text-ea-on-surface-variant hidden sm:block">
-          Review your favorites and submit when ready.
+          {{ isAlreadySubmitted() ? 'Add or remove photos, then save or update your submission.' : 'Save your progress anytime, or submit when ready.' }}
         </p>
       </div>
-      <button
-        type="button"
-        class="ea-btn ea-btn--primary shrink-0"
-        [disabled]="selectedCount() === 0 || isSubmitting()"
-        (click)="openSubmitModal()">
-        <span class="ea-icon text-[18px]" aria-hidden="true">send</span>
-        <span>Submit Selection</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          class="ea-btn ea-btn--secondary"
+          [disabled]="isSavingDraft() || isSubmitting()"
+          (click)="saveDraft()">
+          <span>{{ isSavingDraft() ? 'Saving...' : 'Save Progress' }}</span>
+        </button>
+        <button
+          type="button"
+          class="ea-btn ea-btn--primary"
+          [disabled]="selectedCount() === 0 || isSubmitting() || isSavingDraft()"
+          (click)="openSubmitModal()">
+          <span class="ea-icon text-[18px]" aria-hidden="true">send</span>
+          <span>{{ isAlreadySubmitted() ? 'Update Selection' : 'Submit Selection' }}</span>
+        </button>
+      </div>
     </div>
   }
 
@@ -173,7 +199,7 @@
           type="button"
           class="ea-btn ea-btn--sm"
           [class]="isSelected(photo.id) ? 'ea-btn--primary' : 'ea-btn--secondary'"
-          [disabled]="!isSelectionOpen() || submittedFileNames() !== null"
+          [disabled]="!canEditSelection()"
           (click)="toggleSelection(photo, $event)">
           <span class="ea-icon text-[16px]" aria-hidden="true">{{ isSelected(photo.id) ? 'check_circle' : 'add_circle' }}</span>
           <span>{{ isSelected(photo.id) ? 'Selected' : 'Select' }}</span>
@@ -187,11 +213,13 @@
     <div class="ea-modal-backdrop">
       <div class="ea-modal space-y-5" role="dialog" aria-modal="true" aria-label="Submit Selections">
         <div>
-          <h3 class="ea-headline-md text-ea-on-surface">Submit Selections</h3>
+          <h3 class="ea-headline-md text-ea-on-surface">
+            {{ isAlreadySubmitted() ? 'Update Selections' : 'Submit Selections' }}
+          </h3>
           <p class="ea-body-md text-ea-on-surface-variant mt-1.5">
             You selected <strong class="text-ea-on-surface ea-tabular">{{ selectedCount() }}</strong> of
             <span class="ea-tabular">{{ selectionLimit() }}</span> photos.
-            Once submitted, your choices will be sent to the photographer and locked.
+            Your choices will be sent to the photographer, and you can still add or update photos until the gallery is approved.
           </p>
         </div>
 
@@ -206,7 +234,11 @@
             Cancel
           </button>
           <button type="button" class="ea-btn ea-btn--primary" [disabled]="isSubmitting()" (click)="confirmSubmit()">
-            {{ isSubmitting() ? 'Submitting...' : 'Confirm & Submit' }}
+            @if (isAlreadySubmitted()) {
+              {{ isSubmitting() ? 'Updating...' : 'Confirm & Update' }}
+            } @else {
+              {{ isSubmitting() ? 'Submitting...' : 'Confirm & Submit' }}
+            }
           </button>
         </div>
       </div>

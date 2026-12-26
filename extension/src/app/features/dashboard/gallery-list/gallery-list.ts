@@ -2,10 +2,18 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { GalleryService, Shoot, ShootStatus } from '../../../core/services/gallery.service';
+import {
+  GalleryService,
+  POST_SELECTION_STATUS_OPTIONS,
+  Shoot,
+  ShootStatus,
+  getNextShootAction,
+  getShootStatusLabel,
+} from '../../../core/services/gallery.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
+import { PaymentService, PaymentSummary } from '../../../core/services/payment.service';
 import { GalleryFormDrawer } from './gallery-form-drawer/gallery-form-drawer';
 import { GalleryFormSubmitPayload } from '../../../core/model/gallery.model';
 
@@ -18,8 +26,13 @@ export class GalleryList implements OnInit {
   private galleryService = inject(GalleryService);
   private clientService = inject(ClientService);
   private eventService = inject(EventService);
+  private paymentService = inject(PaymentService);
   private authService = inject(AuthService);
   private router = inject(Router);
+
+  readonly postSelectionOptions = POST_SELECTION_STATUS_OPTIONS;
+  readonly statusLabel = getShootStatusLabel;
+  readonly nextAction = getNextShootAction;
 
   galleries = signal<Shoot[]>([]);
   clients = signal<Client[]>([]);
@@ -31,6 +44,25 @@ export class GalleryList implements OnInit {
   isLoadingMasters = signal(false);
   isSavingGallery = signal(false);
   formError = signal('');
+
+  // Payment verification modal state when transitioning a gallery to Payment Done (PAID).
+  paymentModalShoot = signal<Shoot | null>(null);
+  isLoadingPaymentCheck = signal(false);
+  isUpdatingPaymentStatus = signal(false);
+  paymentSummary = signal<PaymentSummary | null>(null);
+  paymentCheckError = signal('');
+  paymentVerifiedManually = signal(false);
+
+  readonly canConfirmPaymentDone = computed(() => {
+    if (this.isLoadingPaymentCheck() || this.isUpdatingPaymentStatus()) return false;
+    const summary = this.paymentSummary();
+    if (!summary) {
+      return this.paymentVerifiedManually();
+    }
+    if (summary.pendingAmount > 0) return false;
+    if (summary.feeAmount === 0) return this.paymentVerifiedManually();
+    return true;
+  });
 
   isLoading = signal(true);
   error = signal('');
@@ -156,16 +188,116 @@ export class GalleryList implements OnInit {
   }
 
   publishShoot(shoot: Shoot) {
-    this.galleryService.updateShootStatus(shoot.id, 'SELECTION_OPEN').subscribe({
-      next: () => this.updateLocalStatus(shoot.id, 'SELECTION_OPEN'),
-      error: (err) => this.error.set(err.error?.error || 'Failed to open shoot for selection'),
+    this.changeStatus(shoot, 'SELECTION_OPEN');
+  }
+
+  onStatusSelectChange(shoot: Shoot, event: Event) {
+    const selectEl = event.target as HTMLSelectElement;
+    const status = selectEl.value as ShootStatus;
+    if (!status || status === shoot.status) return;
+    if (status === 'PAID') {
+      // Snap back until payment check is confirmed.
+      selectEl.value = shoot.status;
+    }
+    this.changeStatus(shoot, status);
+  }
+
+  changeStatus(shoot: Shoot, status: ShootStatus) {
+    if (status === 'PAID') {
+      this.openPaymentCheckModal(shoot);
+      return;
+    }
+
+    this.error.set('');
+    this.galleryService.updateShootStatus(shoot.id, status).subscribe({
+      next: () => {
+        this.updateLocalStatus(shoot.id, status);
+        this.copiedMessage.set(`Status updated to ${getShootStatusLabel(status)}.`);
+        setTimeout(() => this.copiedMessage.set(''), 2500);
+      },
+      error: (err) => {
+        if (err.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.error.set(err.error?.error || `Failed to update status to ${getShootStatusLabel(status)}`);
+      },
     });
   }
 
-  markPaid(shoot: Shoot) {
+  openPaymentCheckModal(shoot: Shoot) {
+    this.paymentModalShoot.set(shoot);
+    this.paymentSummary.set(null);
+    this.paymentCheckError.set('');
+    this.paymentVerifiedManually.set(false);
+
+    if (!shoot.eventId) {
+      this.isLoadingPaymentCheck.set(false);
+      return;
+    }
+
+    this.isLoadingPaymentCheck.set(true);
+    this.paymentService.getEventPayments(shoot.eventId).subscribe({
+      next: (res) => {
+        this.paymentSummary.set(res.summary);
+        this.isLoadingPaymentCheck.set(false);
+      },
+      error: (err) => {
+        if (err.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.paymentCheckError.set(
+          err.error?.error || 'Could not load event payment details. Please check Payments before confirming.',
+        );
+        this.isLoadingPaymentCheck.set(false);
+      },
+    });
+  }
+
+  closePaymentCheckModal() {
+    this.paymentModalShoot.set(null);
+    this.paymentSummary.set(null);
+    this.paymentCheckError.set('');
+    this.paymentVerifiedManually.set(false);
+  }
+
+  confirmPaymentDone() {
+    const shoot = this.paymentModalShoot();
+    if (!shoot || !this.canConfirmPaymentDone()) return;
+
+    this.isUpdatingPaymentStatus.set(true);
+    this.paymentCheckError.set('');
     this.galleryService.updateShootStatus(shoot.id, 'PAID').subscribe({
-      next: () => this.updateLocalStatus(shoot.id, 'PAID'),
-      error: (err) => this.error.set(err.error?.error || 'Failed to mark shoot as paid'),
+      next: () => {
+        this.updateLocalStatus(shoot.id, 'PAID');
+        this.isUpdatingPaymentStatus.set(false);
+        this.closePaymentCheckModal();
+        this.copiedMessage.set(`"${shoot.title}" marked as Payment Done.`);
+        setTimeout(() => this.copiedMessage.set(''), 3000);
+      },
+      error: (err) => {
+        if (err.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
+        if (err.error?.paymentSummary) {
+          const ps = err.error.paymentSummary;
+          this.paymentSummary.set({
+            feeAmount: ps.feeAmount,
+            totalPaid: ps.totalPaid,
+            pendingAmount: ps.pendingAmount,
+            overpaidAmount: Math.max(0, ps.totalPaid - ps.feeAmount),
+            paymentCount: ps.paymentCount,
+            isFullyPaid: ps.feeAmount > 0 && ps.pendingAmount === 0,
+          });
+        }
+        this.paymentCheckError.set(err.error?.error || 'Failed to mark gallery as Payment Done');
+        this.isUpdatingPaymentStatus.set(false);
+      },
     });
   }
 
@@ -190,10 +322,13 @@ export class GalleryList implements OnInit {
   statusBadgeClass(status: ShootStatus): string {
     switch (status) {
       case 'PAID':
-      case 'SELECTION_SUBMITTED':
+      case 'HANDOVER_TO_CLIENT':
       case 'APPROVED':
         return 'ea-badge ea-badge--success';
       case 'SELECTION_OPEN':
+      case 'SELECTION_SUBMITTED':
+      case 'ALBUM_PROOF_READY':
+      case 'ALBUM_HARDCOPY_READY':
         return 'ea-badge ea-badge--primary';
       default:
         return 'ea-badge ea-badge--neutral';

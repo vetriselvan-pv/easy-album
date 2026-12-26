@@ -22,8 +22,11 @@
         <option value="DRAFT">Draft</option>
         <option value="SELECTION_OPEN">Open for Selection</option>
         <option value="SELECTION_SUBMITTED">Selection Submitted</option>
+        <option value="ALBUM_PROOF_READY">Album Proof Ready</option>
+        <option value="ALBUM_HARDCOPY_READY">Album Hardcopy Ready</option>
+        <option value="HANDOVER_TO_CLIENT">Handover to Client</option>
         <option value="APPROVED">Approved</option>
-        <option value="PAID">Paid</option>
+        <option value="PAID">Payment Done</option>
       </select>
     </div>
 
@@ -85,7 +88,7 @@
                 <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">{{ gallery.clientName }}</p>
               </div>
               <span [class]="statusBadgeClass(gallery.status)">
-                {{ gallery.status.replaceAll('_', ' ') }}
+                {{ statusLabel(gallery.status) }}
               </span>
             </div>
 
@@ -98,34 +101,49 @@
                 <span class="text-ea-on-surface-variant">Selection Limit</span>
                 <span class="text-ea-on-surface ea-tabular">{{ gallery.selectionLimit }} photos</span>
               </div>
+              @if (gallery.status !== 'DRAFT' && gallery.status !== 'SELECTION_OPEN') {
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <label [attr.for]="'status-' + gallery.id" class="text-ea-on-surface-variant shrink-0">
+                    Stage
+                  </label>
+                  <select
+                    [id]="'status-' + gallery.id"
+                    class="ea-select py-1 text-xs max-w-[200px]"
+                    [value]="gallery.status"
+                    (change)="onStatusSelectChange(gallery, $event)">
+                    @for (opt of postSelectionOptions; track opt.value) {
+                      <option [value]="opt.value">{{ opt.label }}</option>
+                    }
+                  </select>
+                </div>
+              }
             </div>
           </div>
 
-          <div class="ea-card__footer justify-between">
-            <a [routerLink]="['/dashboard/upload', gallery.id]" class="ea-btn ea-btn--secondary ea-btn--sm">
-              <span class="ea-icon text-[16px]" aria-hidden="true">upload</span>
-              <span>Manage</span>
-            </a>
-
+          <div class="ea-card__footer flex-wrap gap-2 justify-between">
             <div class="flex items-center gap-2">
-              @if (gallery.status === 'DRAFT') {
-                <button type="button" (click)="publishShoot(gallery)" class="ea-btn ea-btn--secondary ea-btn--sm">
-                  Publish
-                </button>
-              } @else if (gallery.status === 'SELECTION_SUBMITTED' || gallery.status === 'APPROVED') {
-                <button type="button" (click)="markPaid(gallery)" class="ea-btn ea-btn--secondary ea-btn--sm">
-                  Mark Paid
-                </button>
-              }
+              <a [routerLink]="['/dashboard/upload', gallery.id]" class="ea-btn ea-btn--secondary ea-btn--sm">
+                <span class="ea-icon text-[16px]" aria-hidden="true">upload</span>
+                <span>Manage</span>
+              </a>
               <button
                 type="button"
                 (click)="copyLink(gallery.shareToken)"
                 [disabled]="!gallery.shareToken"
-                class="ea-btn ea-btn--primary ea-btn--sm">
+                class="ea-btn ea-btn--secondary ea-btn--sm">
                 <span class="ea-icon text-[15px]" aria-hidden="true">share</span>
                 <span>Share</span>
               </button>
             </div>
+
+            @if (nextAction(gallery.status); as action) {
+              <button
+                type="button"
+                (click)="changeStatus(gallery, action.status)"
+                class="ea-btn ea-btn--primary ea-btn--sm">
+                {{ action.label }}
+              </button>
+            }
           </div>
         </article>
       }
@@ -143,4 +161,111 @@
     (closed)="closeDrawer()"
     (saveGallery)="handleCreateGallery($event)">
   </app-gallery-form-drawer>
+
+  <!-- Payment Check Modal before marking as Payment Done -->
+  @if (paymentModalShoot(); as shoot) {
+    <div class="ea-modal-backdrop" (click)="closePaymentCheckModal()">
+      <div class="ea-modal space-y-5" role="dialog" aria-modal="true" aria-label="Check Payment" (click)="$event.stopPropagation()">
+        <div>
+          <h3 class="ea-headline-md text-ea-on-surface">Check Payment</h3>
+          <p class="ea-body-sm text-ea-on-surface-variant mt-1">
+            Verify payment for <strong class="text-ea-on-surface">{{ shoot.title }}</strong> ({{ shoot.clientName }}) before marking it as <strong>Payment Done</strong>.
+          </p>
+        </div>
+
+        @if (isLoadingPaymentCheck()) {
+          <div class="p-4 rounded bg-ea-surface-low border border-ea-outline-variant ea-body-sm text-ea-on-surface-variant">
+            Checking event payment records...
+          </div>
+        } @else if (paymentSummary(); as summary) {
+          <div class="p-4 rounded bg-ea-surface-low border border-ea-outline-variant space-y-2 ea-body-sm">
+            <div class="flex justify-between">
+              <span class="text-ea-on-surface-variant">Total Event Fee</span>
+              <span class="font-semibold text-ea-on-surface ea-tabular">₹{{ summary.feeAmount | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-ea-on-surface-variant">Total Paid ({{ summary.paymentCount }} {{ summary.paymentCount === 1 ? 'record' : 'records' }})</span>
+              <span class="font-semibold text-ea-success ea-tabular">₹{{ summary.totalPaid | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-ea-outline-variant">
+              <span class="font-semibold text-ea-on-surface">Pending Balance</span>
+              <span
+                class="font-semibold ea-tabular"
+                [class]="summary.pendingAmount > 0 ? 'text-ea-error' : 'text-ea-success'">
+                ₹{{ summary.pendingAmount | number:'1.2-2' }}
+              </span>
+            </div>
+          </div>
+
+          @if (summary.pendingAmount > 0) {
+            <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
+              Pending balance of <strong>₹{{ summary.pendingAmount | number:'1.2-2' }}</strong> remains. Please check and record the payment before marking this gallery as Payment Done.
+            </div>
+          } @else if (summary.feeAmount === 0) {
+            <div class="p-3 rounded bg-ea-warning-container border border-ea-warning/25 text-ea-warning ea-body-sm">
+              No event fee amount is set yet. Check the Payments screen or confirm below that payment has been received.
+            </div>
+            <label class="flex items-start gap-2.5 ea-body-sm text-ea-on-surface cursor-pointer">
+              <input
+                type="checkbox"
+                class="mt-0.5"
+                [ngModel]="paymentVerifiedManually()"
+                (ngModelChange)="paymentVerifiedManually.set($event)">
+              <span>I have checked and confirmed the payment is completed.</span>
+            </label>
+          } @else {
+            <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">
+              Payment verified — full event fee has been received.
+            </div>
+          }
+        } @else {
+          <div class="p-3 rounded bg-ea-warning-container border border-ea-warning/25 text-ea-warning ea-body-sm">
+            No automatic payment record found for this gallery. Please verify the payment before confirming.
+          </div>
+          <label class="flex items-start gap-2.5 ea-body-sm text-ea-on-surface cursor-pointer">
+            <input
+              type="checkbox"
+              class="mt-0.5"
+              [ngModel]="paymentVerifiedManually()"
+              (ngModelChange)="paymentVerifiedManually.set($event)">
+            <span>I have checked and confirmed the payment is completed.</span>
+          </label>
+        }
+
+        @if (paymentCheckError()) {
+          <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
+            {{ paymentCheckError() }}
+          </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          @if (shoot.eventId) {
+            <a
+              [routerLink]="['/dashboard/payments']"
+              [queryParams]="{ eventId: shoot.eventId }"
+              (click)="closePaymentCheckModal()"
+              class="ea-btn ea-btn--secondary">
+              <span class="ea-icon text-[16px]" aria-hidden="true">payments</span>
+              <span>Check Payments</span>
+            </a>
+          } @else {
+            <span></span>
+          }
+
+          <div class="flex items-center gap-2">
+            <button type="button" class="ea-btn ea-btn--secondary" [disabled]="isUpdatingPaymentStatus()" (click)="closePaymentCheckModal()">
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="ea-btn ea-btn--primary"
+              [disabled]="!canConfirmPaymentDone()"
+              (click)="confirmPaymentDone()">
+              {{ isUpdatingPaymentStatus() ? 'Updating...' : 'Confirm Payment Done' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
 </div>

@@ -27,6 +27,8 @@ export class ClientPortal implements OnInit {
 
   wishlistPhotoIds = signal<Set<string>>(new Set());
   isSubmitted = signal<boolean>(false);
+  isLocked = signal<boolean>(false);
+  updateNotice = signal<string>('');
 
   // PIN gate state
   needsPin = signal<boolean>(true);
@@ -91,7 +93,10 @@ export class ClientPortal implements OnInit {
       next: (data) => {
         this.shoot.set(data.shoot);
         this.photos.set(data.photos);
-        this.isSubmitted.set(data.shoot.status !== 'SELECTION_OPEN');
+        this.isSubmitted.set(data.shoot.status === 'SELECTION_SUBMITTED');
+        this.isLocked.set(
+          data.shoot.status !== 'SELECTION_OPEN' && data.shoot.status !== 'SELECTION_SUBMITTED',
+        );
         this.wishlistPhotoIds.set(
           new Set(data.photos.filter((photo) => photo.selected).map((photo) => photo.id)),
         );
@@ -112,7 +117,7 @@ export class ClientPortal implements OnInit {
   toggleWishlist(photoId: string, event: Event) {
     event.stopPropagation();
     const shoot = this.shoot();
-    if (this.isSubmitted() || !shoot) return;
+    if (this.isLocked() || !shoot) return;
 
     const currentSet = new Set(this.wishlistPhotoIds());
     const nextSelected = !currentSet.has(photoId);
@@ -165,9 +170,12 @@ export class ClientPortal implements OnInit {
     this.galleryService.submitClientSelection(shoot.id, this.sessionToken()).subscribe({
       next: (res) => {
         this.shoot.set({ ...shoot, status: res.status });
-        this.isSubmitted.set(true);
+        this.isSubmitted.set(res.status === 'SELECTION_SUBMITTED');
+        this.isLocked.set(res.status !== 'SELECTION_OPEN' && res.status !== 'SELECTION_SUBMITTED');
         this.showSubmissionModal.set(false);
         this.isSaving.set(false);
+        this.updateNotice.set('Selection saved and sent to your photographer. You can still update it until approval.');
+        setTimeout(() => this.updateNotice.set(''), 4000);
       },
       error: (err) => {
         alert(err.error?.error || 'Failed to submit gallery.');

@@ -7,8 +7,54 @@ export type ShootStatus =
   | 'DRAFT'
   | 'SELECTION_OPEN'
   | 'SELECTION_SUBMITTED'
+  | 'ALBUM_PROOF_READY'
+  | 'ALBUM_HARDCOPY_READY'
+  | 'HANDOVER_TO_CLIENT'
   | 'APPROVED'
   | 'PAID';
+
+export const SHOOT_STATUS_LABELS: Record<ShootStatus, string> = {
+  DRAFT: 'Draft',
+  SELECTION_OPEN: 'Open for Selection',
+  SELECTION_SUBMITTED: 'Selection Submitted',
+  ALBUM_PROOF_READY: 'Album Proof Ready',
+  ALBUM_HARDCOPY_READY: 'Album Hardcopy Ready',
+  HANDOVER_TO_CLIENT: 'Handover to Client',
+  APPROVED: 'Approved',
+  PAID: 'Payment Done',
+};
+
+export const POST_SELECTION_STATUS_OPTIONS: ReadonlyArray<{ value: ShootStatus; label: string }> = [
+  { value: 'SELECTION_SUBMITTED', label: 'Selection Submitted' },
+  { value: 'ALBUM_PROOF_READY', label: 'Album Proof Ready' },
+  { value: 'ALBUM_HARDCOPY_READY', label: 'Album Hardcopy Ready' },
+  { value: 'HANDOVER_TO_CLIENT', label: 'Handover to Client' },
+  { value: 'PAID', label: 'Payment Done' },
+];
+
+export function getShootStatusLabel(status: ShootStatus): string {
+  return SHOOT_STATUS_LABELS[status] ?? status.replaceAll('_', ' ');
+}
+
+export function getNextShootAction(
+  status: ShootStatus,
+): { status: ShootStatus; label: string } | null {
+  switch (status) {
+    case 'DRAFT':
+      return { status: 'SELECTION_OPEN', label: 'Publish' };
+    case 'SELECTION_SUBMITTED':
+      return { status: 'ALBUM_PROOF_READY', label: 'Mark as Album Proof Ready' };
+    case 'ALBUM_PROOF_READY':
+      return { status: 'ALBUM_HARDCOPY_READY', label: 'Mark as Album Hardcopy Ready' };
+    case 'ALBUM_HARDCOPY_READY':
+      return { status: 'HANDOVER_TO_CLIENT', label: 'Mark as Handover to Client' };
+    case 'HANDOVER_TO_CLIENT':
+    case 'APPROVED':
+      return { status: 'PAID', label: 'Payment Done' };
+    default:
+      return null;
+  }
+}
 
 export interface Shoot {
   id: string;
@@ -32,6 +78,14 @@ export interface CreateShootRequest {
   pin: string;
   selectionLimit: number;
   expiresAt: string;
+}
+
+export interface UpdateShootRequest {
+  clientName?: string;
+  title?: string;
+  pin?: string;
+  selectionLimit?: number;
+  expiresAt?: string;
 }
 
 export interface PresignFileInput {
@@ -171,6 +225,15 @@ export class GalleryService {
           id: shoot.id ?? shoot._id ?? '',
         })),
       ),
+    );
+  }
+
+  updateShoot(shootId: string, data: UpdateShootRequest): Observable<Shoot> {
+    return this.api.patch<Shoot>(`/shoots/${shootId}`, data).pipe(
+      map((shoot) => ({
+        ...shoot,
+        id: shoot.id ?? shoot._id ?? shootId,
+      })),
     );
   }
 

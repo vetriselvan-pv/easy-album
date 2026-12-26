@@ -65,10 +65,10 @@
           </span>
         </div>
 
-        @if (!isSubmitted()) {
+        @if (!isLocked()) {
           <button (click)="showSubmissionModal.set(true)"
             class="px-6 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
-            Submit
+            {{ isSubmitted() ? 'Update Selection' : 'Submit' }}
           </button>
         } @else if (shoot()!.status === 'PAID') {
           <button (click)="loadDownloads()" [disabled]="isLoadingDownloads()"
@@ -83,6 +83,14 @@
         }
       </div>
     </header>
+
+    @if (updateNotice()) {
+      <section class="max-w-7xl mx-auto px-6 md:px-10 pt-4">
+        <div class="p-3 bg-green-50 border border-green-200 text-green-700 text-sm rounded-xl">
+          {{ updateNotice() }}
+        </div>
+      </section>
+    }
 
     @if (downloadError() || downloads().length > 0) {
       <section class="max-w-7xl mx-auto px-6 md:px-10 pt-6">
@@ -118,7 +126,7 @@
               class="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90" />
 
             <button (click)="toggleWishlist(photo.id, $event)"
-              [disabled]="isSubmitted()"
+              [disabled]="isLocked()"
               class="absolute top-3 right-3 p-2 bg-brand-white/80 backdrop-blur-sm border border-brand-dark/30 transition-all duration-200"
               [class.text-brand-primary]="wishlistPhotoIds().has(photo.id)"
               [class.border-brand-primary/30]="wishlistPhotoIds().has(photo.id)"
@@ -127,8 +135,8 @@
               [class.md:opacity-0]="!wishlistPhotoIds().has(photo.id)"
               [class.group-hover:opacity-100]="!wishlistPhotoIds().has(photo.id)"
               [class.hover:text-brand-text]="!wishlistPhotoIds().has(photo.id)"
-              [class.cursor-not-allowed]="isSubmitted()"
-              [class.opacity-50]="isSubmitted()">
+              [class.cursor-not-allowed]="isLocked()"
+              [class.opacity-50]="isLocked()">
               <svg class="w-5 h-5 transition-transform"
                    [class.scale-110]="wishlistPhotoIds().has(photo.id)"
                    [attr.fill]="wishlistPhotoIds().has(photo.id) ? 'currentColor' : 'none'"
@@ -156,7 +164,7 @@
         <img [src]="activePhoto()!.previewUrl" class="max-h-[85vh] max-w-[90vw] object-contain shadow-md border border-brand-dark/20" />
 
         <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex items-center gap-4 bg-brand-white border border-brand-dark/30 px-6 py-3 shadow-sm">
-          <button (click)="toggleWishlist(activePhoto()!.id, $event)" [disabled]="isSubmitted()"
+          <button (click)="toggleWishlist(activePhoto()!.id, $event)" [disabled]="isLocked()"
             class="flex items-center text-sm font-medium transition-colors whitespace-nowrap uppercase tracking-wider"
             [class]="wishlistPhotoIds().has(activePhoto()!.id) ? 'text-brand-primary' : 'text-brand-text hover:text-brand-primaryHover'">
             <svg class="w-4 h-4 mr-2" [attr.fill]="wishlistPhotoIds().has(activePhoto()!.id) ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
@@ -172,10 +180,12 @@
     @if (showSubmissionModal()) {
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4">
         <div class="bg-brand-white border border-brand-dark/70 rounded-2xl p-10 max-w-md w-full shadow-elevated">
-          <h3 class="text-2xl font-semibold text-brand-text mb-4">Finalize Selections</h3>
+          <h3 class="text-2xl font-semibold text-brand-text mb-4">
+            {{ isSubmitted() ? 'Update Selections' : 'Finalize Selections' }}
+          </h3>
           <p class="text-sm text-brand-text/80 mb-8 leading-relaxed">
             You have selected <strong>{{ wishlistPhotoIds().size }}</strong> out of {{ shoot()!.selectionLimit }} photos.<br><br>
-            Once submitted, your choices will be sent to the photographer and cannot be modified. Ready to finalize?
+            Your choices will be sent to the photographer, and you can still add or update photos until the gallery is approved.
           </p>
 
           <div class="flex justify-end gap-4">
@@ -190,7 +200,7 @@
                   <circle cx="12" cy="12" r="10"></circle><path d="M14.31 8l5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="M7.38 12l5.74-9.94"></path><path d="M9.69 16L3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="M16.62 12l-5.74 9.94"></path>
                 </svg>
               }
-              Submit Selections
+              {{ isSubmitted() ? 'Update Selections' : 'Submit Selections' }}
             </button>
           </div>
         </div>

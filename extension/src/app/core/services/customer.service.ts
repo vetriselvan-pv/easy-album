@@ -9,6 +9,9 @@ export type CustomerEventStatus =
   | 'DRAFT'
   | 'SELECTION_OPEN'
   | 'SELECTION_SUBMITTED'
+  | 'ALBUM_PROOF_READY'
+  | 'ALBUM_HARDCOPY_READY'
+  | 'HANDOVER_TO_CLIENT'
   | 'APPROVED'
   | 'PAID';
 
@@ -29,6 +32,7 @@ export interface CustomerEventSummary {
 
 export interface CustomerEventDetail extends EventPhotoSummary {
   status: string;
+  canEditSelection?: boolean;
   selectionLimit: number;
   studioName?: string;
 }
@@ -61,6 +65,7 @@ export interface CustomerEventPhotosResponse {
   total: number;
   hasMore: boolean;
   selectedPhotoIds: string[];
+  selectedPhotos?: CustomerSelectionItem[];
   photos: CustomerPhotoItem[];
 }
 
@@ -69,9 +74,18 @@ export interface CustomerSelectionItem {
   fileName: string;
 }
 
+export interface CustomerSaveResponse {
+  eventId: string;
+  status: string;
+  selectedCount: number;
+  fileNames: string[];
+  savedAt: string;
+}
+
 export interface CustomerSubmitResponse {
   eventId: string;
   status: string;
+  updated?: boolean;
   selectedCount: number;
   fileNames: string[];
   submittedAt: string;
@@ -95,6 +109,15 @@ export class CustomerService {
     return this.api.get<CustomerEventPhotosResponse>(
       `/customer/events/${eventId}/photos?page=${page}&limit=${limit}`,
     );
+  }
+
+  saveSelections(
+    eventId: string,
+    selections: CustomerSelectionItem[],
+  ): Observable<CustomerSaveResponse> {
+    return this.api.put<CustomerSaveResponse>(`/customer/events/${eventId}/selections`, {
+      selections,
+    });
   }
 
   submitSelections(

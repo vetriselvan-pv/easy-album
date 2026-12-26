@@ -19,6 +19,15 @@ const paginationSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(12),
 });
 
+const saveSelectionsSchema = z.object({
+  selections: z.array(
+    z.object({
+      photoId: objectIdSchema,
+      fileName: z.string().trim().min(1, 'Image name is required').max(255),
+    }),
+  ),
+});
+
 const submitSelectionsSchema = z.object({
   selections: z
     .array(
@@ -29,6 +38,9 @@ const submitSelectionsSchema = z.object({
     )
     .min(1, 'Select at least one photo before submitting'),
 });
+
+const isEditableSelectionStatus = (status?: string) =>
+  status === 'SELECTION_OPEN' || status === 'SELECTION_SUBMITTED';
 
 const linkInviteSchema = z.object({
   inviteToken: z.string().trim().min(16, 'Invalid invite token').max(200),
@@ -373,12 +385,26 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       const selectionLimit = relevantShoots.reduce((sum, shoot) => sum + (shoot.selectionLimit ?? 50), 0);
       const selectedCount = selections.reduce((sum, sel) => sum + (sel.photoIds?.length ?? 0), 0);
 
-      let status: 'UPCOMING' | 'DRAFT' | 'SELECTION_OPEN' | 'SELECTION_SUBMITTED' | 'APPROVED' | 'PAID' =
-        'UPCOMING';
+      let status:
+        | 'UPCOMING'
+        | 'DRAFT'
+        | 'SELECTION_OPEN'
+        | 'SELECTION_SUBMITTED'
+        | 'ALBUM_PROOF_READY'
+        | 'ALBUM_HARDCOPY_READY'
+        | 'HANDOVER_TO_CLIENT'
+        | 'APPROVED'
+        | 'PAID' = 'UPCOMING';
       if (openShoots.length > 0) {
         status = 'SELECTION_OPEN';
       } else if (shoots.some((shoot) => shoot.status === 'PAID')) {
         status = 'PAID';
+      } else if (shoots.some((shoot) => shoot.status === 'HANDOVER_TO_CLIENT')) {
+        status = 'HANDOVER_TO_CLIENT';
+      } else if (shoots.some((shoot) => shoot.status === 'ALBUM_HARDCOPY_READY')) {
+        status = 'ALBUM_HARDCOPY_READY';
+      } else if (shoots.some((shoot) => shoot.status === 'ALBUM_PROOF_READY')) {
+        status = 'ALBUM_PROOF_READY';
       } else if (shoots.some((shoot) => shoot.status === 'APPROVED')) {
         status = 'APPROVED';
       } else if (shoots.some((shoot) => shoot.status === 'SELECTION_SUBMITTED')) {
@@ -433,26 +459,34 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     ).lean();
 
     const now = Date.now();
-    const openShoots = allShoots.filter(
+    const editableShoots = allShoots.filter(
       (shoot) =>
-        shoot.status === 'SELECTION_OPEN' &&
+        isEditableSelectionStatus(shoot.status) &&
         (!shoot.expiresAt || new Date(shoot.expiresAt).getTime() > now),
     );
-    const activeShoots = openShoots.length > 0 ? openShoots : allShoots;
+    const openShoots = editableShoots.filter((shoot) => shoot.status === 'SELECTION_OPEN');
+    const activeShoots = editableShoots.length > 0 ? editableShoots : allShoots;
     const isSelectionOpen = openShoots.length > 0;
+    const canEditSelection = editableShoots.length > 0;
     const selectionLimit = activeShoots.reduce((sum, shoot) => sum + (shoot.selectionLimit ?? 50), 0);
 
     const shootIds = activeShoots.map((shoot) => shoot._id);
     const shootTitleById = new Map(activeShoots.map((shoot) => [shoot._id.toString(), shoot.title]));
 
     const { page, limit } = parsedQuery.data;
+    const derivedStatus = isSelectionOpen
+      ? 'SELECTION_OPEN'
+      : editableShoots.length > 0
+        ? 'SELECTION_SUBMITTED'
+        : activeShoots[0]?.status ?? 'DRAFT';
     const eventSummary = {
       id: event._id.toString(),
       eventName: event.eventName,
       eventDate: event.eventDate,
       clientName: clientDoc?.name,
       studioName,
-      status: isSelectionOpen ? 'SELECTION_OPEN' : activeShoots[0]?.status ?? 'DRAFT',
+      status: derivedStatus,
+      canEditSelection,
       selectionLimit,
     };
 
@@ -464,6 +498,7 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
         total: 0,
         hasMore: false,
         selectedPhotoIds: [],
+        selectedPhotos: [],
         photos: [],
       };
     }
@@ -482,6 +517,21 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     const selectedIdSet = new Set(
       existingSelections.flatMap((sel) => (sel.photoIds ?? []).map((id) => id.toString())),
     );
+    const selectedDocs =
+      selectedIdSet.size > 0
+        ? await Photo.find(
+            {
+              _id: { $in: Array.from(selectedIdSet) },
+              shootId: { $in: shootIds },
+              uploadStatus: 'UPLOADED',
+            },
+            { _id: 1, fileName: 1 },
+          ).lean()
+        : [];
+    const selectedPhotos = selectedDocs.map((doc) => ({
+      photoId: doc._id.toString(),
+      fileName: doc.fileName,
+    }));
 
     const signedPhotos = await Promise.all(
       photos.map(async (photo) => {
@@ -508,9 +558,105 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       limit,
       total,
       hasMore: page * limit < total,
-      selectedPhotoIds: Array.from(selectedIdSet),
+      selectedPhotoIds: selectedPhotos.map((p) => p.photoId),
+      selectedPhotos,
       photos: signedPhotos,
     };
+  });
+
+  // Save draft/updated selections without changing shoot status or sending notifications.
+  fastify.put('/events/:eventId/selections', { preValidation: [fastify.authenticateUser] }, async (request, reply) => {
+    const { eventId } = request.params as { eventId: string };
+    const parsed = saveSelectionsSchema.safeParse(request.body);
+    if (!objectIdSchema.safeParse(eventId).success || !parsed.success) {
+      return reply.code(400).send({
+        error: 'Invalid selection payload',
+        details: parsed.success ? undefined : parsed.error.issues,
+      });
+    }
+
+    const auth = await findAuthorizedEvent(eventId, request.user as AuthenticatedUser);
+    if (auth.status !== 200) {
+      return reply.code(auth.status).send({ error: auth.error });
+    }
+    const { event, clientDoc } = auth;
+
+    const allShoots = await Shoot.find(
+      buildShootFilterForEvent(event.photographerId, event._id.toString(), event.eventName, clientDoc?.name),
+    );
+    const now = Date.now();
+    const editableShoots = allShoots.filter(
+      (shoot) =>
+        isEditableSelectionStatus(shoot.status) &&
+        (!shoot.expiresAt || shoot.expiresAt.getTime() > now),
+    );
+    if (editableShoots.length === 0) {
+      return reply.code(409).send({ error: 'This gallery is locked or expired and cannot be updated' });
+    }
+
+    const uniqueSelections = new Map<string, string>();
+    for (const item of parsed.data.selections) {
+      uniqueSelections.set(item.photoId, item.fileName);
+    }
+    const requestedPhotoIds = Array.from(uniqueSelections.keys());
+
+    const editableShootIds = editableShoots.map((shoot) => shoot._id);
+    const validPhotos =
+      requestedPhotoIds.length > 0
+        ? await Photo.find({
+            _id: { $in: requestedPhotoIds },
+            shootId: { $in: editableShootIds },
+            uploadStatus: 'UPLOADED',
+          })
+            .select('shootId fileName')
+            .lean()
+        : [];
+
+    if (validPhotos.length !== requestedPhotoIds.length) {
+      return reply.code(400).send({ error: 'One or more selected photos are invalid for this gallery' });
+    }
+
+    const totalLimit = editableShoots.reduce((sum, shoot) => sum + (shoot.selectionLimit ?? 50), 0);
+    if (validPhotos.length > totalLimit) {
+      return reply.code(409).send({ error: `Selection limit is ${totalLimit}` });
+    }
+
+    const photosByShootId = new Map<string, { id: unknown; fileName: string }[]>();
+    for (const photo of validPhotos) {
+      const key = photo.shootId.toString();
+      const bucket = photosByShootId.get(key) ?? [];
+      bucket.push({ id: photo._id, fileName: photo.fileName });
+      photosByShootId.set(key, bucket);
+    }
+
+    const savedAt = new Date();
+    await Promise.all(
+      editableShoots.map(async (shoot) => {
+        const picked = photosByShootId.get(shoot.id) ?? [];
+        await Selection.findOneAndUpdate(
+          { shootId: shoot._id },
+          {
+            $set: {
+              photoIds: picked.map((p) => p.id),
+              fileNames: picked.map((p) => p.fileName),
+            },
+          },
+          { upsert: true, new: true },
+        );
+      }),
+    );
+
+    const status = editableShoots.some((s) => s.status === 'SELECTION_OPEN')
+      ? 'SELECTION_OPEN'
+      : 'SELECTION_SUBMITTED';
+
+    return reply.send({
+      eventId,
+      status,
+      selectedCount: validPhotos.length,
+      fileNames: validPhotos.map((p) => p.fileName),
+      savedAt,
+    });
   });
 
   fastify.post('/events/:eventId/submit', { preValidation: [fastify.authenticateUser] }, async (request, reply) => {
@@ -533,14 +679,15 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       buildShootFilterForEvent(event.photographerId, event._id.toString(), event.eventName, clientDoc?.name),
     );
     const now = Date.now();
-    const openShoots = allShoots.filter(
+    const editableShoots = allShoots.filter(
       (shoot) =>
-        shoot.status === 'SELECTION_OPEN' &&
+        isEditableSelectionStatus(shoot.status) &&
         (!shoot.expiresAt || shoot.expiresAt.getTime() > now),
     );
-    if (openShoots.length === 0) {
-      return reply.code(409).send({ error: 'This gallery is no longer open for selection' });
+    if (editableShoots.length === 0) {
+      return reply.code(409).send({ error: 'This gallery is locked or expired and cannot be updated' });
     }
+    const wasAlreadySubmitted = editableShoots.every((shoot) => shoot.status === 'SELECTION_SUBMITTED');
 
     const uniqueSelections = new Map<string, string>();
     for (const item of parsed.data.selections) {
@@ -548,10 +695,10 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const requestedPhotoIds = Array.from(uniqueSelections.keys());
 
-    const openShootIds = openShoots.map((shoot) => shoot._id);
+    const editableShootIds = editableShoots.map((shoot) => shoot._id);
     const validPhotos = await Photo.find({
       _id: { $in: requestedPhotoIds },
-      shootId: { $in: openShootIds },
+      shootId: { $in: editableShootIds },
       uploadStatus: 'UPLOADED',
     })
       .select('shootId fileName')
@@ -561,7 +708,7 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.code(400).send({ error: 'One or more selected photos are invalid for this gallery' });
     }
 
-    const totalLimit = openShoots.reduce((sum, shoot) => sum + (shoot.selectionLimit ?? 50), 0);
+    const totalLimit = editableShoots.reduce((sum, shoot) => sum + (shoot.selectionLimit ?? 50), 0);
     if (validPhotos.length > totalLimit) {
       return reply.code(409).send({ error: `Selection limit is ${totalLimit}` });
     }
@@ -576,7 +723,7 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
 
     const submittedAt = new Date();
     await Promise.all(
-      openShoots.map(async (shoot) => {
+      editableShoots.map(async (shoot) => {
         const picked = photosByShootId.get(shoot.id) ?? [];
         await Selection.findOneAndUpdate(
           { shootId: shoot._id },
@@ -607,16 +754,18 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     }).lean();
     const customerPhone = getCustomerPhone(request.user as AuthenticatedUser) || clientDoc?.normalizedPhone || clientDoc?.phoneNumber;
     const eventLabel = event.eventName || clientDoc?.name || 'Event';
+    const actionVerb = wasAlreadySubmitted ? 'updated' : 'submitted';
+    const actionTitle = wasAlreadySubmitted ? 'Photo Selections Updated' : 'Photo Selections Submitted';
 
     await Promise.all([
       appNotificationService.notifySafe({
         recipientUserId: event.photographerId,
         recipientRole: 'photographer',
         type: 'SELECTIONS_SUBMITTED',
-        title: 'Photo Selections Submitted',
-        body: `${clientDoc?.name || 'Customer'} submitted ${validPhotos.length} photo(s) for "${eventLabel}": ${previewList}`,
+        title: actionTitle,
+        body: `${clientDoc?.name || 'Customer'} ${actionVerb} ${validPhotos.length} photo(s) for "${eventLabel}": ${previewList}`,
         eventId: event._id,
-        shootId: openShoots[0]._id,
+        shootId: editableShoots[0]._id,
       }),
       photographer?.phoneNumber
         ? whatsappService.notifySafe({
@@ -625,8 +774,8 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
             eventType: 'SELECTIONS_SUBMITTED',
             photographerId: event.photographerId,
             eventId: event._id,
-            shootId: openShoots[0]._id,
-            message: `${clientDoc?.name || 'Customer'} submitted ${validPhotos.length} photo(s) for "${eventLabel}": ${previewList}`,
+            shootId: editableShoots[0]._id,
+            message: `${clientDoc?.name || 'Customer'} ${actionVerb} ${validPhotos.length} photo(s) for "${eventLabel}": ${previewList}`,
           })
         : Promise.resolve(null),
       clientDoc?.customerUserId
@@ -634,10 +783,10 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
             recipientUserId: clientDoc.customerUserId.toString(),
             recipientRole: 'customer',
             type: 'SELECTIONS_SUBMITTED',
-            title: 'Selections Sent',
-            body: `Your ${validPhotos.length} photo(s) for "${eventLabel}" were sent to your photographer.`,
+            title: wasAlreadySubmitted ? 'Selections Updated' : 'Selections Sent',
+            body: `Your ${validPhotos.length} photo(s) for "${eventLabel}" were ${wasAlreadySubmitted ? 'updated with' : 'sent to'} your photographer.`,
             eventId: event._id,
-            shootId: openShoots[0]._id,
+            shootId: editableShoots[0]._id,
           })
         : Promise.resolve(null),
       customerPhone
@@ -647,8 +796,8 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
             eventType: 'SELECTIONS_SUBMITTED',
             photographerId: event.photographerId,
             eventId: event._id,
-            shootId: openShoots[0]._id,
-            message: `Your ${validPhotos.length} selected photo(s) for "${eventLabel}" have been sent to ${photographer?.studioName || photographer?.fullName || 'your photographer'}.`,
+            shootId: editableShoots[0]._id,
+            message: `Your ${validPhotos.length} selected photo(s) for "${eventLabel}" have been ${actionVerb} for ${photographer?.studioName || photographer?.fullName || 'your photographer'}.`,
           })
         : Promise.resolve(null),
     ]);
@@ -656,6 +805,7 @@ const customerRoutes: FastifyPluginAsync = async (fastify) => {
     return reply.send({
       eventId,
       status: 'SELECTION_SUBMITTED',
+      updated: wasAlreadySubmitted,
       selectedCount: validPhotos.length,
       fileNames,
       submittedAt,

@@ -4,6 +4,9 @@ export const shootStatuses = [
   'DRAFT',
   'SELECTION_OPEN',
   'SELECTION_SUBMITTED',
+  'ALBUM_PROOF_READY',
+  'ALBUM_HARDCOPY_READY',
+  'HANDOVER_TO_CLIENT',
   'APPROVED',
   'PAID',
 ] as const;

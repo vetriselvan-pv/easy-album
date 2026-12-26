@@ -48,13 +48,24 @@ export class CustomerEventGallery implements OnInit {
   selectedFileNames = computed(() => Array.from(this.selectedPhotos().values()));
 
   isSelectionOpen = computed(() => this.eventInfo()?.status === 'SELECTION_OPEN');
+  isAlreadySubmitted = computed(() => this.eventInfo()?.status === 'SELECTION_SUBMITTED');
+  canEditSelection = computed(() => {
+    const info = this.eventInfo();
+    if (!info) return false;
+    if (typeof info.canEditSelection === 'boolean') return info.canEditSelection;
+    return info.status === 'SELECTION_OPEN' || info.status === 'SELECTION_SUBMITTED';
+  });
   selectionLimit = computed(() => this.eventInfo()?.selectionLimit ?? 50);
 
   isLoading = signal(true);
   isLoadingMore = signal(false);
+  isSavingDraft = signal(false);
   isSubmitting = signal(false);
+  hasUnsavedChanges = signal(false);
   showSubmitModal = signal(false);
   submittedFileNames = signal<string[] | null>(null);
+  wasUpdateSubmission = signal(false);
+  savedNotice = signal('');
   error = signal('');
   selectionNotice = signal('');
 
@@ -128,9 +139,14 @@ export class CustomerEventGallery implements OnInit {
           return merged;
         });
 
-        // Pre-populate already-selected photos returned on this page.
+        // Pre-populate ALL previously saved/submitted photos (across every page).
         this.selectedPhotos.update((current) => {
           const next = new Map(current);
+          for (const item of res.selectedPhotos ?? []) {
+            if (!next.has(item.photoId)) {
+              next.set(item.photoId, item.fileName);
+            }
+          }
           const serverSelectedIds = new Set(res.selectedPhotoIds ?? []);
           for (const photo of res.photos) {
             if ((photo.selected || serverSelectedIds.has(photo.id)) && !next.has(photo.id)) {
@@ -162,9 +178,10 @@ export class CustomerEventGallery implements OnInit {
 
   toggleSelection(photo: CustomerPhotoItem, event: Event) {
     event.stopPropagation();
-    if (!this.isSelectionOpen() || this.submittedFileNames() !== null) return;
+    if (!this.canEditSelection()) return;
 
     this.selectionNotice.set('');
+    this.savedNotice.set('');
     const current = new Map(this.selectedPhotos());
     if (current.has(photo.id)) {
       current.delete(photo.id);
@@ -176,10 +193,50 @@ export class CustomerEventGallery implements OnInit {
       current.set(photo.id, photo.fileName);
     }
     this.selectedPhotos.set(current);
+    this.hasUnsavedChanges.set(true);
+  }
+
+  saveDraft() {
+    if (!this.canEditSelection() || this.isSavingDraft() || this.isSubmitting()) return;
+
+    this.isSavingDraft.set(true);
+    this.error.set('');
+    this.savedNotice.set('');
+
+    const selections = Array.from(this.selectedPhotos().entries()).map(([photoId, fileName]) => ({
+      photoId,
+      fileName,
+    }));
+
+    this.customerService.saveSelections(this.eventId(), selections).subscribe({
+      next: (res) => {
+        const currentInfo = this.eventInfo();
+        if (currentInfo) {
+          this.eventInfo.set({ ...currentInfo, status: res.status });
+        }
+        this.hasUnsavedChanges.set(false);
+        this.isSavingDraft.set(false);
+        this.savedNotice.set(
+          res.selectedCount === 0
+            ? 'Selection cleared and saved.'
+            : `Saved ${res.selectedCount} photo${res.selectedCount === 1 ? '' : 's'}. You can return anytime to add more.`,
+        );
+        setTimeout(() => this.savedNotice.set(''), 4000);
+      },
+      error: (err) => {
+        if (err.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.error.set(err.error?.error || 'Failed to save selections');
+        this.isSavingDraft.set(false);
+      },
+    });
   }
 
   openSubmitModal() {
-    if (!this.isSelectionOpen() || this.selectedCount() === 0) return;
+    if (!this.canEditSelection() || this.selectedCount() === 0) return;
     this.error.set('');
     this.showSubmitModal.set(true);
   }
@@ -189,6 +246,7 @@ export class CustomerEventGallery implements OnInit {
 
     this.isSubmitting.set(true);
     this.error.set('');
+    this.savedNotice.set('');
 
     const selections = Array.from(this.selectedPhotos().entries()).map(([photoId, fileName]) => ({
       photoId,
@@ -198,10 +256,12 @@ export class CustomerEventGallery implements OnInit {
     this.customerService.submitSelections(this.eventId(), selections).subscribe({
       next: (res) => {
         this.submittedFileNames.set(res.fileNames);
+        this.wasUpdateSubmission.set(Boolean(res.updated));
         const currentInfo = this.eventInfo();
         if (currentInfo) {
-          this.eventInfo.set({ ...currentInfo, status: res.status });
+          this.eventInfo.set({ ...currentInfo, status: res.status, canEditSelection: true });
         }
+        this.hasUnsavedChanges.set(false);
         this.showSubmitModal.set(false);
         this.isSubmitting.set(false);
       },

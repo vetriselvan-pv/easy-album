@@ -117,10 +117,16 @@ export class CustomerEvents implements OnInit {
         return 'Open';
       case 'SELECTION_SUBMITTED':
         return 'Submitted';
+      case 'ALBUM_PROOF_READY':
+        return 'Album Proof Ready';
+      case 'ALBUM_HARDCOPY_READY':
+        return 'Album Hardcopy Ready';
+      case 'HANDOVER_TO_CLIENT':
+        return 'Handover to Client';
       case 'APPROVED':
         return 'Approved';
       case 'PAID':
-        return 'Paid';
+        return 'Payment Done';
       case 'DRAFT':
         return 'Draft';
       default:
@@ -131,8 +137,11 @@ export class CustomerEvents implements OnInit {
   statusBadgeClass(status: CustomerEventStatus): string {
     switch (status) {
       case 'SELECTION_OPEN':
+      case 'ALBUM_PROOF_READY':
+      case 'ALBUM_HARDCOPY_READY':
         return 'ea-badge ea-badge--primary ea-badge--dot';
       case 'PAID':
+      case 'HANDOVER_TO_CLIENT':
       case 'APPROVED':
       case 'SELECTION_SUBMITTED':
         return 'ea-badge ea-badge--success ea-badge--dot';

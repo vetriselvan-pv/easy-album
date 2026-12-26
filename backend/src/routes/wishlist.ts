@@ -10,6 +10,8 @@ import { appNotificationService } from '../services/app-notifications';
 import { photographerScope } from '../utils/rbac';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i);
+const isEditableStatus = (status: string) =>
+  status === 'SELECTION_OPEN' || status === 'SELECTION_SUBMITTED';
 
 const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/client/:shootId', async (request, reply) => {
@@ -34,7 +36,7 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
 
     const shoot = await Shoot.findById(shootId);
     if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
-    if (shoot.status !== 'SELECTION_OPEN' || shoot.expiresAt.getTime() <= Date.now()) {
+    if (!isEditableStatus(shoot.status) || shoot.expiresAt.getTime() <= Date.now()) {
       return reply.code(409).send({ error: 'Selection is closed or expired' });
     }
     const photo = await Photo.exists({ _id: photoId, shootId, uploadStatus: 'UPLOADED' });
@@ -63,13 +65,16 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const shoot = await Shoot.findById(shootId);
     if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
-    if (shoot.status !== 'SELECTION_OPEN' || shoot.expiresAt.getTime() <= Date.now()) {
+    if (!isEditableStatus(shoot.status) || shoot.expiresAt.getTime() <= Date.now()) {
       return reply.code(409).send({ error: 'Selection is already closed or expired' });
     }
+    const wasAlreadySubmitted = shoot.status === 'SELECTION_SUBMITTED';
     shoot.status = 'SELECTION_SUBMITTED';
     await shoot.save();
     const selection = await Selection.findOne({ shootId });
     const selectedCount = selection?.photoIds.length ?? 0;
+    const actionVerb = wasAlreadySubmitted ? 'updated' : 'submitted';
+    const actionTitle = wasAlreadySubmitted ? 'Photo Selections Updated' : 'Photo Selections Submitted';
 
     const photographer = await User.findById(shoot.photographerId, { phoneNumber: 1 }).lean();
     await Promise.all([
@@ -77,8 +82,8 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
         recipientUserId: shoot.photographerId,
         recipientRole: 'photographer',
         type: 'SELECTIONS_SUBMITTED',
-        title: 'Photo Selections Submitted',
-        body: `${shoot.clientName} submitted ${selectedCount} photo(s) for "${shoot.title}".`,
+        title: actionTitle,
+        body: `${shoot.clientName} ${actionVerb} ${selectedCount} photo(s) for "${shoot.title}".`,
         eventId: shoot.eventId,
         shootId: shoot._id,
       }),
@@ -90,12 +95,12 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
             photographerId: shoot.photographerId,
             eventId: shoot.eventId,
             shootId: shoot._id,
-            message: `${shoot.clientName} submitted ${selectedCount} photo(s) for "${shoot.title}".`,
+            message: `${shoot.clientName} ${actionVerb} ${selectedCount} photo(s) for "${shoot.title}".`,
           })
         : Promise.resolve(null),
     ]);
 
-    return { status: shoot.status, selectedCount };
+    return { status: shoot.status, selectedCount, updated: wasAlreadySubmitted };
   });
 
   fastify.get('/shoots/:shootId', { preValidation: [fastify.authenticate] }, async (request, reply) => {

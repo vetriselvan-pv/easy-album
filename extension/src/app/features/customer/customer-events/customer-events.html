@@ -119,7 +119,17 @@
                   <a [routerLink]="['/customer/events', eventItem.id, 'photos']" class="ea-btn ea-btn--primary ea-btn--sm">
                     Select Photos
                   </a>
-                } @else if (eventItem.status === 'SELECTION_SUBMITTED' || eventItem.status === 'APPROVED' || eventItem.status === 'PAID') {
+                } @else if (eventItem.status === 'SELECTION_SUBMITTED') {
+                  <a [routerLink]="['/customer/events', eventItem.id, 'photos']" class="ea-btn ea-btn--secondary ea-btn--sm">
+                    Update Selection
+                  </a>
+                } @else if (
+                  eventItem.status === 'ALBUM_PROOF_READY' ||
+                  eventItem.status === 'ALBUM_HARDCOPY_READY' ||
+                  eventItem.status === 'HANDOVER_TO_CLIENT' ||
+                  eventItem.status === 'APPROVED' ||
+                  eventItem.status === 'PAID'
+                ) {
                   <a [routerLink]="['/customer/events', eventItem.id, 'photos']" class="ea-btn ea-btn--secondary ea-btn--sm">
                     View
                   </a>

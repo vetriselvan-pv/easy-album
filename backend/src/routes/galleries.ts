@@ -6,6 +6,7 @@ import { env } from '../config/env';
 import { r2Service } from '../config/r2';
 import { Client } from '../models/Client';
 import { Event } from '../models/Event';
+import { Payment } from '../models/Payment';
 import { Photo } from '../models/Photo';
 import { Selection } from '../models/Selection';
 import { Shoot, shootStatuses } from '../models/Shoot';
@@ -116,15 +117,24 @@ const galleryRoutes: FastifyPluginAsync = async (fastify) => {
     const parsed = z.object({
       clientName: z.string().trim().min(1).max(120).optional(),
       title: z.string().trim().min(1).max(160).optional(),
+      pin: z.string().regex(/^\d{4,12}$/, 'PIN must be 4 to 12 digits').optional(),
       selectionLimit: z.number().int().min(1).max(1000).optional(),
       expiresAt: z.coerce.date().refine((date) => date.getTime() > Date.now(), 'Must be in the future').optional(),
     }).refine((data) => Object.keys(data).length > 0).safeParse(request.body);
     if (!objectIdSchema.safeParse(shootId).success || !parsed.success) {
-      return reply.code(400).send({ error: 'Invalid shoot update' });
+      return reply.code(400).send({
+        error: 'Invalid shoot update',
+        details: parsed.success ? undefined : parsed.error.issues,
+      });
+    }
+    const { pin, ...updates } = parsed.data;
+    const setPayload: Record<string, unknown> = { ...updates };
+    if (pin) {
+      setPayload.pinHash = await bcrypt.hash(pin, 12);
     }
     const shoot = await Shoot.findOneAndUpdate(
       photographerScope(request.user, { _id: shootId }),
-      { $set: parsed.data },
+      { $set: setPayload },
       { new: true, runValidators: true },
     );
     if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
@@ -137,12 +147,39 @@ const galleryRoutes: FastifyPluginAsync = async (fastify) => {
     if (!objectIdSchema.safeParse(shootId).success || !parsed.success) {
       return reply.code(400).send({ error: 'Invalid shoot id or status' });
     }
-    const shoot = await Shoot.findOneAndUpdate(
-      photographerScope(request.user, { _id: shootId }),
-      { status: parsed.data.status },
-      { new: true, runValidators: true },
-    );
+    const shoot = await Shoot.findOne(photographerScope(request.user, { _id: shootId }));
     if (!shoot) return reply.code(404).send({ error: 'Shoot not found' });
+
+    if (parsed.data.status === 'PAID' && shoot.eventId) {
+      const [event, payments] = await Promise.all([
+        Event.findById(shoot.eventId, { feeAmount: 1 }).lean(),
+        Payment.find(
+          { photographerId: shoot.photographerId, eventId: shoot.eventId },
+          { amount: 1 },
+        ).lean(),
+      ]);
+      if (event) {
+        const round = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
+        const feeAmount = round(Math.max(0, event.feeAmount ?? 0));
+        const totalPaid = round(payments.reduce((sum, p) => sum + (p.amount || 0), 0));
+        const pendingAmount = round(Math.max(0, feeAmount - totalPaid));
+        if (pendingAmount > 0) {
+          return reply.code(409).send({
+            error: `Cannot mark as Payment Done while ₹${pendingAmount.toFixed(2)} is still pending. Please check and record the remaining payment first.`,
+            paymentSummary: {
+              eventId: event._id.toString(),
+              feeAmount,
+              totalPaid,
+              pendingAmount,
+              paymentCount: payments.length,
+            },
+          });
+        }
+      }
+    }
+
+    shoot.status = parsed.data.status;
+    await shoot.save();
 
     if (parsed.data.status === 'SELECTION_OPEN' || parsed.data.status === 'PAID') {
       const [client, photographer] = await Promise.all([
