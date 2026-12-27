@@ -14,7 +14,7 @@ describe('Payments', () => {
   const eventId = '507f1f77bcf86cd799439011';
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [Payments],
@@ -46,7 +46,7 @@ describe('Payments', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('loads event by ID, records a payment of 200 on fee 1000, and displays balance 800', () => {

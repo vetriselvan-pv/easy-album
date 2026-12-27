@@ -13,7 +13,7 @@ describe('Events', () => {
   let authService: AuthService;
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [Events],
@@ -42,7 +42,7 @@ describe('Events', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('opens the add event drawer and creates an event with coverage, fee, and alternative phone', () => {

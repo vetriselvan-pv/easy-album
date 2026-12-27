@@ -36,7 +36,7 @@ describe('NotificationBell', () => {
   ];
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [NotificationBell],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -56,7 +56,7 @@ describe('NotificationBell', () => {
   afterEach(() => {
     httpMock.verify();
     notificationService.disconnect();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('loads notifications, displays unread count, and marks all as read', async () => {

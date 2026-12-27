@@ -8,7 +8,7 @@ describe('CustomerLayout', () => {
   let fixture: ComponentFixture<CustomerLayout>;
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [CustomerLayout],
       providers: [provideHttpClient(), provideRouter([])],
@@ -22,7 +22,7 @@ describe('CustomerLayout', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('shows only Gallery and Contact links in the customer navigation', () => {

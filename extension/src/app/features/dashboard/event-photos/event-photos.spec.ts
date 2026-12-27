@@ -15,7 +15,7 @@ describe('EventPhotos', () => {
   const eventId = '507f1f77bcf86cd799439055';
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [EventPhotos],
@@ -43,7 +43,7 @@ describe('EventPhotos', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('loads page 1 and appends page 2 with infinite-scroll pagination', () => {

@@ -14,7 +14,7 @@ describe('GalleryCreate', () => {
   let router: Router;
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [GalleryCreate],
@@ -59,7 +59,7 @@ describe('GalleryCreate', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('filters event options by selected client and resets eventId on client change', () => {

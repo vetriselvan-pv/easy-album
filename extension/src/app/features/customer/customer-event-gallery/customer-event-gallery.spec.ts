@@ -14,7 +14,7 @@ describe('CustomerEventGallery', () => {
   const eventId = '507f1f77bcf86cd799439055';
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [CustomerEventGallery],
       providers: [
@@ -79,7 +79,7 @@ describe('CustomerEventGallery', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('sends image fileName in the submission payload', () => {

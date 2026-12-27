@@ -17,7 +17,7 @@ describe('PhotoUpload', () => {
   const shootId = '507f1f77bcf86cd799439011';
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [PhotoUpload],
@@ -45,7 +45,7 @@ describe('PhotoUpload', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('should create', () => {

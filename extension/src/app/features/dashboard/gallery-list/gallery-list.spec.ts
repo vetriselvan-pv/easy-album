@@ -12,7 +12,7 @@ describe('GalleryList', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [GalleryList],
@@ -33,7 +33,7 @@ describe('GalleryList', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('opens the side drawer, loads masters, and creates a new gallery', () => {

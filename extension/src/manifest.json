@@ -1,16 +1,27 @@
 {
   "manifest_version": 3,
-  "name": "Photo Curation",
+  "name": "Easy Album",
   "version": "1.0.0",
-  "description": "Chrome Extension for Photo Curation",
+  "description": "Easy Album — Photography Gallery, Client Selection & Event Studio",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": [
     "storage",
     "activeTab",
     "identity",
-    "notifications"
+    "notifications",
+    "tabs"
   ],
   "action": {
-    "default_popup": "index.html"
+    "default_title": "Open Easy Album",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
   },
   "background": {
     "service_worker": "background.js",

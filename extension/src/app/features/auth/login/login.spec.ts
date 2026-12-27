@@ -14,7 +14,7 @@ describe('Login', () => {
   let router: Router;
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [Login],
@@ -31,7 +31,7 @@ describe('Login', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('should create', () => {

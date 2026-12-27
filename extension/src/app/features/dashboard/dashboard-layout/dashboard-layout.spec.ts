@@ -11,7 +11,7 @@ describe('DashboardLayout', () => {
   let router: Router;
 
   beforeEach(async () => {
-    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [DashboardLayout],
@@ -28,7 +28,7 @@ describe('DashboardLayout', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('renders left sidebar links for events, payments, clients, gallery, settings, and contact', () => {

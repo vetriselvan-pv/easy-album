@@ -136,15 +136,15 @@ export class NotificationService {
 
   private showNativeNotification(item: AppNotification) {
     if (this.hasChromeNotifications()) {
+      const iconUrl =
+        typeof chrome.runtime?.getURL === 'function'
+          ? chrome.runtime.getURL('icons/icon-128.png')
+          : 'icons/icon-128.png';
       chrome.notifications.create(`easy-album-${item.id}`, {
         type: 'basic',
         title: item.title,
         message: item.body,
-        iconUrl:
-          'data:image/svg+xml,' +
-          encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#800020"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="24" font-weight="700">EA</text></svg>',
-          ),
+        iconUrl,
       });
       return;
     }

@@ -35,7 +35,7 @@ describe('auth guards', () => {
   const partialSnapshot = {} as PartialMatchRouteSnapshot;
 
   beforeEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideRouter([])],
     });
@@ -44,7 +44,7 @@ describe('auth guards', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('redirects unauthenticated users to /login', async () => {

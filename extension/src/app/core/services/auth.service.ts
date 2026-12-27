@@ -33,7 +33,7 @@ export class AuthService {
   }
 
   private hasChromeStorage(): boolean {
-    return typeof chrome !== 'undefined' && !!chrome.storage?.local;
+    return typeof chrome !== 'undefined' && !!chrome.storage?.session;
   }
 
   private normalizeToken(value: unknown): string | null {
@@ -47,7 +47,7 @@ export class AuthService {
     if (this.hasChromeStorage()) {
       const startVersion = this.sessionMutationVersion;
       return new Promise<void>((resolve) => {
-        chrome.storage.local.get(
+        chrome.storage.session.get(
           [TOKEN_STORAGE_KEY, USER_STORAGE_KEY],
           (result: Record<string, unknown>) => {
             if (this.sessionMutationVersion === startVersion) {
@@ -64,13 +64,13 @@ export class AuthService {
       });
     }
 
-    this.token = this.normalizeToken(localStorage.getItem(TOKEN_STORAGE_KEY));
-    const rawUser = localStorage.getItem(USER_STORAGE_KEY);
+    this.token = this.normalizeToken(sessionStorage.getItem(TOKEN_STORAGE_KEY));
+    const rawUser = sessionStorage.getItem(USER_STORAGE_KEY);
     if (rawUser) {
       try {
         this.currentUser.set(JSON.parse(rawUser) as AuthUser);
       } catch {
-        localStorage.removeItem(USER_STORAGE_KEY);
+        sessionStorage.removeItem(USER_STORAGE_KEY);
       }
     }
     this.sessionLoaded = true;
@@ -193,9 +193,9 @@ export class AuthService {
     this.setToken(res.token);
     this.currentUser.set(res.user);
     if (this.hasChromeStorage()) {
-      chrome.storage.local.set({ [USER_STORAGE_KEY]: res.user });
+      chrome.storage.session.set({ [USER_STORAGE_KEY]: res.user });
     } else {
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.user));
+      sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.user));
     }
   }
 
@@ -206,15 +206,15 @@ export class AuthService {
     this.token = normalized;
     if (this.hasChromeStorage()) {
       if (normalized) {
-        chrome.storage.local.set({ [TOKEN_STORAGE_KEY]: normalized });
+        chrome.storage.session.set({ [TOKEN_STORAGE_KEY]: normalized });
       } else {
-        chrome.storage.local.remove([TOKEN_STORAGE_KEY]);
+        chrome.storage.session.remove([TOKEN_STORAGE_KEY]);
       }
     } else {
       if (normalized) {
-        localStorage.setItem(TOKEN_STORAGE_KEY, normalized);
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, normalized);
       } else {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
       }
     }
   }
@@ -229,10 +229,10 @@ export class AuthService {
     this.token = null;
     this.currentUser.set(null);
     if (this.hasChromeStorage()) {
-      chrome.storage.local.remove([TOKEN_STORAGE_KEY, USER_STORAGE_KEY]);
+      chrome.storage.session.remove([TOKEN_STORAGE_KEY, USER_STORAGE_KEY]);
     } else {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      localStorage.removeItem(USER_STORAGE_KEY);
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      sessionStorage.removeItem(USER_STORAGE_KEY);
     }
   }
 
