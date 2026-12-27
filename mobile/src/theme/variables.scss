@@ -1,0 +1,70 @@
+// Easy Album Editorial Modern Theme — Deep Burgundy (#800020)
+:root {
+  --ion-color-primary: #800020;
+  --ion-color-primary-rgb: 128, 0, 32;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #69001a;
+  --ion-color-primary-tint: #94203d;
+
+  --ion-color-secondary: #6c5a5a;
+  --ion-color-secondary-rgb: 108, 90, 90;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #5f4f4f;
+  --ion-color-secondary-tint: #7b6b6b;
+
+  --ion-color-success: #15803d;
+  --ion-color-success-rgb: 21, 128, 61;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #127136;
+  --ion-color-success-tint: #2c8d50;
+
+  --ion-color-warning: #b45309;
+  --ion-color-warning-rgb: 180, 83, 9;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #9e4908;
+  --ion-color-warning-tint: #bc6422;
+
+  --ion-color-danger: #ba1a1a;
+  --ion-color-danger-rgb: 186, 26, 26;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #a41717;
+  --ion-color-danger-tint: #c13131;
+
+  --ion-background-color: #faf7f6;
+  --ion-background-color-rgb: 250, 247, 246;
+  --ion-text-color: #251819;
+  --ion-text-color-rgb: 37, 24, 25;
+
+  --ion-card-background: #ffffff;
+  --ion-item-background: #ffffff;
+  --ion-toolbar-background: #ffffff;
+  --ion-toolbar-border-color: #e6dcdd;
+  --ion-toolbar-color: #251819;
+  --ion-tab-bar-background: #ffffff;
+  --ion-tab-bar-border-color: #e6dcdd;
+  --ion-tab-bar-color: #6c5a5a;
+  --ion-tab-bar-color-selected: #800020;
+
+  --ion-font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --ea-primary: #800020;
+  --ea-primary-soft: #fbf1f3;
+  --ea-surface: #ffffff;
+  --ea-surface-low: #f7f2f1;
+  --ea-border: #e6dcdd;
+  --ea-text: #251819;
+  --ea-text-muted: #584141;
+  --ea-success: #15803d;
+  --ea-success-bg: #ecfdf5;
+  --ea-warning: #b45309;
+  --ea-warning-bg: #fffbeb;
+  --ea-danger: #ba1a1a;
+  --ea-danger-bg: #fef2f2;
+  --ea-font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --ea-font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}

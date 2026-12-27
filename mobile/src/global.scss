@@ -1,0 +1,103 @@
+/* Core CSS required for Ionic components to work properly */
+@import '@ionic/angular/css/core.css';
+
+/* Basic CSS for apps built with Ionic */
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
+
+/* Optional CSS utils */
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
+
+/* Easy Album Mobile Design Helpers */
+h1,
+h2,
+h3,
+ion-title {
+  font-family: var(--ea-font-display);
+}
+
+ion-content {
+  --background: var(--ion-background-color);
+}
+
+ion-card {
+  border: 1px solid var(--ea-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(37, 24, 25, 0.04), 0 4px 12px rgba(37, 24, 25, 0.03);
+  margin: 12px 16px;
+}
+
+.ea-mono {
+  font-family: var(--ea-font-mono);
+}
+
+.ea-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.ea-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.ea-badge--primary {
+  background: var(--ea-primary-soft);
+  color: var(--ea-primary);
+}
+
+.ea-badge--success {
+  background: var(--ea-success-bg);
+  color: var(--ea-success);
+}
+
+.ea-badge--warning {
+  background: var(--ea-warning-bg);
+  color: var(--ea-warning);
+}
+
+.ea-badge--danger {
+  background: var(--ea-danger-bg);
+  color: var(--ea-danger);
+}
+
+.ea-badge--neutral {
+  background: var(--ea-surface-low);
+  color: var(--ea-text-muted);
+}
+
+.ea-empty {
+  text-align: center;
+  padding: 40px 24px;
+  color: var(--ea-text-muted);
+}
+
+.ea-alert {
+  margin: 12px 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.ea-alert--error {
+  background: var(--ea-danger-bg);
+  color: var(--ea-danger);
+  border: 1px solid rgba(186, 26, 26, 0.25);
+}
+
+.ea-alert--success {
+  background: var(--ea-success-bg);
+  color: var(--ea-success);
+  border: 1px solid rgba(21, 128, 61, 0.25);
+}
