@@ -133,6 +133,90 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
     }
   });
 
+  fastify.get('/photographers/:userId/details', { preValidation: [fastify.authenticateSuperAdmin] }, async (request, reply) => {
+    const { userId } = request.params as { userId: string };
+    if (!objectIdSchema.safeParse(userId).success) {
+      return reply.code(400).send({ error: 'Invalid photographer id' });
+    }
+
+    const photographer = await User.findOne({ _id: userId, role: 'photographer' }).lean();
+    if (!photographer) {
+      return reply.code(404).send({ error: 'Photographer not found' });
+    }
+
+    const [clients, events, shoots] = await Promise.all([
+      Client.find({ photographerId: userId }).sort({ createdAt: -1 }).lean(),
+      Event.find({ photographerId: userId })
+        .populate<{ clientId: { _id: { toString(): string }; name?: string } }>('clientId', 'name')
+        .sort({ eventDate: -1, createdAt: -1 })
+        .lean(),
+      Shoot.find({ photographerId: userId }).sort({ createdAt: -1 }).lean(),
+    ]);
+
+    const shootIds = shoots.map((shoot) => shoot._id);
+    const photoCounts =
+      shootIds.length > 0
+        ? await Photo.aggregate<{ _id: { toString(): string }; count: number }>([
+            { $match: { shootId: { $in: shootIds }, uploadStatus: 'UPLOADED' } },
+            { $group: { _id: '$shootId', count: { $sum: 1 } } },
+          ])
+        : [];
+    const photoCountByShoot = new Map(photoCounts.map((row) => [row._id.toString(), row.count]));
+    const totalPhotos = photoCounts.reduce((sum, row) => sum + row.count, 0);
+
+    return {
+      photographer: {
+        id: photographer._id.toString(),
+        fullName: photographer.fullName,
+        studioName: photographer.studioName,
+        email: photographer.email,
+        phoneNumber: photographer.phoneNumber,
+        role: photographer.role,
+        clientCount: clients.length,
+        eventCount: events.length,
+        shootCount: shoots.length,
+        photoCount: totalPhotos,
+        createdAt: photographer.createdAt,
+      },
+      clients: clients.map((client) => ({
+        id: client._id.toString(),
+        name: client.name,
+        phoneNumber: client.phoneNumber,
+        email: client.email,
+        address: client.address,
+        loginEnabled: Boolean(client.loginEnabled),
+        createdAt: client.createdAt,
+      })),
+      events: events.map((event) => {
+        const clientObj =
+          event.clientId && typeof event.clientId === 'object' && 'name' in event.clientId
+            ? event.clientId
+            : null;
+        return {
+          id: event._id.toString(),
+          eventName: event.eventName || clientObj?.name || 'Scheduled Event',
+          clientName: clientObj?.name,
+          eventDate: event.eventDate,
+          eventLocation: event.eventLocation,
+          eventContact: event.eventContact,
+          feeAmount: event.feeAmount ?? 0,
+          services: event.services ?? [],
+        };
+      }),
+      galleries: shoots.map((shoot) => ({
+        id: shoot._id.toString(),
+        title: shoot.title,
+        clientName: shoot.clientName,
+        eventId: shoot.eventId?.toString(),
+        status: shoot.status,
+        selectionLimit: shoot.selectionLimit,
+        expiresAt: shoot.expiresAt,
+        photoCount: photoCountByShoot.get(shoot._id.toString()) ?? 0,
+        createdAt: shoot.createdAt,
+      })),
+    };
+  });
+
   fastify.delete('/photographers/:userId', { preValidation: [fastify.authenticateSuperAdmin] }, async (request, reply) => {
     const { userId } = request.params as { userId: string };
     if (!objectIdSchema.safeParse(userId).success) {

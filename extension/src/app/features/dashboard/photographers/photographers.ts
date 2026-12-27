@@ -1,18 +1,24 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormField, email, form, maxLength, minLength, required } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import {
   AdminOverview,
   AdminService,
+  PhotographerDetailsResponse,
   PhotographerSummary,
 } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ShootStatus, getShootStatusLabel } from '../../../core/services/gallery.service';
+import { EVENT_SERVICE_OPTIONS, EventServiceType } from '../../../core/services/event.service';
 import { PhotographerFormModel } from '../../../core/model/admin.model';
+import { Drawer } from '../../../shared/ui/drawer/drawer';
+
+export type PhotographerDetailTab = 'events' | 'clients' | 'galleries';
 
 @Component({
   selector: 'app-photographers',
-  imports: [CommonModule, FormField],
+  imports: [CommonModule, FormField, RouterModule, Drawer],
   templateUrl: './photographers.html',
 })
 export class Photographers implements OnInit {
@@ -23,9 +29,21 @@ export class Photographers implements OnInit {
   overview = signal<AdminOverview | null>(null);
   photographers = signal<PhotographerSummary[]>([]);
   isLoading = signal(true);
+  isDrawerOpen = signal(false);
   isSaving = signal(false);
+  showPassword = signal(false);
   error = signal('');
+  formError = signal('');
   successMessage = signal('');
+
+  // Photographer details drawer state
+  selectedPhotographer = signal<PhotographerSummary | null>(null);
+  photographerDetails = signal<PhotographerDetailsResponse | null>(null);
+  isLoadingDetails = signal(false);
+  detailsError = signal('');
+  activeDetailTab = signal<PhotographerDetailTab>('events');
+
+  readonly shootStatusLabel = getShootStatusLabel;
 
   readonly createModel = signal<PhotographerFormModel>({
     fullName: '',
@@ -69,6 +87,29 @@ export class Photographers implements OnInit {
     });
   }
 
+  openAddDrawer() {
+    this.formError.set('');
+    this.showPassword.set(false);
+    this.createForm().reset({
+      fullName: '',
+      studioName: '',
+      email: '',
+      phoneNumber: '',
+      password: '',
+    });
+    this.isDrawerOpen.set(true);
+  }
+
+  closeAddDrawer() {
+    this.isDrawerOpen.set(false);
+    this.formError.set('');
+    this.showPassword.set(false);
+  }
+
+  togglePasswordVisibility() {
+    this.showPassword.update((visible) => !visible);
+  }
+
   onSubmit(event?: Event) {
     event?.preventDefault();
     this.createForm().markAsTouched();
@@ -78,11 +119,12 @@ export class Photographers implements OnInit {
     const emailValue = model.email.trim();
     const phoneNumber = model.phoneNumber.trim();
     if (!emailValue && !phoneNumber) {
-      this.error.set('Please provide an email address or mobile number.');
+      this.formError.set('Please provide an email address or mobile number.');
       return;
     }
 
     this.isSaving.set(true);
+    this.formError.set('');
     this.error.set('');
     this.successMessage.set('');
 
@@ -100,24 +142,20 @@ export class Photographers implements OnInit {
           this.overview.update((curr) =>
             curr ? { ...curr, photographers: curr.photographers + 1 } : curr,
           );
-          this.createForm().reset({
-            fullName: '',
-            studioName: '',
-            email: '',
-            phoneNumber: '',
-            password: '',
-          });
-          this.successMessage.set(`Photographer "${created.fullName}" created.`);
           this.isSaving.set(false);
+          this.closeAddDrawer();
+          this.successMessage.set(`Photographer "${created.fullName}" created.`);
+          setTimeout(() => this.successMessage.set(''), 3000);
         },
         error: (err) => {
           this.isSaving.set(false);
-          this.handleError(err, 'Failed to create photographer');
+          this.handleError(err, 'Failed to create photographer', true);
         },
       });
   }
 
-  deletePhotographer(photographer: PhotographerSummary) {
+  deletePhotographer(photographer: PhotographerSummary, event?: Event) {
+    event?.stopPropagation();
     this.error.set('');
     this.successMessage.set('');
 
@@ -127,13 +165,69 @@ export class Photographers implements OnInit {
         this.overview.update((curr) =>
           curr ? { ...curr, photographers: Math.max(0, curr.photographers - 1) } : curr,
         );
+        if (this.selectedPhotographer()?.id === photographer.id) {
+          this.closeDetailsDrawer();
+        }
         this.successMessage.set('Photographer removed.');
+        setTimeout(() => this.successMessage.set(''), 3000);
       },
       error: (err) => this.handleError(err, 'Failed to delete photographer'),
     });
   }
 
-  private handleError(err: unknown, fallback: string) {
+  openDetailsDrawer(photographer: PhotographerSummary) {
+    this.selectedPhotographer.set(photographer);
+    this.photographerDetails.set(null);
+    this.detailsError.set('');
+    this.activeDetailTab.set('events');
+    this.isLoadingDetails.set(true);
+
+    this.adminService.getPhotographerDetails(photographer.id).subscribe({
+      next: (details) => {
+        this.photographerDetails.set(details);
+        this.isLoadingDetails.set(false);
+      },
+      error: (err) => {
+        const httpErr = err as { status?: number; error?: { error?: string } };
+        if (httpErr.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.detailsError.set(httpErr.error?.error || 'Failed to load photographer details.');
+        this.isLoadingDetails.set(false);
+      },
+    });
+  }
+
+  closeDetailsDrawer() {
+    this.selectedPhotographer.set(null);
+    this.photographerDetails.set(null);
+    this.detailsError.set('');
+    this.isLoadingDetails.set(false);
+  }
+
+  serviceLabel(service: EventServiceType): string {
+    return EVENT_SERVICE_OPTIONS.find((opt) => opt.value === service)?.label ?? service;
+  }
+
+  galleryBadgeClass(status: ShootStatus): string {
+    switch (status) {
+      case 'PAID':
+      case 'HANDOVER_TO_CLIENT':
+      case 'APPROVED':
+        return 'ea-badge ea-badge--success';
+      case 'SELECTION_OPEN':
+      case 'SELECTION_SUBMITTED':
+      case 'ALBUM_PROOF_READY':
+      case 'ALBUM_HARDCOPY_READY':
+        return 'ea-badge ea-badge--primary';
+      default:
+        return 'ea-badge ea-badge--neutral';
+    }
+  }
+
+  private handleError(err: unknown, fallback: string, targetForm = false) {
     const httpErr = err as {
       status?: number;
       error?: { error?: string; details?: { message?: string }[] };
@@ -143,7 +237,12 @@ export class Photographers implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    this.error.set(httpErr.error?.details?.[0]?.message || httpErr.error?.error || fallback);
+    const message = httpErr.error?.details?.[0]?.message || httpErr.error?.error || fallback;
+    if (targetForm) {
+      this.formError.set(message);
+    } else {
+      this.error.set(message);
+    }
     this.isLoading.set(false);
   }
 }

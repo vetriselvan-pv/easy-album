@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import { EventServiceType } from './event.service';
+import { ShootStatus } from './gallery.service';
 
 export interface AdminOverview {
   photographers: number;
@@ -21,7 +23,48 @@ export interface PhotographerSummary {
   clientCount: number;
   eventCount: number;
   shootCount: number;
+  photoCount?: number;
   createdAt?: string;
+}
+
+export interface PhotographerClientItem {
+  id: string;
+  name: string;
+  phoneNumber?: string;
+  email?: string;
+  address?: string;
+  loginEnabled: boolean;
+  createdAt?: string;
+}
+
+export interface PhotographerEventItem {
+  id: string;
+  eventName: string;
+  clientName?: string;
+  eventDate: string;
+  eventLocation: string;
+  eventContact: string;
+  feeAmount: number;
+  services: EventServiceType[];
+}
+
+export interface PhotographerGalleryItem {
+  id: string;
+  title: string;
+  clientName: string;
+  eventId?: string;
+  status: ShootStatus;
+  selectionLimit: number;
+  expiresAt: string;
+  photoCount: number;
+  createdAt?: string;
+}
+
+export interface PhotographerDetailsResponse {
+  photographer: PhotographerSummary;
+  clients: PhotographerClientItem[];
+  events: PhotographerEventItem[];
+  galleries: PhotographerGalleryItem[];
 }
 
 export interface CreatePhotographerRequest {
@@ -44,6 +87,12 @@ export class AdminService {
 
   getPhotographers(): Observable<PhotographerSummary[]> {
     return this.api.get<PhotographerSummary[]>('/admin/photographers');
+  }
+
+  getPhotographerDetails(userId: string): Observable<PhotographerDetailsResponse> {
+    return this.api.get<PhotographerDetailsResponse>(
+      `/admin/photographers/${encodeURIComponent(userId)}/details`,
+    );
   }
 
   createPhotographer(payload: CreatePhotographerRequest): Observable<PhotographerSummary> {

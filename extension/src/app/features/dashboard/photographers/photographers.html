@@ -1,141 +1,472 @@
 <div class="ea-page space-y-6">
+  <!-- Action Toolbar -->
+  <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <p class="ea-body-sm text-ea-on-surface-variant">
+      Super Admin control center for studio accounts.
+    </p>
+
+    <button
+      type="button"
+      class="ea-btn ea-btn--primary self-start sm:self-auto"
+      (click)="openAddDrawer()">
+      <span class="ea-icon text-[18px]" aria-hidden="true">person_add</span>
+      <span>Add Photographer</span>
+    </button>
+  </section>
+
+  @if (error()) {
+    <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
+      {{ error() }}
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- 6 KPI Cards Row -->
   @if (overview(); as stats) {
-    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+    <section aria-label="Platform overview metrics" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 items-stretch">
       <article class="ea-kpi-card p-4">
         <span class="ea-kpi-card__label">Photographers</span>
-        <span class="ea-kpi-card__value text-ea-primary">{{ stats.photographers }}</span>
+        <span class="ea-kpi-card__value text-ea-primary ea-tabular">{{ stats.photographers }}</span>
       </article>
       <article class="ea-kpi-card p-4">
         <span class="ea-kpi-card__label">Customers</span>
-        <span class="ea-kpi-card__value">{{ stats.customers }}</span>
+        <span class="ea-kpi-card__value ea-tabular">{{ stats.customers }}</span>
       </article>
       <article class="ea-kpi-card p-4">
         <span class="ea-kpi-card__label">Clients</span>
-        <span class="ea-kpi-card__value">{{ stats.clients }}</span>
+        <span class="ea-kpi-card__value ea-tabular">{{ stats.clients }}</span>
       </article>
       <article class="ea-kpi-card p-4">
         <span class="ea-kpi-card__label">Events</span>
-        <span class="ea-kpi-card__value">{{ stats.events }}</span>
+        <span class="ea-kpi-card__value ea-tabular">{{ stats.events }}</span>
       </article>
       <article class="ea-kpi-card p-4">
         <span class="ea-kpi-card__label">Galleries</span>
-        <span class="ea-kpi-card__value">{{ stats.shoots }}</span>
+        <span class="ea-kpi-card__value ea-tabular">{{ stats.shoots }}</span>
       </article>
       <article class="ea-kpi-card p-4">
         <span class="ea-kpi-card__label">Photos</span>
-        <span class="ea-kpi-card__value">{{ stats.photos }}</span>
+        <span class="ea-kpi-card__value ea-tabular">{{ stats.photos }}</span>
       </article>
     </section>
   }
 
-  <div class="grid lg:grid-cols-12 gap-6 items-start">
-    <!-- Create Photographer Form -->
-    <section class="lg:col-span-4 ea-card space-y-5">
-      <div>
-        <h2 class="ea-headline-sm text-ea-on-surface">Add Photographer</h2>
-        <p class="ea-body-sm text-ea-on-surface-variant mt-0.5">Super Admin control center for studio accounts.</p>
+  <!-- Full-Width All Photographers Table -->
+  <section aria-labelledby="all-pg-heading" class="ea-table-wrap">
+    <div class="px-5 py-4 border-b border-ea-outline-variant flex items-center justify-between gap-3">
+      <h2 id="all-pg-heading" class="ea-headline-sm text-ea-on-surface">All Photographers</h2>
+      <span class="ea-badge ea-badge--neutral ea-tabular">{{ photographers().length }} total</span>
+    </div>
+
+    @if (isLoading()) {
+      <div class="ea-empty-state">
+        <p class="ea-body-md text-ea-on-surface-variant">Loading photographers...</p>
       </div>
-
-      <form class="space-y-4" novalidate (submit)="onSubmit($event)">
-        <div class="ea-field">
-          <label for="pgFullName" class="ea-label">Full Name *</label>
-          <input id="pgFullName" [formField]="createForm.fullName" type="text" class="ea-input" placeholder="Arun Studio">
+    } @else if (photographers().length === 0) {
+      <div class="ea-empty-state">
+        <div class="w-12 h-12 rounded-full bg-ea-surface-low text-ea-on-surface-variant flex items-center justify-center">
+          <span class="ea-icon text-[28px]" aria-hidden="true">photo_camera</span>
         </div>
-
-        <div class="ea-field">
-          <label for="pgStudioName" class="ea-label">Studio Name</label>
-          <input id="pgStudioName" [formField]="createForm.studioName" type="text" class="ea-input" placeholder="Arun Photography">
+        <p class="ea-empty-state__title">No photographers yet</p>
+        <p class="ea-empty-state__description">
+          Click Add Photographer to onboard your first studio account.
+        </p>
+        <div class="ea-empty-state__actions">
+          <button type="button" class="ea-btn ea-btn--primary" (click)="openAddDrawer()">
+            <span class="ea-icon text-[18px]" aria-hidden="true">person_add</span>
+            <span>Add Photographer</span>
+          </button>
         </div>
-
-        <div class="ea-field">
-          <label for="pgPhone" class="ea-label">Mobile Number</label>
-          <input id="pgPhone" [formField]="createForm.phoneNumber" type="tel" class="ea-input ea-tabular" placeholder="9876543210">
-        </div>
-
-        <div class="ea-field">
-          <label for="pgEmail" class="ea-label">Email</label>
-          <input id="pgEmail" [formField]="createForm.email" type="email" class="ea-input" placeholder="studio@example.com">
-        </div>
-
-        <div class="ea-field">
-          <label for="pgPassword" class="ea-label">Password *</label>
-          <input id="pgPassword" [formField]="createForm.password" type="password" autocomplete="new-password" class="ea-input" placeholder="Minimum 10 characters">
-        </div>
-
-        @if (error()) {
-          <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">{{ error() }}</div>
-        }
-
-        @if (successMessage()) {
-          <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">{{ successMessage() }}</div>
-        }
-
-        <button type="submit" [disabled]="createForm().invalid() || isSaving()" class="ea-btn ea-btn--primary ea-btn--block">
-          {{ isSaving() ? 'Creating...' : 'Create Photographer' }}
-        </button>
-      </form>
-    </section>
-
-    <!-- Photographers Directory Table -->
-    <section class="lg:col-span-8 ea-table-wrap">
-      <div class="px-5 py-4 border-b border-ea-outline-variant flex items-center justify-between">
-        <h2 class="ea-title-md text-ea-on-surface">All Photographers</h2>
-        <span class="ea-badge ea-badge--neutral ea-tabular">{{ photographers().length }} total</span>
       </div>
-
-      @if (isLoading()) {
-        <div class="ea-empty-state">
-          <p class="ea-body-md text-ea-on-surface-variant">Loading photographers...</p>
-        </div>
-      } @else if (photographers().length === 0) {
-        <div class="ea-empty-state">
-          <p class="ea-empty-state__title">No photographers created yet</p>
-          <p class="ea-empty-state__description">Add your first photographer using the form.</p>
-        </div>
-      } @else {
+    } @else {
+      <div class="overflow-x-auto">
         <table class="ea-table ea-table--interactive">
           <thead>
             <tr>
-              <th>Studio</th>
-              <th>Contact</th>
-              <th>Activity</th>
-              <th class="ea-table__numeric">Action</th>
+              <th scope="col">Studio</th>
+              <th scope="col">Contact</th>
+              <th scope="col">Activity</th>
+              <th scope="col" class="ea-table__numeric">Action</th>
             </tr>
           </thead>
           <tbody>
             @for (pg of photographers(); track pg.id) {
-              <tr>
+              <tr
+                class="cursor-pointer"
+                tabindex="0"
+                (click)="openDetailsDrawer(pg)"
+                (keydown.enter)="openDetailsDrawer(pg)">
                 <td>
-                  <div class="font-semibold text-ea-on-surface">{{ pg.studioName || pg.fullName || 'Photographer' }}</div>
-                  @if (pg.studioName && pg.fullName) {
-                    <div class="ea-body-sm text-ea-on-surface-variant">{{ pg.fullName }}</div>
-                  }
+                  <div class="flex flex-col">
+                    <span class="ea-title-md text-ea-primary hover:underline">{{ pg.studioName || pg.fullName || 'Photographer' }}</span>
+                    @if (pg.studioName && pg.fullName) {
+                      <span class="ea-body-sm text-ea-on-surface-variant">{{ pg.fullName }}</span>
+                    }
+                  </div>
                 </td>
-                <td class="ea-body-sm text-ea-on-surface-variant ea-tabular">
+                <td class="ea-body-sm text-ea-on-surface ea-tabular">
                   @if (pg.phoneNumber) {
                     <div class="ea-mono-sm text-ea-on-surface">{{ pg.phoneNumber }}</div>
                   }
                   @if (pg.email) {
-                    <div>{{ pg.email }}</div>
+                    <div class="text-ea-on-surface-variant">{{ pg.email }}</div>
+                  }
+                  @if (!pg.phoneNumber && !pg.email) {
+                    <span class="text-ea-on-surface-variant">—</span>
                   }
                 </td>
                 <td>
-                  <div class="flex flex-wrap gap-1.5">
-                    <span class="ea-badge ea-badge--primary">{{ pg.clientCount }} clients</span>
-                    <span class="ea-badge ea-badge--neutral">{{ pg.eventCount }} events</span>
-                    <span class="ea-badge ea-badge--neutral">{{ pg.shootCount }} galleries</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="ea-badge ea-badge--primary ea-tabular">{{ pg.clientCount }} clients</span>
+                    <span class="ea-badge ea-badge--neutral ea-tabular">{{ pg.eventCount }} events</span>
+                    <span class="ea-badge ea-badge--neutral ea-tabular">{{ pg.shootCount }} galleries</span>
                   </div>
                 </td>
                 <td class="ea-table__numeric">
-                  <button type="button" (click)="deletePhotographer(pg)" class="ea-btn ea-btn--danger ea-btn--sm">
-                    Delete
-                  </button>
+                  <div class="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      (click)="$event.stopPropagation(); openDetailsDrawer(pg)"
+                      class="ea-btn ea-btn--secondary ea-btn--sm">
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deletePhotographer(pg, $event)"
+                      class="ea-btn ea-btn--danger ea-btn--sm">
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
+    }
+  </section>
+
+  <!-- Slide-Over Add Photographer Drawer -->
+  <app-drawer
+    [open]="isDrawerOpen()"
+    title="Add Photographer"
+    subtitle="Super Admin control center for studio accounts."
+    maxWidth="512px"
+    (closed)="closeAddDrawer()">
+    <form id="add-photographer-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4" novalidate (submit)="onSubmit($event)">
+      <div class="ea-field">
+        <label for="pgFullName" class="ea-label">Full Name *</label>
+        <input
+          id="pgFullName"
+          [formField]="createForm.fullName"
+          type="text"
+          class="ea-input"
+          placeholder="Arun Studio">
+        @if (createForm.fullName().touched() && createForm.fullName().invalid()) {
+          <p class="ea-error-text">Full name is required.</p>
+        }
+      </div>
+
+      <div class="ea-field">
+        <label for="pgStudioName" class="ea-label">Studio Name</label>
+        <input
+          id="pgStudioName"
+          [formField]="createForm.studioName"
+          type="text"
+          class="ea-input"
+          placeholder="Arun Photography">
+      </div>
+
+      <div class="ea-field">
+        <label for="pgPhone" class="ea-label">Mobile Number</label>
+        <input
+          id="pgPhone"
+          [formField]="createForm.phoneNumber"
+          type="tel"
+          class="ea-input ea-tabular"
+          placeholder="9876543210">
+      </div>
+
+      <div class="ea-field">
+        <label for="pgEmail" class="ea-label">Email</label>
+        <input
+          id="pgEmail"
+          [formField]="createForm.email"
+          type="email"
+          class="ea-input"
+          placeholder="studio@arunphotography.in">
+        @if (createForm.email().touched() && createForm.email().invalid()) {
+          <p class="ea-error-text">Enter a valid email address.</p>
+        }
+      </div>
+
+      <div class="ea-field sm:col-span-2">
+        <label for="pgPassword" class="ea-label">Password *</label>
+        <div class="relative">
+          <input
+            id="pgPassword"
+            [formField]="createForm.password"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="new-password"
+            class="ea-input pr-10"
+            placeholder="Minimum 10 characters">
+          <button
+            type="button"
+            class="absolute inset-y-0 right-0 px-3 flex items-center text-ea-on-surface-variant hover:text-ea-on-surface"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="togglePasswordVisibility()">
+            <span class="ea-icon text-[18px]" aria-hidden="true">
+              {{ showPassword() ? 'visibility_off' : 'visibility' }}
+            </span>
+          </button>
+        </div>
+        @if (createForm.password().touched() && createForm.password().invalid()) {
+          <p class="ea-error-text">Password must be at least 10 characters.</p>
+        }
+      </div>
+
+      @if (formError()) {
+        <div class="sm:col-span-2 p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
+          {{ formError() }}
+        </div>
       }
-    </section>
-  </div>
+    </form>
+
+    <div drawerFooter class="flex items-center justify-end gap-3">
+      <button type="button" class="ea-btn ea-btn--secondary" (click)="closeAddDrawer()">
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="add-photographer-form"
+        class="ea-btn ea-btn--primary"
+        [disabled]="createForm().invalid() || isSaving()">
+        {{ isSaving() ? 'Creating...' : 'Create Photographer' }}
+      </button>
+    </div>
+  </app-drawer>
+
+  <!-- Slide-Over Photographer Details Drawer (Events, Clients, Galleries) -->
+  <app-drawer
+    [open]="selectedPhotographer() !== null"
+    [title]="selectedPhotographer()?.studioName || selectedPhotographer()?.fullName || 'Photographer Details'"
+    [subtitle]="(selectedPhotographer()?.fullName ? selectedPhotographer()!.fullName + ' · ' : '') + (selectedPhotographer()?.phoneNumber || selectedPhotographer()?.email || '')"
+    maxWidth="760px"
+    (closed)="closeDetailsDrawer()">
+    @if (detailsError()) {
+      <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
+        {{ detailsError() }}
+      </div>
+    } @else if (isLoadingDetails()) {
+      <div class="ea-empty-state">
+        <p class="ea-body-md text-ea-on-surface-variant">Loading photographer records...</p>
+      </div>
+    } @else if (photographerDetails(); as details) {
+      <div class="space-y-5">
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-md bg-ea-surface-low border border-ea-outline-variant">
+            <span class="ea-label-sm text-ea-on-surface-variant block">Events</span>
+            <span class="ea-headline-sm text-ea-on-surface ea-tabular">{{ details.events.length }}</span>
+          </div>
+          <div class="p-3 rounded-md bg-ea-surface-low border border-ea-outline-variant">
+            <span class="ea-label-sm text-ea-on-surface-variant block">Clients</span>
+            <span class="ea-headline-sm text-ea-on-surface ea-tabular">{{ details.clients.length }}</span>
+          </div>
+          <div class="p-3 rounded-md bg-ea-surface-low border border-ea-outline-variant">
+            <span class="ea-label-sm text-ea-on-surface-variant block">Galleries</span>
+            <span class="ea-headline-sm text-ea-on-surface ea-tabular">{{ details.galleries.length }}</span>
+          </div>
+          <div class="p-3 rounded-md bg-ea-surface-low border border-ea-outline-variant">
+            <span class="ea-label-sm text-ea-on-surface-variant block">Photos</span>
+            <span class="ea-headline-sm text-ea-primary ea-tabular">{{ details.photographer.photoCount ?? 0 }}</span>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-ea-outline-variant pb-3" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeDetailTab() === 'events'"
+            class="ea-btn ea-btn--sm"
+            [class]="activeDetailTab() === 'events' ? 'ea-btn--primary' : 'ea-btn--secondary'"
+            (click)="activeDetailTab.set('events')">
+            <span class="ea-icon text-[16px]" aria-hidden="true">event</span>
+            <span>Events ({{ details.events.length }})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeDetailTab() === 'clients'"
+            class="ea-btn ea-btn--sm"
+            [class]="activeDetailTab() === 'clients' ? 'ea-btn--primary' : 'ea-btn--secondary'"
+            (click)="activeDetailTab.set('clients')">
+            <span class="ea-icon text-[16px]" aria-hidden="true">group</span>
+            <span>Clients ({{ details.clients.length }})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeDetailTab() === 'galleries'"
+            class="ea-btn ea-btn--sm"
+            [class]="activeDetailTab() === 'galleries' ? 'ea-btn--primary' : 'ea-btn--secondary'"
+            (click)="activeDetailTab.set('galleries')">
+            <span class="ea-icon text-[16px]" aria-hidden="true">photo_library</span>
+            <span>Galleries ({{ details.galleries.length }})</span>
+          </button>
+        </div>
+
+        <!-- Events Tab -->
+        @if (activeDetailTab() === 'events') {
+          @if (details.events.length === 0) {
+            <div class="p-8 text-center rounded-md bg-ea-surface-low border border-ea-outline-variant ea-body-sm text-ea-on-surface-variant">
+              No events created by this photographer yet.
+            </div>
+          } @else {
+            <div class="space-y-3">
+              @for (ev of details.events; track ev.id) {
+                <div class="p-4 rounded-md bg-ea-surface-lowest border border-ea-outline-variant space-y-2">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h3 class="ea-title-md text-ea-on-surface">{{ ev.eventName }}</h3>
+                      <p class="ea-body-sm text-ea-on-surface-variant ea-tabular">
+                        @if (ev.clientName) {
+                          <span>{{ ev.clientName }} · </span>
+                        }
+                        <span>{{ ev.eventDate | date:'mediumDate':'UTC' }} · </span>
+                        <span>{{ ev.eventLocation }}</span>
+                      </p>
+                    </div>
+                    <span class="ea-title-md text-ea-primary ea-tabular">₹{{ ev.feeAmount | number:'1.2-2' }}</span>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ea-outline-variant">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      @for (service of ev.services; track service) {
+                        <span class="ea-badge ea-badge--primary">{{ serviceLabel(service) }}</span>
+                      }
+                      @if (ev.services.length === 0) {
+                        <span class="ea-body-sm text-ea-on-surface-variant">Contact: {{ ev.eventContact }}</span>
+                      }
+                    </div>
+                    <a
+                      [routerLink]="['/dashboard/events', ev.id, 'photos']"
+                      (click)="closeDetailsDrawer()"
+                      class="ea-btn ea-btn--secondary ea-btn--sm">
+                      View Photos
+                    </a>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- Clients Tab -->
+        @if (activeDetailTab() === 'clients') {
+          @if (details.clients.length === 0) {
+            <div class="p-8 text-center rounded-md bg-ea-surface-low border border-ea-outline-variant ea-body-sm text-ea-on-surface-variant">
+              No clients added by this photographer yet.
+            </div>
+          } @else {
+            <div class="overflow-x-auto rounded-md border border-ea-outline-variant">
+              <table class="ea-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Contact</th>
+                    <th scope="col">Address</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (client of details.clients; track client.id) {
+                    <tr>
+                      <td class="font-semibold text-ea-on-surface whitespace-nowrap">{{ client.name }}</td>
+                      <td class="ea-body-sm ea-tabular">
+                        @if (client.phoneNumber) {
+                          <div class="ea-mono-sm text-ea-on-surface">{{ client.phoneNumber }}</div>
+                        }
+                        @if (client.email) {
+                          <div class="text-ea-on-surface-variant">{{ client.email }}</div>
+                        }
+                        @if (!client.phoneNumber && !client.email) {
+                          <span class="text-ea-on-surface-variant">—</span>
+                        }
+                      </td>
+                      <td class="ea-body-sm text-ea-on-surface-variant">{{ client.address || '—' }}</td>
+                      <td>
+                        <span [class]="client.loginEnabled ? 'ea-badge ea-badge--success' : 'ea-badge ea-badge--neutral'">
+                          {{ client.loginEnabled ? 'Active' : 'Pending' }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+
+        <!-- Galleries Tab -->
+        @if (activeDetailTab() === 'galleries') {
+          @if (details.galleries.length === 0) {
+            <div class="p-8 text-center rounded-md bg-ea-surface-low border border-ea-outline-variant ea-body-sm text-ea-on-surface-variant">
+              No galleries created by this photographer yet.
+            </div>
+          } @else {
+            <div class="space-y-3">
+              @for (gal of details.galleries; track gal.id) {
+                <div class="p-4 rounded-md bg-ea-surface-lowest border border-ea-outline-variant space-y-2">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h3 class="ea-title-md text-ea-on-surface">{{ gal.title }}</h3>
+                      <p class="ea-body-sm text-ea-on-surface-variant ea-tabular">
+                        {{ gal.clientName }} · {{ gal.photoCount }} {{ gal.photoCount === 1 ? 'photo' : 'photos' }} · Limit {{ gal.selectionLimit }}
+                      </p>
+                    </div>
+                    <span [class]="galleryBadgeClass(gal.status)">{{ shootStatusLabel(gal.status) }}</span>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ea-outline-variant ea-body-sm">
+                    <span class="text-ea-on-surface-variant ea-tabular">
+                      Expires {{ gal.expiresAt | date:'mediumDate':'UTC' }}
+                    </span>
+                    <div class="flex items-center gap-2">
+                      @if (gal.eventId) {
+                        <a
+                          [routerLink]="['/dashboard/events', gal.eventId, 'photos']"
+                          (click)="closeDetailsDrawer()"
+                          class="ea-btn ea-btn--secondary ea-btn--sm">
+                          View Photos
+                        </a>
+                      }
+                      <a
+                        [routerLink]="['/dashboard/upload', gal.id]"
+                        (click)="closeDetailsDrawer()"
+                        class="ea-btn ea-btn--secondary ea-btn--sm">
+                        Manage
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+
+    <div drawerFooter class="flex items-center justify-end">
+      <button type="button" class="ea-btn ea-btn--secondary" (click)="closeDetailsDrawer()">
+        Close
+      </button>
+    </div>
+  </app-drawer>
 </div>
