@@ -101,6 +101,12 @@
                       Upload Photos
                     </a>
                   }
+                  @if (isSelectionCompleted(gallery.status)) {
+                    <button type="button" (click)="openSelectedFilesModal(gallery)"
+                      class="px-4 py-2 bg-brand-primary hover:bg-brand-primaryHover text-white rounded-xl shadow-sm text-sm font-medium transition-colors">
+                      Selected Files
+                    </button>
+                  }
                   <button type="button" (click)="openEditGalleryDrawer(gallery)"
                     class="px-4 py-2 bg-brand-white hover:bg-brand-soft text-brand-primary border border-brand-dark rounded-xl text-sm font-medium transition-colors">
                     Update Gallery
@@ -134,6 +140,12 @@
                 class="text-xs font-medium text-brand-primary hover:underline">
                 Upload More
               </a>
+            }
+            @if (isSelectionCompleted(gallery.status)) {
+              <button type="button" (click)="openSelectedFilesModal(gallery)"
+                class="text-xs font-medium text-brand-primary hover:underline">
+                Selected Files
+              </button>
             }
             <button type="button" (click)="openEditGalleryDrawer(gallery)"
               class="text-xs font-medium text-brand-accent hover:text-brand-primary hover:underline">
@@ -240,4 +252,10 @@
     (saveGallery)="handleCreateGallery($event)"
     (updateGallery)="handleUpdateGallery($event)">
   </app-gallery-form-drawer>
+
+  <app-selected-files-modal
+    [open]="selectedFilesShoot() !== null"
+    [shoot]="selectedFilesShoot()"
+    (closed)="closeSelectedFilesModal()">
+  </app-selected-files-modal>
 </div>

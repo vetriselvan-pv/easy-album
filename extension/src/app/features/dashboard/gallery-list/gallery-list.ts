@@ -9,17 +9,19 @@ import {
   ShootStatus,
   getNextShootAction,
   getShootStatusLabel,
+  isSelectionCompletedStatus,
 } from '../../../core/services/gallery.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Client, ClientService } from '../../../core/services/client.service';
 import { EventService, PhotoEvent } from '../../../core/services/event.service';
 import { PaymentService, PaymentSummary } from '../../../core/services/payment.service';
 import { GalleryFormDrawer } from './gallery-form-drawer/gallery-form-drawer';
+import { SelectedFilesModal } from '../selected-files-modal/selected-files-modal';
 import { GalleryFormSubmitPayload } from '../../../core/model/gallery.model';
 
 @Component({
   selector: 'app-gallery-list',
-  imports: [CommonModule, FormsModule, RouterModule, GalleryFormDrawer],
+  imports: [CommonModule, FormsModule, RouterModule, GalleryFormDrawer, SelectedFilesModal],
   templateUrl: './gallery-list.html',
 })
 export class GalleryList implements OnInit {
@@ -33,6 +35,9 @@ export class GalleryList implements OnInit {
   readonly postSelectionOptions = POST_SELECTION_STATUS_OPTIONS;
   readonly statusLabel = getShootStatusLabel;
   readonly nextAction = getNextShootAction;
+  readonly isSelectionCompleted = isSelectionCompletedStatus;
+
+  selectedFilesShoot = signal<Shoot | null>(null);
 
   galleries = signal<Shoot[]>([]);
   clients = signal<Client[]>([]);
@@ -262,6 +267,14 @@ export class GalleryList implements OnInit {
     this.paymentSummary.set(null);
     this.paymentCheckError.set('');
     this.paymentVerifiedManually.set(false);
+  }
+
+  openSelectedFilesModal(shoot: Shoot) {
+    this.selectedFilesShoot.set(shoot);
+  }
+
+  closeSelectedFilesModal() {
+    this.selectedFilesShoot.set(null);
   }
 
   confirmPaymentDone() {

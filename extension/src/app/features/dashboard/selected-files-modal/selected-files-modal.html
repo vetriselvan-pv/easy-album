@@ -1,0 +1,98 @@
+@if (open() && shoot(); as target) {
+  <div class="ea-modal-backdrop" (click)="closed.emit()">
+    <div
+      class="ea-modal max-w-xl space-y-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Selected Photo Filenames"
+      (click)="$event.stopPropagation()">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h3 class="ea-headline-md text-ea-on-surface">Selected Photo Files</h3>
+          <p class="ea-body-sm text-ea-on-surface-variant mt-1 truncate">
+            {{ target.title }} · {{ target.clientName }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ea-btn ea-btn--icon"
+          aria-label="Close"
+          (click)="closed.emit()">
+          <span class="ea-icon text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      @if (error()) {
+        <div class="p-3 rounded bg-ea-error-container border border-ea-error/25 text-ea-error ea-body-sm">
+          {{ error() }}
+        </div>
+      }
+
+      @if (feedback()) {
+        <div class="p-3 rounded bg-ea-success-container border border-ea-success/25 text-ea-success ea-body-sm">
+          {{ feedback() }}
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="p-6 rounded bg-ea-surface-low border border-ea-outline-variant text-center ea-body-sm text-ea-on-surface-variant">
+          Loading selected filenames...
+        </div>
+      } @else if (fileCount() === 0 && !error()) {
+        <div class="p-6 rounded bg-ea-surface-low border border-ea-outline-variant text-center ea-body-sm text-ea-on-surface-variant">
+          No photos have been selected for this gallery yet.
+        </div>
+      } @else if (fileCount() > 0) {
+        <div class="flex items-center justify-between gap-3">
+          <span class="ea-badge ea-badge--primary ea-tabular">
+            {{ fileCount() }} {{ fileCount() === 1 ? 'file' : 'files' }} selected
+          </span>
+          <span class="ea-body-sm text-ea-on-surface-variant">
+            Use the downloaded list with your folder script to move album photos.
+          </span>
+        </div>
+
+        <div class="max-h-60 overflow-y-auto rounded bg-ea-surface-low border border-ea-outline-variant p-3">
+          <ul class="space-y-1">
+            @for (name of filenames(); track $index) {
+              <li class="ea-mono-sm text-ea-on-surface select-all">{{ name }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-ea-outline-variant">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="ea-btn ea-btn--primary ea-btn--sm"
+            [disabled]="isLoading() || fileCount() === 0"
+            (click)="downloadTxt()">
+            <span class="ea-icon text-[16px]" aria-hidden="true">download</span>
+            <span>Download .txt</span>
+          </button>
+          <button
+            type="button"
+            class="ea-btn ea-btn--secondary ea-btn--sm"
+            [disabled]="isLoading() || fileCount() === 0"
+            (click)="downloadCsv()">
+            <span class="ea-icon text-[16px]" aria-hidden="true">table_view</span>
+            <span>Download .csv</span>
+          </button>
+          <button
+            type="button"
+            class="ea-btn ea-btn--secondary ea-btn--sm"
+            [disabled]="isLoading() || fileCount() === 0"
+            (click)="copyFilenames()">
+            <span class="ea-icon text-[16px]" aria-hidden="true">content_copy</span>
+            <span>Copy List</span>
+          </button>
+        </div>
+
+        <button type="button" class="ea-btn ea-btn--secondary ea-btn--sm" (click)="closed.emit()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+}

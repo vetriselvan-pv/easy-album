@@ -121,11 +121,20 @@
           </div>
 
           <div class="ea-card__footer flex-wrap gap-2 justify-between">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <a [routerLink]="['/dashboard/upload', gallery.id]" class="ea-btn ea-btn--secondary ea-btn--sm">
                 <span class="ea-icon text-[16px]" aria-hidden="true">upload</span>
                 <span>Manage</span>
               </a>
+              @if (isSelectionCompleted(gallery.status)) {
+                <button
+                  type="button"
+                  (click)="openSelectedFilesModal(gallery)"
+                  class="ea-btn ea-btn--secondary ea-btn--sm">
+                  <span class="ea-icon text-[15px]" aria-hidden="true">download</span>
+                  <span>Selected Files</span>
+                </button>
+              }
               <button
                 type="button"
                 (click)="copyLink(gallery.shareToken)"
@@ -161,6 +170,13 @@
     (closed)="closeDrawer()"
     (saveGallery)="handleCreateGallery($event)">
   </app-gallery-form-drawer>
+
+  <!-- Selected Photo Filenames Export Modal -->
+  <app-selected-files-modal
+    [open]="selectedFilesShoot() !== null"
+    [shoot]="selectedFilesShoot()"
+    (closed)="closeSelectedFilesModal()">
+  </app-selected-files-modal>
 
   <!-- Payment Check Modal before marking as Payment Done -->
   @if (paymentModalShoot(); as shoot) {

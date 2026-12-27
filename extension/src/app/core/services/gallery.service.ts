@@ -36,6 +36,24 @@ export function getShootStatusLabel(status: ShootStatus): string {
   return SHOOT_STATUS_LABELS[status] ?? status.replaceAll('_', ' ');
 }
 
+export function isSelectionCompletedStatus(status: ShootStatus): boolean {
+  return (
+    status === 'SELECTION_SUBMITTED' ||
+    status === 'ALBUM_PROOF_READY' ||
+    status === 'ALBUM_HARDCOPY_READY' ||
+    status === 'HANDOVER_TO_CLIENT' ||
+    status === 'APPROVED' ||
+    status === 'PAID'
+  );
+}
+
+export interface ShootSelectionExportResponse {
+  shootId: string;
+  photoIds: string[];
+  filenames: string[];
+  csv: string;
+}
+
 export function getNextShootAction(
   status: ShootStatus,
 ): { status: ShootStatus; label: string } | null {
@@ -244,6 +262,12 @@ export class GalleryService {
   getEventPhotos(eventId: string, page = 1, limit = 12): Observable<EventPhotosResponse> {
     return this.api.get<EventPhotosResponse>(
       `/photos/events/${eventId}?page=${page}&limit=${limit}`,
+    );
+  }
+
+  getShootSelections(shootId: string): Observable<ShootSelectionExportResponse> {
+    return this.api.get<ShootSelectionExportResponse>(
+      `/selections/shoots/${encodeURIComponent(shootId)}`,
     );
   }
 

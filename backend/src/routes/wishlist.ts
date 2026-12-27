@@ -113,7 +113,9 @@ const wishlistRoutes: FastifyPluginAsync = async (fastify) => {
       _id: { $in: selection?.photoIds ?? [] },
       shootId,
       uploadStatus: 'UPLOADED',
-    }).select('fileName');
+    })
+      .select('fileName')
+      .sort({ sortOrder: 1, createdAt: 1, fileName: 1 });
     return {
       shootId,
       photoIds: photos.map((photo) => photo.id),

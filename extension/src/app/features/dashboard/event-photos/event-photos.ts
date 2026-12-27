@@ -22,16 +22,18 @@ import {
   Shoot,
   ShootStatus,
   getShootStatusLabel,
+  isSelectionCompletedStatus,
 } from '../../../core/services/gallery.service';
 import {
   GalleryFormSubmitPayload,
   GalleryUpdateSubmitPayload,
 } from '../../../core/model/gallery.model';
 import { GalleryFormDrawer } from '../gallery-list/gallery-form-drawer/gallery-form-drawer';
+import { SelectedFilesModal } from '../selected-files-modal/selected-files-modal';
 
 @Component({
   selector: 'app-event-photos',
-  imports: [CommonModule, RouterModule, GalleryFormDrawer],
+  imports: [CommonModule, RouterModule, GalleryFormDrawer, SelectedFilesModal],
   templateUrl: './event-photos.html',
 })
 export class EventPhotos implements OnInit {
@@ -335,6 +337,17 @@ export class EventPhotos implements OnInit {
   }
 
   readonly statusLabel = getShootStatusLabel;
+  readonly isSelectionCompleted = isSelectionCompletedStatus;
+
+  selectedFilesShoot = signal<Shoot | null>(null);
+
+  openSelectedFilesModal(shoot: Shoot) {
+    this.selectedFilesShoot.set(shoot);
+  }
+
+  closeSelectedFilesModal() {
+    this.selectedFilesShoot.set(null);
+  }
 
   statusBadgeClass(status: ShootStatus): string {
     switch (status) {
