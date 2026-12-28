@@ -1,0 +1,118 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="openMenu()"
+        aria-label="Open navigation"
+      >
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-md ea-m-topbar__title">Studio Settings</h1>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="ea-page">
+    <form class="ea-card ea-settings-card" (submit)="saveChanges($event)" novalidate>
+      <div class="ea-settings-head">
+        <div class="ea-settings-avatar ea-headline-sm" aria-hidden="true">
+          {{ initials() }}
+        </div>
+        <div class="ea-settings-head__copy">
+          <h2 class="ea-headline-sm">{{ displayStudio() }}</h2>
+          <p class="ea-body-sm ea-auth-muted">
+            Brand details appear on client invites and WhatsApp messages.
+          </p>
+        </div>
+      </div>
+
+      <div class="ea-auth-form">
+        <div class="ea-field">
+          <label for="st-studio" class="ea-label-md">Studio Name</label>
+          <input
+            id="st-studio"
+            type="text"
+            class="ea-input"
+            placeholder="Lumière Studio"
+            [formField]="settingsForm.studioName"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="st-owner" class="ea-label-md">Owner Name</label>
+          <input
+            id="st-owner"
+            type="text"
+            class="ea-input"
+            placeholder="Your full name"
+            [formField]="settingsForm.ownerName"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="st-phone" class="ea-label-md">Contact Phone</label>
+          <input
+            id="st-phone"
+            type="tel"
+            class="ea-input ea-tabular"
+            placeholder="+91 98200 11223"
+            [formField]="settingsForm.phoneNumber"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="st-email" class="ea-label-md">Studio Email</label>
+          <input
+            id="st-email"
+            type="email"
+            class="ea-input"
+            placeholder="studio@example.com"
+            [formField]="settingsForm.email"
+          />
+        </div>
+      </div>
+
+      <div class="ea-settings-prefs">
+        <h3 class="ea-title-lg">Preferences</h3>
+
+        <label class="ea-pref-row">
+          <span class="ea-body-sm">Send WhatsApp notification when client submits selection</span>
+          <input
+            type="checkbox"
+            [checked]="whatsappOnSelection()"
+            (change)="whatsappOnSelection.set(!whatsappOnSelection())"
+          />
+        </label>
+
+        <label class="ea-pref-row">
+          <span class="ea-body-sm">Apply subtle studio watermark on preview thumbnails</span>
+          <input
+            type="checkbox"
+            [checked]="watermarkPreviews()"
+            (change)="watermarkPreviews.set(!watermarkPreviews())"
+          />
+        </label>
+
+        <label class="ea-pref-row">
+          <span class="ea-body-sm">Dark mode appearance</span>
+          <input
+            type="checkbox"
+            [checked]="isDark()"
+            (change)="toggleTheme()"
+          />
+        </label>
+      </div>
+
+      <button type="submit" class="ea-btn-primary ea-pay-submit">Save Changes</button>
+    </form>
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>

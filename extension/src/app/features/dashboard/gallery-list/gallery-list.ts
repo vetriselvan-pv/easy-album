@@ -36,6 +36,7 @@ export class GalleryList implements OnInit {
   readonly statusLabel = getShootStatusLabel;
   readonly nextAction = getNextShootAction;
   readonly isSelectionCompleted = isSelectionCompletedStatus;
+  readonly isSuperAdmin = this.authService.isSuperAdmin();
 
   selectedFilesShoot = signal<Shoot | null>(null);
 
@@ -346,6 +347,32 @@ export class GalleryList implements OnInit {
       default:
         return 'ea-badge ea-badge--neutral';
     }
+  }
+
+  deleteGallery(shoot: Shoot) {
+    if (!this.isSuperAdmin) {
+      this.error.set('Only super admin can delete galleries.');
+      return;
+    }
+    if (!confirm(`Delete "${shoot.title}" and all its uploaded photos?`)) {
+      return;
+    }
+    this.error.set('');
+    this.galleryService.deleteShoot(shoot.id).subscribe({
+      next: () => {
+        this.galleries.update((list) => list.filter((g) => g.id !== shoot.id));
+        this.copiedMessage.set(`Gallery "${shoot.title}" deleted.`);
+        setTimeout(() => this.copiedMessage.set(''), 3000);
+      },
+      error: (err) => {
+        if (err.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.error.set(err.error?.error || 'Failed to delete gallery');
+      },
+    });
   }
 
   logout() {

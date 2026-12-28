@@ -311,6 +311,11 @@ export class GalleryService {
     return this.api.post<ConfirmUploadResponse>(`/photos/shoots/${shootId}/${photoId}/confirm`, {});
   }
 
+  // Super Admin only: delete a gallery (shoot), its uploaded photos in R2, and selections.
+  deleteShoot(shootId: string): Observable<void> {
+    return this.api.delete<void>(`/shoots/${shootId}`);
+  }
+
   // Client portal endpoints
   requestClientAccess(shareToken: string, pin: string): Observable<ClientAccessResponse> {
     return this.api.post<ClientAccessResponse>(

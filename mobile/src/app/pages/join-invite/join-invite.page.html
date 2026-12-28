@@ -1,0 +1,311 @@
+<ion-content [fullscreen]="true">
+  <div class="ea-join-shell">
+    <!-- Top Brand Header + State Switcher -->
+    <header class="ea-join-header">
+      <div class="ea-join-header__top">
+        <div class="ea-auth-brand">
+          <div class="ea-auth-brand-icon" aria-hidden="true">
+            <ion-icon name="albums-outline"></ion-icon>
+          </div>
+          <span class="ea-title-lg">Easy Album</span>
+        </div>
+
+        <div class="ea-join-header__right">
+          <span class="ea-badge ea-badge--primary ea-join-pill">
+            <ion-icon name="lock-open-outline" aria-hidden="true"></ion-icon>
+            <span>Client Invite</span>
+          </span>
+          <button
+            type="button"
+            class="ea-icon-btn"
+            (click)="toggleTheme()"
+            [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+          >
+            <ion-icon [name]="isDark() ? 'sunny-outline' : 'moon-outline'"></ion-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- State Switcher (New / Existing / Logged in) -->
+      @if (preview()) {
+        <div class="ea-join-states" role="tablist" aria-label="Join flow">
+          <button
+            type="button"
+            role="tab"
+            class="ea-join-state-btn ea-label-sm"
+            [class.is-active]="viewState() === 'new'"
+            [attr.aria-selected]="viewState() === 'new'"
+            (click)="selectState('new')"
+          >
+            New client
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ea-join-state-btn ea-label-sm"
+            [class.is-active]="viewState() === 'existing'"
+            [attr.aria-selected]="viewState() === 'existing'"
+            (click)="selectState('existing')"
+          >
+            Existing
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ea-join-state-btn ea-label-sm"
+            [class.is-active]="viewState() === 'logged-in'"
+            [attr.aria-selected]="viewState() === 'logged-in'"
+            [disabled]="!auth.hasValidSession()"
+            (click)="selectState('logged-in')"
+          >
+            Logged in
+          </button>
+        </div>
+      }
+    </header>
+
+    <!-- Main Branded Invite Card -->
+    <main class="ea-join-main">
+      @if (isLoading()) {
+        <div class="ea-loading-box">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span class="ea-body-sm ea-auth-muted">Loading invite details...</span>
+        </div>
+      } @else if (loadError()) {
+        <section class="ea-card ea-join-error-card">
+          <div class="ea-join-verified-icon" aria-hidden="true">
+            <ion-icon name="lock-open-outline"></ion-icon>
+          </div>
+          <h1 class="ea-headline-sm">Link unavailable</h1>
+          <p class="ea-body-sm ea-auth-muted">{{ loadError() }}</p>
+          <a routerLink="/login" class="ea-btn-primary ea-join-full-btn">Back to Sign in</a>
+        </section>
+      } @else if (preview(); as info) {
+        <article class="ea-join-card">
+          <!-- Event Hero Banner -->
+          <div class="ea-join-hero">
+            <img
+              src="assets/auth_photography_illustration.jpg"
+              [alt]="heroTitle()"
+              class="ea-join-hero__img"
+            />
+            <div class="ea-join-hero__scrim" aria-hidden="true"></div>
+            <div class="ea-join-hero__copy">
+              <span class="ea-label-sm ea-join-hero__eyebrow">
+                {{ heroStudio() }} invites you
+              </span>
+              <h1 class="ea-headline-md">{{ heroTitle() }}</h1>
+            </div>
+          </div>
+
+          <!-- Event Metadata Strip -->
+          <div class="ea-join-meta">
+            @if (info.eventDate || info.eventLocation) {
+              <div class="ea-join-meta__row">
+                @if (info.eventDate) {
+                  <span class="ea-join-meta__item ea-body-sm">
+                    <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                    <span class="ea-tabular">{{ info.eventDate | date: 'mediumDate' }}</span>
+                  </span>
+                }
+                @if (info.eventLocation) {
+                  <span class="ea-join-meta__item ea-body-sm">
+                    <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                    <span>{{ info.eventLocation }}</span>
+                  </span>
+                }
+              </div>
+            }
+            @if (info.phoneDisplay) {
+              <div>
+                <span class="ea-badge ea-badge--primary ea-join-phone-pill">
+                  <ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>
+                  <span class="ea-tabular">Invited: {{ info.phoneDisplay }}</span>
+                </span>
+              </div>
+            }
+          </div>
+
+          @if (errorMessage()) {
+            <div class="ea-join-error-wrap">
+              <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+                {{ errorMessage() }}
+              </div>
+            </div>
+          }
+
+          <!-- STATE A: New client with temporary default password -->
+          @if (viewState() === 'new') {
+            <form class="ea-join-body" (submit)="submitNewClient($event)" novalidate>
+              <div class="ea-join-callout ea-join-callout--burgundy">
+                <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+                <p class="ea-body-sm">
+                  @if (info.mustChangePassword) {
+                    Enter the temporary default password shared by your photographer and set a
+                    permanent password to access your gallery.
+                  } @else {
+                    Create a permanent password to activate your account and access your gallery.
+                  }
+                </p>
+              </div>
+
+              <div class="ea-field">
+                <label for="join-name" class="ea-label-md">Your Name</label>
+                <input
+                  id="join-name"
+                  type="text"
+                  class="ea-input"
+                  autocomplete="name"
+                  placeholder="Your full name"
+                  [formField]="setPasswordForm.fullName"
+                />
+              </div>
+
+              @if (info.mustChangePassword) {
+                <div class="ea-field">
+                  <label for="join-default-pw" class="ea-label-md">Default Password</label>
+                  <input
+                    id="join-default-pw"
+                    type="text"
+                    class="ea-input ea-mono-sm"
+                    placeholder="From photographer"
+                    [formField]="setPasswordForm.defaultPassword"
+                  />
+                </div>
+              }
+
+              <div class="ea-field">
+                <label for="join-new-pw" class="ea-label-md">New Password (min 12 chars)</label>
+                <input
+                  id="join-new-pw"
+                  type="password"
+                  class="ea-input"
+                  autocomplete="new-password"
+                  placeholder="At least 12 characters"
+                  [formField]="setPasswordForm.newPassword"
+                />
+              </div>
+
+              <div class="ea-field">
+                <label for="join-confirm-pw" class="ea-label-md">Confirm Password</label>
+                <input
+                  id="join-confirm-pw"
+                  type="password"
+                  class="ea-input"
+                  autocomplete="new-password"
+                  placeholder="Re-enter password"
+                  [formField]="setPasswordForm.confirmPassword"
+                />
+              </div>
+
+              <button
+                type="submit"
+                class="ea-btn-primary ea-join-full-btn"
+                [disabled]="isSubmitting()"
+              >
+                @if (isSubmitting()) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <span>
+                    {{ info.mustChangePassword ? 'Set Password & Join' : 'Activate & Join' }}
+                  </span>
+                }
+              </button>
+            </form>
+          }
+
+          <!-- STATE B: Existing user already registered -->
+          @if (viewState() === 'existing') {
+            <form class="ea-join-body" (submit)="submitExistingSignIn($event)" novalidate>
+              <div class="ea-join-callout ea-join-callout--info">
+                <ion-icon name="git-merge-outline" aria-hidden="true"></ion-icon>
+                <p class="ea-body-sm">
+                  We found an existing Easy Album account for this mobile number. Sign in below to
+                  merge this gallery into your account.
+                </p>
+              </div>
+
+              <div class="ea-field">
+                <label for="b-id" class="ea-label-md">Mobile Number or Email</label>
+                <input
+                  id="b-id"
+                  type="text"
+                  class="ea-input ea-tabular"
+                  autocomplete="username"
+                  placeholder="+91 98200 88412"
+                  [formField]="existingForm.identifier"
+                />
+              </div>
+
+              <div class="ea-field">
+                <label for="b-pw" class="ea-label-md">Your Easy Album Password</label>
+                <input
+                  id="b-pw"
+                  type="password"
+                  class="ea-input"
+                  autocomplete="current-password"
+                  placeholder="Enter your existing password"
+                  [formField]="existingForm.password"
+                />
+              </div>
+
+              <button
+                type="submit"
+                class="ea-btn-primary ea-join-full-btn"
+                [disabled]="isSubmitting()"
+              >
+                @if (isSubmitting()) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <span>Sign In &amp; Join</span>
+                }
+              </button>
+            </form>
+          }
+
+          <!-- STATE C: Already logged in -->
+          @if (viewState() === 'logged-in') {
+            <div class="ea-join-body ea-join-centered">
+              <div class="ea-join-verified-icon" aria-hidden="true">
+                <ion-icon name="shield-checkmark-outline"></ion-icon>
+              </div>
+              <div class="ea-join-centered__copy">
+                <h2 class="ea-title-lg">Signed in as {{ signedInLabel() }}</h2>
+                <p class="ea-body-sm ea-auth-muted ea-tabular">
+                  {{ signedInContact() }} · Appears under My Galleries.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="ea-btn-primary ea-join-full-btn"
+                [disabled]="isSubmitting()"
+                (click)="submitAlreadyLoggedIn()"
+              >
+                @if (isSubmitting()) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <span>Join &amp; View Gallery</span>
+                }
+              </button>
+
+              <button
+                type="button"
+                class="ea-auth-link ea-label-md"
+                (click)="switchAccount()"
+              >
+                Switch Account
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </main>
+  </div>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . Secure client access.
+  </div>
+</ion-footer>

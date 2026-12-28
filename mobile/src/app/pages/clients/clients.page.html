@@ -1,0 +1,452 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="openMenu()"
+        aria-label="Open navigation"
+      >
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-md ea-m-topbar__title">Clients</h1>
+    </div>
+
+    <div class="ea-m-topbar__right">
+      <button
+        type="button"
+        class="ea-icon-btn ea-notif-btn"
+        (click)="openNotifications()"
+        [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' unread'"
+      >
+        <ion-icon name="notifications-outline"></ion-icon>
+        @if (notifications.unreadCount() > 0) {
+          <span class="ea-notif-badge ea-tabular">{{ notifications.unreadCount() }}</span>
+          <span class="ea-notif-dot" aria-hidden="true"></span>
+        }
+      </button>
+
+      <button type="button" class="ea-btn-primary ea-m-cta" (click)="openCreateDrawer()">
+        <ion-icon name="person-add-outline"></ion-icon>
+        <span class="ea-label-md">Add Client</span>
+      </button>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="ea-page">
+    <!-- Prominent One-Time Share Access Card -->
+    @if (shareBundle(); as bundle) {
+      <section class="ea-card ea-share-card" aria-label="Share Access Card">
+        <div class="ea-share-card__head">
+          <div class="ea-share-card__lead">
+            <div class="ea-share-card__icon" aria-hidden="true">
+              <ion-icon name="share-social-outline"></ion-icon>
+            </div>
+            <div class="ea-share-card__title">
+              <h2 class="ea-title-lg">Share Access — {{ bundle.clientName }}</h2>
+              <span class="ea-badge ea-badge--primary">
+                {{ shareMode() === 'new' ? 'New user invite' : 'Existing user' }}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="ea-drawer__close"
+            (click)="dismissShareCard()"
+            aria-label="Close share access card"
+          >
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+
+        <!-- Toggle New vs Existing User Share Card -->
+        <div class="ea-share-seg" role="tablist" aria-label="Invite mode">
+          <button
+            type="button"
+            role="tab"
+            class="ea-label-sm"
+            [class.is-active]="shareMode() === 'new'"
+            [attr.aria-selected]="shareMode() === 'new'"
+            (click)="shareMode.set('new')"
+          >
+            New user
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ea-label-sm"
+            [class.is-active]="shareMode() === 'existing'"
+            [attr.aria-selected]="shareMode() === 'existing'"
+            (click)="shareMode.set('existing')"
+          >
+            Existing user
+          </button>
+        </div>
+
+        <p class="ea-body-sm ea-auth-muted ea-share-note">
+          @if (shareMode() === 'new' && bundle.defaultPassword) {
+            Save or send these credentials now. Temporary password is shown only once.
+          } @else {
+            Share this join link so your client can sign in and access their gallery.
+          }
+        </p>
+
+        <div class="ea-cred-box">
+          <div class="ea-cred-box__copy">
+            <span class="ea-label-sm ea-auth-muted">Client Join Link</span>
+            <span class="ea-mono-sm ea-cred-val">{{ bundle.joinUrl }}</span>
+          </div>
+          <button
+            type="button"
+            class="ea-cred-copy ea-label-sm"
+            (click)="copyField('link', bundle.joinUrl)"
+          >
+            <ion-icon
+              [name]="copiedKey() === 'link' ? 'checkmark-outline' : 'copy-outline'"
+            ></ion-icon>
+            <span>{{ copiedKey() === 'link' ? 'Copied!' : 'Copy' }}</span>
+          </button>
+        </div>
+
+        @if (shareMode() === 'new' && bundle.defaultPassword) {
+          <div class="ea-cred-box ea-cred-box--burgundy">
+            <div class="ea-cred-box__copy">
+              <span class="ea-label-sm ea-cred-label-primary">Temporary Password</span>
+              <span class="ea-mono-sm ea-cred-val ea-cred-pw">{{ bundle.defaultPassword }}</span>
+            </div>
+            <button
+              type="button"
+              class="ea-cred-copy ea-label-sm"
+              (click)="copyField('password', bundle.defaultPassword)"
+            >
+              <ion-icon
+                [name]="copiedKey() === 'password' ? 'checkmark-outline' : 'key-outline'"
+              ></ion-icon>
+              <span>{{ copiedKey() === 'password' ? 'Copied!' : 'Copy' }}</span>
+            </button>
+          </div>
+        }
+
+        <div class="ea-share-wa">
+          @if (bundle.phoneNumber) {
+            <span class="ea-body-sm ea-auth-muted">
+              Mobile login ID:
+              <strong class="ea-tabular ea-share-phone">{{ bundle.phoneNumber }}</strong>
+            </span>
+          }
+          <button
+            type="button"
+            class="ea-btn-primary ea-share-wa-btn"
+            (click)="copyWhatsappMessage(bundle)"
+          >
+            <ion-icon
+              [name]="copiedKey() === 'whatsapp' ? 'checkmark-outline' : 'chatbubble-outline'"
+            ></ion-icon>
+            <span class="ea-label-md">
+              {{
+                copiedKey() === 'whatsapp'
+                  ? 'Copied!'
+                  : 'Copy WhatsApp Share Message'
+              }}
+            </span>
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- Search Bar + Count -->
+    <section class="ea-events-search">
+      <div class="ea-search-wrap">
+        <ion-icon name="search-outline" class="ea-search-icon" aria-hidden="true"></ion-icon>
+        <input
+          type="search"
+          class="ea-input ea-search-input"
+          placeholder="Search by name, mobile, or email..."
+          aria-label="Search clients"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+      <div class="ea-events-meta">
+        <span class="ea-body-sm ea-auth-muted ea-tabular">{{ countLabel() }}</span>
+        <span class="ea-body-sm ea-auth-muted">Client Master</span>
+      </div>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="ea-loading-box">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span class="ea-body-sm ea-auth-muted">Loading clients...</span>
+      </div>
+    } @else if (filteredClients().length === 0) {
+      <section class="ea-card ea-empty-events">
+        <div class="ea-event-thumb" aria-hidden="true">
+          <ion-icon name="people-outline"></ion-icon>
+        </div>
+        <h2 class="ea-headline-sm">
+          {{ searchQuery() ? 'No matching clients' : 'No clients yet' }}
+        </h2>
+        <p class="ea-body-sm ea-auth-muted">
+          {{
+            searchQuery()
+              ? 'Try another search term for name, mobile, or email.'
+              : 'Tap Add Client to create your first client profile and invite link.'
+          }}
+        </p>
+        @if (!searchQuery()) {
+          <button type="button" class="ea-btn-primary" (click)="openCreateDrawer()">
+            <ion-icon name="person-add-outline"></ion-icon>
+            <span>Add Client</span>
+          </button>
+        }
+      </section>
+    } @else {
+      <section class="ea-clients-list" aria-label="Client list">
+        @for (c of filteredClients(); track c.id) {
+          <article class="ea-card ea-client-card">
+            <div class="ea-client-card__head">
+              <h3 class="ea-title-md">{{ c.name }}</h3>
+              <span class="ea-badge" [class]="statusBadgeClass(c)">
+                {{ statusLabel(c) }}
+              </span>
+            </div>
+
+            <div class="ea-client-card__meta">
+              @if (c.phoneNumber) {
+                <span class="ea-client-line ea-client-line--phone ea-mono-sm ea-tabular">
+                  <ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ c.phoneNumber }}</span>
+                </span>
+              }
+              @if (c.email) {
+                <span class="ea-client-line ea-body-sm">
+                  <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ c.email }}</span>
+                </span>
+              }
+              @if (c.address) {
+                <span class="ea-client-line ea-body-sm">
+                  <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ c.address }}</span>
+                </span>
+              }
+            </div>
+
+            <footer class="ea-client-actions">
+              <button
+                type="button"
+                class="ea-btn-secondary ea-event-sm-btn"
+                [disabled]="invitingClientId() === c.id"
+                (click)="generateInvite(c)"
+              >
+                @if (invitingClientId() === c.id) {
+                  <ion-spinner name="dots"></ion-spinner>
+                } @else {
+                  <ion-icon name="share-social-outline"></ion-icon>
+                  <span>{{ c.isLinked ? 'New Link' : 'Invite' }}</span>
+                }
+              </button>
+              <button
+                type="button"
+                class="ea-btn-secondary ea-event-sm-btn"
+                (click)="openEditDrawer(c)"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="ea-btn-danger-soft ea-event-sm-btn"
+                (click)="confirmDelete(c)"
+              >
+                Delete
+              </button>
+            </footer>
+          </article>
+        }
+      </section>
+    }
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>
+
+<!-- Notifications Modal -->
+<ion-modal [isOpen]="isNotifOpen()" (didDismiss)="isNotifOpen.set(false)">
+  <ng-template>
+    <div class="ea-sheet">
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">Notifications</h2>
+          <p class="ea-body-sm ea-auth-muted ea-tabular">
+            {{ notifications.unreadCount() }} unread
+          </p>
+        </div>
+        <div class="ea-sheet__head-actions">
+          @if (notifications.unreadCount() > 0) {
+            <button
+              type="button"
+              class="ea-auth-link ea-label-sm"
+              (click)="markAllNotificationsRead()"
+            >
+              Mark all read
+            </button>
+          }
+          <button
+            type="button"
+            class="ea-drawer__close"
+            (click)="isNotifOpen.set(false)"
+            aria-label="Close notifications"
+          >
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+      </header>
+
+      <div class="ea-sheet__body">
+        @if (notifications.items().length === 0) {
+          <p class="ea-body-sm ea-auth-muted ea-empty-notif">No notifications yet.</p>
+        } @else {
+          <ul class="ea-notif-list">
+            @for (n of notifications.items(); track n.id) {
+              <li class="ea-notif-item" [class.is-unread]="!n.readAt">
+                <div class="ea-notif-item__row">
+                  <span class="ea-title-md">{{ n.title }}</span>
+                  @if (!n.readAt) {
+                    <span class="ea-badge ea-badge--primary">New</span>
+                  }
+                </div>
+                <p class="ea-body-sm ea-auth-muted">{{ n.body }}</p>
+                <span class="ea-body-sm ea-auth-muted ea-tabular">
+                  {{ n.createdAt | date: 'short' }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<!-- Add / Edit Client Drawer Modal -->
+<ion-modal [isOpen]="isDrawerOpen()" (didDismiss)="closeDrawer()">
+  <ng-template>
+    <form class="ea-sheet" (submit)="saveClient($event)" novalidate>
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">
+            {{ editingClientId() ? 'Edit client' : 'Add new client' }}
+          </h2>
+          <p class="ea-body-sm ea-auth-muted">
+            {{
+              editingClientId()
+                ? 'Update contact details in Client Master.'
+                : 'Generates a one-time Share Access Card.'
+            }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ea-drawer__close"
+          (click)="closeDrawer()"
+          aria-label="Close drawer"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="ea-sheet__body ea-auth-form">
+        @if (drawerError()) {
+          <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+            {{ drawerError() }}
+          </div>
+        }
+
+        <div class="ea-field">
+          <label for="c-name" class="ea-label-md">Name *</label>
+          <input
+            id="c-name"
+            type="text"
+            class="ea-input"
+            placeholder="Riya Sharma"
+            [formField]="clientForm.name"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="c-mobile" class="ea-label-md">Mobile Number (Login ID)</label>
+          <input
+            id="c-mobile"
+            type="tel"
+            class="ea-input ea-tabular"
+            placeholder="+91 98112 44091"
+            [formField]="clientForm.phoneNumber"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="c-email" class="ea-label-md">Email</label>
+          <input
+            id="c-email"
+            type="email"
+            class="ea-input"
+            placeholder="riya.sharma@gmail.com"
+            [formField]="clientForm.email"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="c-address" class="ea-label-md">Address</label>
+          <input
+            id="c-address"
+            type="text"
+            class="ea-input"
+            placeholder="Hauz Khas, New Delhi"
+            [formField]="clientForm.address"
+          />
+        </div>
+
+        @if (!editingClientId()) {
+          <div class="ea-field">
+            <label for="c-event" class="ea-label-md">Link to Event (Optional)</label>
+            <select id="c-event" class="ea-input" [formField]="clientForm.eventId">
+              <option value="">None — add to Client Master only</option>
+              @for (ev of events(); track ev.id) {
+                <option [value]="ev.id">
+                  {{ ev.eventName || 'Event' }} ({{ ev.eventDate | date: 'mediumDate' }})
+                </option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      <footer class="ea-sheet__foot">
+        <button type="button" class="ea-btn-secondary" (click)="closeDrawer()">Cancel</button>
+        <button type="submit" class="ea-btn-primary" [disabled]="isSaving()">
+          @if (isSaving()) {
+            <ion-spinner name="dots"></ion-spinner>
+          } @else {
+            <span>{{ editingClientId() ? 'Update Client' : 'Save & Invite' }}</span>
+          }
+        </button>
+      </footer>
+    </form>
+  </ng-template>
+</ion-modal>

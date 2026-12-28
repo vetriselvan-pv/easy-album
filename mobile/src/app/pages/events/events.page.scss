@@ -1,0 +1,5 @@
+/* Component styles kept lean; Stitch tokens and shared mobile layout live in src/global.scss */
+:host {
+  display: block;
+  height: 100%;
+}

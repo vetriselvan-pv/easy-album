@@ -1,0 +1,117 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="openMenu()"
+        aria-label="Open navigation"
+      >
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-md ea-m-topbar__title">Contact</h1>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="ea-page">
+    <!-- Card 1: Photography Shop -->
+    <article class="ea-card ea-contact-card">
+      <div class="ea-contact-top">
+        <div class="ea-contact-icon ea-contact-icon--primary" aria-hidden="true">
+          <ion-icon name="camera-outline"></ion-icon>
+        </div>
+        <div class="ea-contact-copy">
+          <span class="ea-label-sm ea-cred-label-primary">Photography Shop</span>
+          <h2 class="ea-headline-sm">{{ studioName() }}</h2>
+          <p class="ea-body-sm ea-auth-muted">
+            Wedding, Candid, Drone &amp; Event Coverage. Mon – Sun · 9:00 AM – 8:00 PM.
+          </p>
+        </div>
+        <div class="ea-contact-meta ea-body-sm ea-auth-muted ea-tabular">
+          <a [href]="'tel:' + studioPhone()" class="ea-contact-link">{{ studioPhone() }}</a>
+          <a [href]="'mailto:' + studioEmail()" class="ea-contact-link">{{ studioEmail() }}</a>
+        </div>
+      </div>
+
+      <div class="ea-contact-foot">
+        <a
+          [href]="studioInstagramUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ea-btn-secondary ea-contact-social"
+        >
+          <svg class="ea-social-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 2A3.75 3.75 0 0 0 4 7.75v8.5A3.75 3.75 0 0 0 7.75 20h8.5A3.75 3.75 0 0 0 20 16.25v-8.5A3.75 3.75 0 0 0 16.25 4h-8.5Zm8.75 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
+            />
+          </svg>
+          <span>Instagram</span>
+        </a>
+
+        @if (isCustomer()) {
+          <a routerLink="/my-galleries" class="ea-btn-primary ea-contact-cta">My Galleries</a>
+        } @else {
+          <a routerLink="/events" class="ea-btn-primary ea-contact-cta">Book an appointment</a>
+        }
+      </div>
+    </article>
+
+    <!-- Card 2: Designer and Developer -->
+    <article class="ea-card ea-contact-card">
+      <div class="ea-contact-top">
+        <div class="ea-contact-icon" aria-hidden="true">
+          <ion-icon name="code-slash-outline"></ion-icon>
+        </div>
+        <div class="ea-contact-copy">
+          <span class="ea-label-sm ea-auth-muted">{{ developer.role }}</span>
+          <h2 class="ea-headline-sm">{{ developer.name }}</h2>
+          <p class="ea-body-sm ea-auth-muted">{{ developer.note }}</p>
+        </div>
+        <div class="ea-contact-meta ea-body-sm ea-auth-muted">
+          <span>{{ developer.product }}</span>
+          <a [href]="'mailto:' + developer.email" class="ea-contact-link">
+            {{ developer.email }}
+          </a>
+        </div>
+      </div>
+
+      <div class="ea-contact-foot">
+        <a
+          [href]="developer.instagramUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ea-btn-secondary ea-contact-cta"
+        >
+          <svg class="ea-social-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 2A3.75 3.75 0 0 0 4 7.75v8.5A3.75 3.75 0 0 0 7.75 20h8.5A3.75 3.75 0 0 0 20 16.25v-8.5A3.75 3.75 0 0 0 16.25 4h-8.5Zm8.75 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
+            />
+          </svg>
+          <span>Instagram</span>
+        </a>
+
+        <a
+          [href]="developer.linkedinUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ea-btn-secondary ea-contact-cta"
+        >
+          <svg class="ea-social-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14Zm-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75ZM6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68Zm1.39 9.94v-8.37H5.5v8.37h2.77Z"
+            />
+          </svg>
+          <span>LinkedIn</span>
+        </a>
+      </div>
+    </article>
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>

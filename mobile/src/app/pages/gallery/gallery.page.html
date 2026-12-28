@@ -1,0 +1,423 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="openMenu()"
+        aria-label="Open navigation"
+      >
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-md ea-m-topbar__title">Gallery</h1>
+    </div>
+
+    <button type="button" class="ea-btn-primary ea-m-cta" (click)="openCreateDrawer()">
+      <ion-icon name="images-outline"></ion-icon>
+      <span class="ea-label-md">Create</span>
+    </button>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <input
+    #fileInput
+    type="file"
+    multiple
+    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/tiff"
+    hidden
+    (change)="onFilesSelected($event)"
+  />
+
+  <main class="ea-page">
+    <!-- Filters -->
+    <section class="ea-gallery-filters" aria-label="Filter galleries">
+      <select
+        class="ea-input ea-body-sm"
+        aria-label="Filter by Client"
+        [value]="filterClientId()"
+        (change)="onFilterClientChange($event)"
+      >
+        <option value="">All Clients</option>
+        @for (c of clients(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+
+      <select
+        class="ea-input ea-body-sm"
+        aria-label="Filter by Event"
+        [value]="filterEventId()"
+        (change)="onFilterEventChange($event)"
+      >
+        <option value="">All Events</option>
+        @for (ev of filteredEvents(); track ev.id) {
+          <option [value]="ev.id">{{ ev.eventName || ev.client?.name || 'Event' }}</option>
+        }
+      </select>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="ea-loading-box">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span class="ea-body-sm ea-auth-muted">Loading galleries...</span>
+      </div>
+    } @else {
+      <!-- Galleries / Shoots List -->
+      <section class="ea-clients-list" aria-label="Galleries list">
+        @if (filteredShoots().length === 0) {
+          <article class="ea-card ea-empty-events">
+            <div class="ea-event-thumb" aria-hidden="true">
+              <ion-icon name="images-outline"></ion-icon>
+            </div>
+            <h2 class="ea-headline-sm">No galleries yet</h2>
+            <p class="ea-body-sm ea-auth-muted">
+              Tap Create to set up a gallery and start uploading photos.
+            </p>
+            <button type="button" class="ea-btn-primary" (click)="openCreateDrawer()">
+              <ion-icon name="images-outline"></ion-icon>
+              <span>Create Gallery</span>
+            </button>
+          </article>
+        } @else {
+          @for (s of filteredShoots(); track shootIdOf(s)) {
+            <article
+              class="ea-card ea-gallery-card"
+              [class.is-selected]="selectedShootId() === shootIdOf(s)"
+              (click)="s.eventId ? openSelectionScreen(s) : selectShoot(s)"
+            >
+              <div class="ea-gallery-card__head">
+                <h2 class="ea-title-md">{{ s.title }}</h2>
+                <span class="ea-badge" [class]="statusBadgeClass(s.status)">
+                  {{ statusLabels[s.status] }}
+                </span>
+              </div>
+              <p class="ea-body-sm ea-auth-muted ea-tabular">
+                {{ s.clientName }} · Limit {{ s.selectionLimit }} · Expires
+                {{ s.expiresAt | date: 'mediumDate' }}
+              </p>
+
+              <div class="ea-gallery-card-foot" (click)="$event.stopPropagation()">
+                @if (s.eventId) {
+                  <button
+                    type="button"
+                    class="ea-auth-link ea-label-sm"
+                    (click)="openSelectionScreen(s)"
+                  >
+                    View &amp; Select Photos
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="ea-auth-link ea-label-sm"
+                  (click)="selectShoot(s)"
+                >
+                  {{ selectedShootId() === shootIdOf(s) ? 'Hide Controls' : 'Manage / Upload' }}
+                </button>
+              </div>
+
+              @if (selectedShootId() === shootIdOf(s)) {
+                <div class="ea-gallery-controls" (click)="$event.stopPropagation()">
+                  <select
+                    class="ea-input ea-body-sm"
+                    aria-label="Gallery status"
+                    [value]="s.status"
+                    (change)="onStatusChange(s, $event)"
+                  >
+                    @for (st of statuses; track st) {
+                      <option [value]="st">{{ statusLabels[st] }}</option>
+                    }
+                  </select>
+
+                  <div
+                    class="ea-gallery-ctrl-row"
+                    [class.ea-gallery-ctrl-row--2]="!isSuperAdmin()"
+                  >
+                    <button
+                      type="button"
+                      class="ea-btn-secondary ea-event-sm-btn"
+                      (click)="openSelectedFiles(s)"
+                    >
+                      <ion-icon name="download-outline"></ion-icon>
+                      <span>Selected</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="ea-btn-secondary ea-event-sm-btn"
+                      (click)="openEditDrawer(s)"
+                    >
+                      <ion-icon name="create-outline"></ion-icon>
+                      <span>Edit</span>
+                    </button>
+                    @if (isSuperAdmin()) {
+                      <button
+                        type="button"
+                        class="ea-btn-danger-soft ea-event-sm-btn"
+                        (click)="confirmDelete(s)"
+                        aria-label="Delete gallery"
+                      >
+                        <ion-icon name="trash-outline"></ion-icon>
+                      </button>
+                    }
+                  </div>
+                  @if (s.eventId) {
+                    <button
+                      type="button"
+                      class="ea-btn-primary ea-event-sm-btn ea-join-full-btn"
+                      (click)="openSelectionScreen(s)"
+                    >
+                      <ion-icon name="images-outline"></ion-icon>
+                      <span>Open Photo Selection Screen</span>
+                    </button>
+                  }
+                </div>
+              }
+            </article>
+          }
+        }
+      </section>
+
+      <!-- Bulk Photo Upload Dropzone -->
+      @if (selectedShoot(); as active) {
+        <section
+          class="ea-upload-zone"
+          [class.is-disabled]="active.status !== 'DRAFT'"
+          aria-label="Bulk photo upload"
+          (click)="triggerFilePicker()"
+        >
+          <div class="ea-upload-zone__head">
+            <div class="ea-share-card__icon" aria-hidden="true">
+              <ion-icon name="cloud-upload-outline"></ion-icon>
+            </div>
+            <div class="ea-upload-zone__copy">
+              <h2 class="ea-title-md">Bulk Photo Upload</h2>
+              <p class="ea-body-sm ea-auth-muted">
+                @if (active.status === 'DRAFT') {
+                  {{ active.title }} · Tap to select images (JPEG, PNG, WebP, HEIC)
+                } @else {
+                  Uploads locked while status is {{ statusLabels[active.status] }}
+                }
+              </p>
+            </div>
+          </div>
+
+          @if (isUploading()) {
+            <div class="ea-upload-progress">
+              <div class="ea-events-meta ea-label-sm">
+                <span class="ea-cred-label-primary">
+                  Uploading batch ({{ uploadDone() }} / {{ uploadTotal() }})
+                </span>
+                <span class="ea-tabular">{{ uploadPercent() }}%</span>
+              </div>
+              <div class="ea-progress-track">
+                <div class="ea-progress-fill" [style.width.%]="uploadPercent()"></div>
+              </div>
+            </div>
+          }
+        </section>
+
+      } @else if (filteredShoots().length > 0) {
+        <div class="ea-card ea-empty-events">
+          <p class="ea-body-sm ea-auth-muted">
+            Tap a gallery to view &amp; select photos, or tap Manage / Upload to upload images and manage status.
+          </p>
+        </div>
+      }
+    }
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>
+
+<!-- Create / Edit Gallery Modal -->
+<ion-modal [isOpen]="isDrawerOpen()" (didDismiss)="closeDrawer()">
+  <ng-template>
+    <form class="ea-sheet" (submit)="saveGallery($event)" novalidate>
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">
+            {{ editingShootId() ? 'Edit Gallery' : 'Create Gallery' }}
+          </h2>
+          <p class="ea-body-sm ea-auth-muted">
+            {{
+              editingShootId()
+                ? 'Update limit, expiry, or optional PIN.'
+                : 'Link to a client and event.'
+            }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ea-drawer__close"
+          (click)="closeDrawer()"
+          aria-label="Close drawer"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="ea-sheet__body ea-auth-form">
+        @if (drawerError()) {
+          <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+            {{ drawerError() }}
+          </div>
+        }
+
+        @if (!editingShootId()) {
+          <div class="ea-field">
+            <label for="cg-client" class="ea-label-md">Client *</label>
+            <select
+              id="cg-client"
+              class="ea-input"
+              [value]="galleryModel().clientId"
+              (change)="onDrawerClientChange($event)"
+            >
+              <option value="">Select client...</option>
+              @for (c of clients(); track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="ea-field">
+            <label for="cg-event" class="ea-label-md">Event *</label>
+            <select
+              id="cg-event"
+              class="ea-input"
+              [value]="galleryModel().eventId"
+              (change)="onDrawerEventChange($event)"
+            >
+              <option value="">Select event...</option>
+              @for (ev of drawerEvents(); track ev.id) {
+                <option [value]="ev.id">
+                  {{ ev.eventName || ev.client?.name || 'Event' }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="ea-field">
+          <label for="cg-limit" class="ea-label-md">Selection Limit *</label>
+          <input
+            id="cg-limit"
+            type="number"
+            class="ea-input ea-tabular"
+            [formField]="galleryForm.selectionLimit"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="cg-pin" class="ea-label-md">
+            {{ editingShootId() ? 'New PIN (Optional, 4–12 digits)' : 'PIN (4–12 digits) *' }}
+          </label>
+          <input
+            id="cg-pin"
+            type="text"
+            inputmode="numeric"
+            class="ea-input ea-mono-sm"
+            placeholder="e.g., 4829"
+            [formField]="galleryForm.pin"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="cg-expiry" class="ea-label-md">Expiry Date *</label>
+          <input
+            id="cg-expiry"
+            type="date"
+            class="ea-input ea-tabular"
+            [formField]="galleryForm.expiresAt"
+          />
+        </div>
+      </div>
+
+      <footer class="ea-sheet__foot">
+        <button type="button" class="ea-btn-secondary" (click)="closeDrawer()">Cancel</button>
+        <button type="submit" class="ea-btn-primary" [disabled]="isSaving()">
+          @if (isSaving()) {
+            <ion-spinner name="dots"></ion-spinner>
+          } @else {
+            <span>{{ editingShootId() ? 'Update Gallery' : 'Create Gallery' }}</span>
+          }
+        </button>
+      </footer>
+    </form>
+  </ng-template>
+</ion-modal>
+
+<!-- Selected Photo Filenames Export Modal -->
+<ion-modal [isOpen]="isExportOpen()" (didDismiss)="isExportOpen.set(false)">
+  <ng-template>
+    <div class="ea-sheet">
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">Selected Photo Filenames</h2>
+          <p class="ea-body-sm ea-auth-muted ea-tabular">
+            {{ exportData()?.filenames?.length || 0 }} selected
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ea-drawer__close"
+          (click)="isExportOpen.set(false)"
+          aria-label="Close export modal"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="ea-sheet__body ea-auth-form">
+        @if (isLoadingExport()) {
+          <div class="ea-loading-box">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+        } @else if (!exportData()?.filenames?.length) {
+          <p class="ea-body-sm ea-auth-muted ea-empty-notif">
+            No photos have been selected yet.
+          </p>
+        } @else {
+          <div class="ea-export-box ea-mono-sm">
+            @for (name of exportData()!.filenames; track name) {
+              <div>{{ name }}</div>
+            }
+          </div>
+          <div class="ea-gallery-ctrl-row">
+            <button type="button" class="ea-btn-primary ea-event-sm-btn" (click)="copyFilenames()">
+              <ion-icon name="copy-outline"></ion-icon>
+              <span>Copy</span>
+            </button>
+            <button
+              type="button"
+              class="ea-btn-secondary ea-event-sm-btn"
+              (click)="downloadFile('txt')"
+            >
+              <span>.txt</span>
+            </button>
+            <button
+              type="button"
+              class="ea-btn-secondary ea-event-sm-btn"
+              (click)="downloadFile('csv')"
+            >
+              <span>.csv</span>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

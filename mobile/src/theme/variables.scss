@@ -1,0 +1,409 @@
+// ==========================================================================
+// Easy Album — Mobile Layout UI Theme Variables (Stitch Standard)
+// Source: docs/MOBILE_THEME.md (Easy Album Studio SaaS, 390px mobile viewport)
+// ==========================================================================
+
+:root {
+  color-scheme: light;
+
+  // ------------------------------------------------------------------------
+  // 1. Brand & Primary Actions
+  // ------------------------------------------------------------------------
+  --color-deep-burgundy: #800020;
+  --color-burgundy-hover: #69001a;
+  --color-burgundy-tint: #fbf1f3;
+
+  --color-primary: #800020;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #fbf1f3;
+  --color-on-primary-container: #570013;
+
+  --color-secondary: #6c5a5a;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #f5eeee;
+  --color-on-secondary-container: #3b2d2d;
+
+  --color-tertiary: #003640;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #d9f6ff;
+  --color-on-tertiary-container: #001f26;
+
+  // ------------------------------------------------------------------------
+  // 2. Surfaces, Neutrals & Outlines (Light Mode)
+  // ------------------------------------------------------------------------
+  --color-background: #faf7f6;
+  --color-on-background: #251819;
+  --color-surface: #faf7f6;
+  --color-surface-dim: #efe8e7;
+  --color-surface-bright: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f7f2f1;
+  --color-surface-container: #f2eceb;
+  --color-surface-container-high: #eae2e1;
+  --color-surface-container-highest: #e2d8d7;
+  --color-surface-variant: #f2eceb;
+
+  --color-on-surface: #251819;
+  --color-on-surface-variant: #584141;
+  --color-outline: #8c7071;
+  --color-outline-variant: #e6dcdd;
+
+  --color-inverse-surface: #3b2d2d;
+  --color-inverse-on-surface: #faf7f6;
+  --color-inverse-primary: #ffb3b5;
+  --color-shadow: #251819;
+  --color-scrim: #251819;
+  --color-scrim-backdrop: rgba(37, 24, 25, 0.4);
+  --color-dialog-backdrop: rgba(37, 24, 25, 0.36);
+
+  // ------------------------------------------------------------------------
+  // 3. Semantic Status Colors
+  // ------------------------------------------------------------------------
+  --color-success: #15803d;
+  --color-success-container: #ecfdf5;
+  --color-on-success-container: #14532d;
+
+  --color-warning: #b45309;
+  --color-warning-container: #fffbeb;
+  --color-on-warning-container: #78350f;
+
+  --color-info: #1d4ed8;
+  --color-info-container: #eff6ff;
+  --color-on-info-container: #1e3a8a;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #fef2f2;
+  --color-on-error-container: #93000a;
+
+  // ------------------------------------------------------------------------
+  // 4. Typography Families & Mobile Scale
+  // ------------------------------------------------------------------------
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-headline: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-title: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-label: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  // Mobile Display & Headlines
+  --text-display-lg-mobile-size: 28px;
+  --text-display-lg-mobile-line: 34px;
+  --text-display-lg-mobile-track: -0.5px;
+  --text-display-lg-mobile-weight: 700;
+
+  --text-headline-lg-size: 26px;
+  --text-headline-lg-line: 32px;
+  --text-headline-lg-track: -0.4px;
+  --text-headline-lg-weight: 700;
+
+  --text-headline-md-size: 20px;
+  --text-headline-md-line: 28px;
+  --text-headline-md-track: -0.25px;
+  --text-headline-md-weight: 600;
+
+  --text-headline-sm-size: 17px;
+  --text-headline-sm-line: 24px;
+  --text-headline-sm-track: -0.15px;
+  --text-headline-sm-weight: 600;
+
+  // Titles, Body, Labels & Mono
+  --text-title-lg-size: 15px;
+  --text-title-lg-line: 22px;
+  --text-title-lg-weight: 600;
+
+  --text-title-md-size: 14px;
+  --text-title-md-line: 20px;
+  --text-title-md-weight: 600;
+
+  --text-body-md-size: 14px;
+  --text-body-md-line: 20px;
+  --text-body-md-weight: 400;
+
+  --text-body-sm-size: 12px;
+  --text-body-sm-line: 18px;
+  --text-body-sm-track: 0.1px;
+  --text-body-sm-weight: 400;
+
+  --text-label-lg-size: 14px;
+  --text-label-lg-line: 20px;
+  --text-label-lg-track: 0.1px;
+  --text-label-lg-weight: 600;
+
+  --text-label-md-size: 12px;
+  --text-label-md-line: 16px;
+  --text-label-md-track: 0.2px;
+  --text-label-md-weight: 600;
+
+  --text-label-sm-size: 12px;
+  --text-label-sm-line: 14px;
+  --text-label-sm-track: 0.3px;
+  --text-label-sm-weight: 600;
+
+  --text-mono-sm-size: 12px;
+  --text-mono-sm-line: 16px;
+  --text-mono-sm-weight: 500;
+
+  // ------------------------------------------------------------------------
+  // 5. Mobile Layout & Shell Dimensions
+  // ------------------------------------------------------------------------
+  --mobile-viewport-width: 390px;
+  --mobile-header-height: 64px; // h-16 sticky top bar
+  --mobile-drawer-width: 288px; // w-72 slide-out nav drawer
+  --mobile-page-padding-x: 16px; // px-4
+  --mobile-page-padding-y: 16px; // py-4
+  --mobile-card-padding: 16px; // p-4
+  --mobile-footer-padding-x: 16px; // px-4
+  --mobile-footer-padding-y: 12px; // py-3
+  --mobile-touch-target-sm: 36px; // w-9 h-9 icon buttons
+  --mobile-touch-target-md: 40px; // h-10 primary inputs/buttons
+  --mobile-notif-popover-top: 64px; // top-16
+  --mobile-notif-popover-inset-x: 16px; // left-4 right-4
+
+  // Z-Index Layers
+  --z-mobile-header: 30;
+  --z-mobile-backdrop: 40;
+  --z-mobile-popover: 40;
+  --z-mobile-drawer: 50;
+
+  // ------------------------------------------------------------------------
+  // 6. Spacing & Border Radius
+  // ------------------------------------------------------------------------
+  --space-gutter-xs: 4px;
+  --space-gutter-sm: 8px;
+  --space-gutter-md: 16px;
+  --space-gutter-lg: 24px;
+  --space-gutter-xl: 32px;
+  --space-section: 40px;
+
+  --radius-sm: 6px;
+  --radius-default: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  // ------------------------------------------------------------------------
+  // 7. Elevation & Motion
+  // ------------------------------------------------------------------------
+  --shadow-card: 0 1px 2px 0 rgba(37, 24, 25, 0.06);
+  --shadow-popover:
+    0 10px 15px -3px rgba(37, 24, 25, 0.1), 0 4px 6px -4px rgba(37, 24, 25, 0.06);
+
+  --duration-state-change: 120ms;
+  --duration-surface-enter: 220ms;
+  --duration-surface-exit: 150ms;
+
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  // Subtle Semantic Border & Focus Ring Tokens
+  --color-primary-border-subtle: rgba(128, 0, 32, 0.22);
+  --color-primary-ring: rgba(128, 0, 32, 0.12);
+  --color-success-border-subtle: rgba(21, 128, 61, 0.25);
+  --color-warning-border-subtle: rgba(180, 83, 9, 0.25);
+  --color-info-border-subtle: rgba(29, 78, 216, 0.25);
+  --color-error-border-subtle: rgba(186, 26, 26, 0.25);
+
+  // ------------------------------------------------------------------------
+  // 8. Ionic Framework Mapping
+  // ------------------------------------------------------------------------
+  --ion-color-primary: var(--color-primary);
+  --ion-color-primary-rgb: 128, 0, 32;
+  --ion-color-primary-contrast: var(--color-on-primary);
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: var(--color-burgundy-hover);
+  --ion-color-primary-tint: #94203d;
+
+  --ion-color-secondary: var(--color-secondary);
+  --ion-color-secondary-rgb: 108, 90, 90;
+  --ion-color-secondary-contrast: var(--color-on-secondary);
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #5f4f4f;
+  --ion-color-secondary-tint: #7b6b6b;
+
+  --ion-color-tertiary: var(--color-tertiary);
+  --ion-color-tertiary-rgb: 0, 54, 64;
+  --ion-color-tertiary-contrast: var(--color-on-tertiary);
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #003038;
+  --ion-color-tertiary-tint: #1a4a53;
+
+  --ion-color-success: var(--color-success);
+  --ion-color-success-rgb: 21, 128, 61;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #127136;
+  --ion-color-success-tint: #2c8d50;
+
+  --ion-color-warning: var(--color-warning);
+  --ion-color-warning-rgb: 180, 83, 9;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #9e4908;
+  --ion-color-warning-tint: #bc6422;
+
+  --ion-color-danger: var(--color-error);
+  --ion-color-danger-rgb: 186, 26, 26;
+  --ion-color-danger-contrast: var(--color-on-error);
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #a41717;
+  --ion-color-danger-tint: #c13131;
+
+  --ion-color-info: var(--color-info);
+  --ion-color-info-rgb: 29, 78, 216;
+  --ion-color-info-contrast: #ffffff;
+  --ion-color-info-contrast-rgb: 255, 255, 255;
+  --ion-color-info-shade: #1a45be;
+  --ion-color-info-tint: #3460dc;
+
+  --ion-color-light: var(--color-surface-container-low);
+  --ion-color-light-rgb: 247, 242, 241;
+  --ion-color-light-contrast: var(--color-on-surface);
+  --ion-color-light-contrast-rgb: 37, 24, 25;
+  --ion-color-light-shade: var(--color-surface-container-high);
+  --ion-color-light-tint: var(--color-surface-bright);
+
+  --ion-color-medium: var(--color-on-surface-variant);
+  --ion-color-medium-rgb: 88, 65, 65;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #4d3939;
+  --ion-color-medium-tint: #695454;
+
+  --ion-color-dark: var(--color-on-surface);
+  --ion-color-dark-rgb: 37, 24, 25;
+  --ion-color-dark-contrast: var(--color-surface-bright);
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #211516;
+  --ion-color-dark-tint: #3b2f30;
+
+  --ion-background-color: var(--color-background);
+  --ion-background-color-rgb: 250, 247, 246;
+  --ion-text-color: var(--color-on-background);
+  --ion-text-color-rgb: 37, 24, 25;
+
+  --ion-card-background: var(--color-surface-container-lowest);
+  --ion-item-background: var(--color-surface-container-lowest);
+  --ion-item-border-color: var(--color-outline-variant);
+  --ion-border-color: var(--color-outline-variant);
+  --ion-placeholder-color: var(--color-outline);
+
+  --ion-toolbar-background: var(--color-surface-container-lowest);
+  --ion-toolbar-border-color: var(--color-outline-variant);
+  --ion-toolbar-color: var(--color-on-surface);
+
+  --ion-tab-bar-background: var(--color-surface-container-lowest);
+  --ion-tab-bar-border-color: var(--color-outline-variant);
+  --ion-tab-bar-color: var(--color-secondary);
+  --ion-tab-bar-color-selected: var(--color-primary);
+
+  --ion-backdrop-color: var(--color-scrim);
+  --ion-font-family: var(--font-body);
+}
+
+// ==========================================================================
+// Optional Dark Mode Overrides (.dark / .ion-palette-dark)
+// ==========================================================================
+.dark,
+.ion-palette-dark {
+  color-scheme: dark;
+
+  --color-primary: #ffb3b5;
+  --color-on-primary: #680018;
+  --color-primary-container: #800020;
+  --color-on-primary-container: #ffedec;
+
+  --color-secondary: #d8c1c1;
+  --color-on-secondary: #3b2d2d;
+  --color-secondary-container: #534343;
+  --color-on-secondary-container: #f5dddd;
+
+  --color-tertiary: #9acfde;
+  --color-on-tertiary: #003640;
+  --color-tertiary-container: #004451;
+  --color-on-tertiary-container: #d9f6ff;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  --color-success: #4ade80;
+  --color-success-container: #14532d;
+  --color-on-success-container: #dcfce7;
+
+  --color-warning: #fbbf24;
+  --color-warning-container: #78350f;
+  --color-on-warning-container: #fef3c7;
+
+  --color-info: #93c5fd;
+  --color-info-container: #1e3a8a;
+  --color-on-info-container: #dbeafe;
+
+  --color-background: #1c1011;
+  --color-on-background: #f5dddd;
+  --color-surface: #1c1011;
+  --color-surface-dim: #170b0b;
+  --color-surface-bright: #453536;
+  --color-surface-container-lowest: #170b0b;
+  --color-surface-container-low: #251819;
+  --color-surface-container: #291c1d;
+  --color-surface-container-high: #352627;
+  --color-surface-container-highest: #403131;
+  --color-surface-variant: #584141;
+
+  --color-on-surface: #f5dddd;
+  --color-on-surface-variant: #e0bfbf;
+  --color-outline: #a78a8a;
+  --color-outline-variant: #584141;
+
+  --color-inverse-surface: #f5dddd;
+  --color-inverse-on-surface: #3b2d2d;
+  --color-inverse-primary: #800020;
+  --color-shadow: #000000;
+  --color-scrim: #000000;
+  --color-scrim-backdrop: rgba(0, 0, 0, 0.56);
+  --color-dialog-backdrop: rgba(0, 0, 0, 0.52);
+
+  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-popover:
+    0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+
+  --color-primary-border-subtle: rgba(255, 179, 181, 0.28);
+  --color-primary-ring: rgba(255, 179, 181, 0.18);
+  --color-success-border-subtle: rgba(74, 222, 128, 0.32);
+  --color-warning-border-subtle: rgba(251, 191, 36, 0.32);
+  --color-info-border-subtle: rgba(147, 197, 253, 0.32);
+  --color-error-border-subtle: rgba(255, 180, 171, 0.32);
+
+  // Ionic Dark Overrides
+  --ion-color-primary-rgb: 255, 179, 181;
+  --ion-color-primary-contrast-rgb: 104, 0, 24;
+  --ion-color-primary-shade: #e09e9f;
+  --ion-color-primary-tint: #ffbbbc;
+
+  --ion-color-secondary-rgb: 216, 193, 193;
+  --ion-color-secondary-contrast-rgb: 59, 45, 45;
+
+  --ion-color-tertiary-rgb: 154, 207, 222;
+  --ion-color-tertiary-contrast-rgb: 0, 54, 64;
+
+  --ion-color-danger-rgb: 255, 180, 171;
+  --ion-color-danger-contrast-rgb: 105, 0, 5;
+
+  --ion-background-color-rgb: 28, 16, 17;
+  --ion-text-color-rgb: 245, 221, 221;
+  --ion-item-background: var(--color-surface-container-low);
+}
+
+// Ionic custom color helper for Stitch info tokens
+.ion-color-info {
+  --ion-color-base: var(--ion-color-info);
+  --ion-color-base-rgb: var(--ion-color-info-rgb);
+  --ion-color-contrast: var(--ion-color-info-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-info-contrast-rgb);
+  --ion-color-shade: var(--ion-color-info-shade);
+  --ion-color-tint: var(--ion-color-info-tint);
+}

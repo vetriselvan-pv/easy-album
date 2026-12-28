@@ -1,0 +1,173 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="openMenu()"
+        aria-label="Open navigation"
+      >
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-md ea-m-topbar__title">My Galleries</h1>
+    </div>
+
+    <div class="ea-m-topbar__right">
+      <button
+        type="button"
+        class="ea-icon-btn ea-notif-btn"
+        (click)="openNotifications()"
+        [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' unread'"
+      >
+        <ion-icon name="notifications-outline"></ion-icon>
+        @if (notifications.unreadCount() > 0) {
+          <span class="ea-notif-badge ea-tabular">{{ notifications.unreadCount() }}</span>
+          <span class="ea-notif-dot" aria-hidden="true"></span>
+        }
+      </button>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="ea-page">
+    @if (errorMessage()) {
+      <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="ea-loading-box">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span class="ea-body-sm ea-auth-muted">Loading your galleries...</span>
+      </div>
+    } @else if (events().length === 0) {
+      <section class="ea-card ea-empty-events">
+        <div class="ea-event-thumb" aria-hidden="true">
+          <ion-icon name="images-outline"></ion-icon>
+        </div>
+        <h2 class="ea-headline-sm">No galleries yet</h2>
+        <p class="ea-body-sm ea-auth-muted">
+          Once your photographer shares an event gallery with your mobile number, it will appear
+          here.
+        </p>
+      </section>
+    } @else {
+      <section class="ea-clients-list" aria-label="Galleries list">
+        <p class="ea-body-sm ea-auth-muted ea-cust-hint">
+          Tap a gallery to open photos, select your favorites, and submit.
+        </p>
+
+        @for (ev of events(); track ev.id) {
+          <article class="ea-card ea-cust-event-card" (click)="openGallery(ev)">
+            <div class="ea-cust-event-card__head">
+              <div class="ea-cust-event-card__copy">
+                <span class="ea-label-sm ea-cred-label-primary">{{ ev.studioName }}</span>
+                <h2 class="ea-title-lg">{{ ev.eventName || ev.clientName || 'Event Gallery' }}</h2>
+                <p class="ea-body-sm ea-auth-muted ea-tabular">
+                  {{ ev.eventDate | date: 'mediumDate' }} · {{ ev.photoCount }} photos
+                </p>
+              </div>
+              <div class="ea-cust-card-right">
+                <span class="ea-badge" [class]="statusBadgeClass(ev.status)">
+                  {{ statusLabels[ev.status] }}
+                </span>
+                <ion-icon
+                  name="chevron-forward-outline"
+                  class="ea-cust-chevron"
+                  aria-hidden="true"
+                ></ion-icon>
+              </div>
+            </div>
+
+            @if (ev.selectionLimit > 0) {
+              <div class="ea-cust-progress">
+                <div class="ea-events-meta ea-body-sm">
+                  <span class="ea-auth-muted">Selected</span>
+                  <span class="ea-label-md ea-tabular">
+                    {{ ev.selectedCount }} / {{ ev.selectionLimit }}
+                  </span>
+                </div>
+                <div class="ea-progress-track">
+                  <div
+                    class="ea-progress-fill"
+                    [style.width.%]="progressPercent(ev.selectedCount, ev.selectionLimit)"
+                  ></div>
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </section>
+    }
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>
+
+<!-- Notifications Modal -->
+<ion-modal [isOpen]="isNotifOpen()" (didDismiss)="isNotifOpen.set(false)">
+  <ng-template>
+    <div class="ea-sheet">
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">Notifications</h2>
+          <p class="ea-body-sm ea-auth-muted ea-tabular">
+            {{ notifications.unreadCount() }} unread
+          </p>
+        </div>
+        <div class="ea-sheet__head-actions">
+          @if (notifications.unreadCount() > 0) {
+            <button
+              type="button"
+              class="ea-auth-link ea-label-sm"
+              (click)="markAllNotificationsRead()"
+            >
+              Mark all read
+            </button>
+          }
+          <button
+            type="button"
+            class="ea-drawer__close"
+            (click)="isNotifOpen.set(false)"
+            aria-label="Close notifications"
+          >
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+      </header>
+
+      <div class="ea-sheet__body">
+        @if (notifications.items().length === 0) {
+          <p class="ea-body-sm ea-auth-muted ea-empty-notif">No notifications yet.</p>
+        } @else {
+          <ul class="ea-notif-list">
+            @for (n of notifications.items(); track n.id) {
+              <li class="ea-notif-item" [class.is-unread]="!n.readAt">
+                <div class="ea-notif-item__row">
+                  <span class="ea-title-md">{{ n.title }}</span>
+                  @if (!n.readAt) {
+                    <span class="ea-badge ea-badge--primary">New</span>
+                  }
+                </div>
+                <p class="ea-body-sm ea-auth-muted">{{ n.body }}</p>
+                <span class="ea-body-sm ea-auth-muted ea-tabular">
+                  {{ n.createdAt | date: 'short' }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

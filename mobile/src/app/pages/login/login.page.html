@@ -1,0 +1,356 @@
+<ion-content [fullscreen]="true" class="ea-auth-content">
+  <div class="ea-auth-shell">
+    <!-- Full-Bleed Editorial Photography Illustration -->
+    <img
+      src="assets/auth_photography_illustration.jpg"
+      alt=""
+      aria-hidden="true"
+      class="ea-auth-bg"
+    />
+    <div aria-hidden="true" class="ea-auth-scrim"></div>
+
+    <!-- Centered Floating Auth Card -->
+    <main class="ea-auth-main">
+      <div class="ea-auth-card">
+        <!-- Brand Mark -->
+        <div class="ea-auth-brand-row">
+          <div class="ea-auth-brand">
+            <div class="ea-auth-brand-icon" aria-hidden="true">
+              <ion-icon name="albums-outline"></ion-icon>
+            </div>
+            <div class="ea-auth-brand-text">
+              <span class="ea-title-lg">Easy Album</span>
+              <span class="ea-body-sm ea-auth-muted">Studio &amp; Client Portal</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="ea-icon-btn"
+            (click)="toggleTheme()"
+            [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+          >
+            <ion-icon [name]="isDark() ? 'sunny-outline' : 'moon-outline'"></ion-icon>
+          </button>
+        </div>
+
+        <!-- Sign In vs Register Header -->
+        <div class="ea-auth-head">
+          <div class="ea-auth-head-copy">
+            <h1 class="ea-headline-md">
+              {{ isRegisterMode() ? 'Create your account' : 'Welcome back' }}
+            </h1>
+            <p class="ea-body-sm ea-auth-muted">
+              {{
+                isRegisterMode()
+                  ? 'Set up your studio or client account'
+                  : 'Sign in to your studio or gallery'
+              }}
+            </p>
+          </div>
+          <!-- <button type="button" class="ea-auth-mode-btn ea-label-sm" (click)="toggleMode()">
+            {{ isRegisterMode() ? 'Sign in instead' : 'Create account' }}
+          </button> -->
+        </div>
+
+        <!-- Feedback Banners -->
+        @if (errorMessage()) {
+          <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+            {{ errorMessage() }}
+          </div>
+        }
+        @if (infoMessage()) {
+          <div class="ea-auth-alert ea-auth-alert--info ea-body-sm" role="status">
+            {{ infoMessage() }}
+          </div>
+        }
+        @if (devOtpHint()) {
+          <div class="ea-auth-alert ea-auth-alert--warn ea-body-sm ea-mono-sm">
+            Dev OTP: <strong>{{ devOtpHint() }}</strong>
+          </div>
+        }
+
+        <!-- SIGN IN VIEW -->
+        @if (!isRegisterMode()) {
+          <div class="ea-auth-section">
+            <!-- Method Tabs: Password vs WhatsApp OTP -->
+            <div role="tablist" aria-label="Sign in method" class="ea-auth-tabs">
+              <button
+                type="button"
+                role="tab"
+                class="ea-auth-tab ea-label-md"
+                [class.is-active]="signInMethod() === 'password'"
+                [attr.aria-selected]="signInMethod() === 'password'"
+                (click)="selectMethod('password')"
+              >
+                Password
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="ea-auth-tab ea-label-md"
+                [class.is-active]="signInMethod() === 'otp'"
+                [attr.aria-selected]="signInMethod() === 'otp'"
+                (click)="selectMethod('otp')"
+              >
+                WhatsApp OTP
+              </button>
+            </div>
+
+            <!-- Password Form -->
+            @if (signInMethod() === 'password') {
+              <form class="ea-auth-form" (submit)="submitPasswordLogin($event)" novalidate>
+                <div class="ea-field">
+                  <label for="login-id" class="ea-label-md">Email or Mobile Number</label>
+                  <input
+                    id="login-id"
+                    type="text"
+                    class="ea-input"
+                    autocomplete="username"
+                    placeholder="arjun@lumierestudio.in or +91 98200 11223"
+                    [formField]="passwordForm.identifier"
+                  />
+                </div>
+
+                <div class="ea-field">
+                  <div class="ea-field-row">
+                    <label for="login-pw" class="ea-label-md">Password</label>
+                    <button
+                      type="button"
+                      class="ea-auth-link ea-label-sm"
+                      (click)="showForgotPasswordHint()"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div class="ea-pw-wrap">
+                    <input
+                      id="login-pw"
+                      [type]="showPassword() ? 'text' : 'password'"
+                      class="ea-input ea-input--pw"
+                      autocomplete="current-password"
+                      placeholder="Enter your password"
+                      [formField]="passwordForm.password"
+                    />
+                    <button
+                      type="button"
+                      class="ea-pw-toggle"
+                      (click)="showPassword.set(!showPassword())"
+                      [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                    >
+                      <ion-icon
+                        [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"
+                      ></ion-icon>
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  class="ea-btn-primary ea-auth-submit"
+                  [disabled]="isLoading()"
+                >
+                  @if (isLoading()) {
+                    <ion-spinner name="crescent"></ion-spinner>
+                  } @else {
+                    <span>Sign in</span>
+                  }
+                </button>
+              </form>
+            }
+
+            <!-- WhatsApp OTP Form -->
+            @if (signInMethod() === 'otp') {
+              <form class="ea-auth-form" (submit)="submitOtpLogin($event)" novalidate>
+                <div class="ea-field">
+                  <label for="otp-mobile" class="ea-label-md">WhatsApp Mobile Number</label>
+                  <div class="ea-otp-phone-row">
+                    <input
+                      id="otp-mobile"
+                      type="tel"
+                      class="ea-input ea-tabular"
+                      autocomplete="tel"
+                      placeholder="+91 98200 11223"
+                      [value]="otpPhone()"
+                      (input)="onOtpPhoneInput($event)"
+                    />
+                    <button
+                      type="button"
+                      class="ea-auth-mode-btn ea-label-sm ea-otp-send-btn"
+                      [disabled]="isSendingOtp() || resendSeconds() > 0"
+                      (click)="sendOtp()"
+                    >
+                      @if (isSendingOtp()) {
+                        <ion-spinner name="dots"></ion-spinner>
+                      } @else {
+                        <span>{{ otpSent() ? 'Resend' : 'Send OTP' }}</span>
+                      }
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ea-field">
+                  <div class="ea-field-row">
+                    <span class="ea-label-md">6-digit WhatsApp OTP</span>
+                    @if (resendLabel()) {
+                      <span class="ea-body-sm ea-auth-muted ea-tabular">{{ resendLabel() }}</span>
+                    }
+                  </div>
+                  <div class="ea-otp-grid" (paste)="onOtpPaste($event)">
+                    @for (digit of otpDigits(); track $index) {
+                      <input
+                        #otpInput
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="1"
+                        placeholder="-"
+                        class="ea-otp-box ea-tabular"
+                        [attr.aria-label]="'OTP digit ' + ($index + 1)"
+                        [value]="digit"
+                        (input)="onOtpDigitInput($index, $event)"
+                        (keydown)="onOtpKeydown($index, $event)"
+                      />
+                    }
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  class="ea-btn-primary ea-auth-submit"
+                  [disabled]="isLoading()"
+                >
+                  @if (isLoading()) {
+                    <ion-spinner name="crescent"></ion-spinner>
+                  } @else {
+                    <span>Verify &amp; Sign in</span>
+                  }
+                </button>
+              </form>
+            }
+          </div>
+        }
+
+        <!-- REGISTER VIEW -->
+        @if (isRegisterMode()) {
+          <form class="ea-auth-form" (submit)="submitRegister($event)" novalidate>
+            <div class="ea-field">
+              <span class="ea-label-md">I am signing up as</span>
+              <div class="ea-role-grid">
+                <button
+                  type="button"
+                  class="ea-role-btn ea-label-md"
+                  [class.is-active]="registerRole() === 'photographer'"
+                  (click)="selectRole('photographer')"
+                >
+                  <ion-icon name="camera-outline"></ion-icon>
+                  <span>Photographer</span>
+                </button>
+                <button
+                  type="button"
+                  class="ea-role-btn ea-label-md"
+                  [class.is-active]="registerRole() === 'customer'"
+                  (click)="selectRole('customer')"
+                >
+                  <ion-icon name="person-outline"></ion-icon>
+                  <span>Customer</span>
+                </button>
+              </div>
+            </div>
+
+            @if (registerRole() === 'photographer') {
+              <div class="ea-field">
+                <label for="reg-studio" class="ea-label-md">Studio Name</label>
+                <input
+                  id="reg-studio"
+                  type="text"
+                  class="ea-input"
+                  placeholder="e.g., Lumière Studio"
+                  [formField]="registerForm.studioName"
+                />
+              </div>
+            }
+
+            <div class="ea-field">
+              <label for="reg-name" class="ea-label-md">Full Name</label>
+              <input
+                id="reg-name"
+                type="text"
+                class="ea-input"
+                autocomplete="name"
+                placeholder="Arjun Mehta"
+                [formField]="registerForm.fullName"
+              />
+            </div>
+
+            <div class="ea-field">
+              <label for="reg-mobile" class="ea-label-md">Mobile Number</label>
+              <input
+                id="reg-mobile"
+                type="tel"
+                class="ea-input ea-tabular"
+                autocomplete="tel"
+                placeholder="+91 98200 11223"
+                [formField]="registerForm.phoneNumber"
+              />
+            </div>
+
+            <div class="ea-field">
+              <label for="reg-email" class="ea-label-md">Email Address</label>
+              <input
+                id="reg-email"
+                type="email"
+                class="ea-input"
+                autocomplete="email"
+                placeholder="arjun@lumierestudio.in"
+                [formField]="registerForm.email"
+              />
+            </div>
+
+            <div class="ea-field">
+              <label for="reg-pw" class="ea-label-md">Password</label>
+              <div class="ea-pw-wrap">
+                <input
+                  id="reg-pw"
+                  [type]="showRegPassword() ? 'text' : 'password'"
+                  class="ea-input ea-input--pw"
+                  autocomplete="new-password"
+                  placeholder="Minimum 12 characters"
+                  [formField]="registerForm.password"
+                />
+                <button
+                  type="button"
+                  class="ea-pw-toggle"
+                  (click)="showRegPassword.set(!showRegPassword())"
+                  [attr.aria-label]="showRegPassword() ? 'Hide password' : 'Show password'"
+                >
+                  <ion-icon
+                    [name]="showRegPassword() ? 'eye-off-outline' : 'eye-outline'"
+                  ></ion-icon>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="ea-btn-primary ea-auth-submit"
+              [disabled]="isLoading()"
+            >
+              @if (isLoading()) {
+                <ion-spinner name="crescent"></ion-spinner>
+              } @else {
+                <span>Create account</span>
+              }
+            </button>
+          </form>
+        }
+      </div>
+
+    </main>
+  </div>
+</ion-content>
+
+<ion-footer class="ea-auth-footer">
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>

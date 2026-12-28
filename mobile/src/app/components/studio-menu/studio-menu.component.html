@@ -1,0 +1,94 @@
+<ion-menu
+  menuId="studio-menu"
+  contentId="main-content"
+  type="overlay"
+  [disabled]="!auth.isAuthenticated()"
+>
+  <aside class="ea-drawer" aria-label="Studio navigation">
+    <div class="ea-drawer__top">
+      <div class="ea-drawer__header">
+        <a [routerLink]="homeRoute()" (click)="closeMenu()" class="ea-drawer__brand">
+          <div class="ea-auth-brand-icon" aria-hidden="true">
+            <ion-icon name="albums-outline"></ion-icon>
+          </div>
+          <div class="ea-drawer__brand-text">
+            <span class="ea-title-lg">Easy Album</span>
+            <span class="ea-body-sm ea-auth-muted">{{ studioName() }}</span>
+          </div>
+        </a>
+        <button
+          type="button"
+          class="ea-drawer__close"
+          (click)="closeMenu()"
+          aria-label="Close navigation"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <nav class="ea-drawer__nav" aria-label="Primary studio navigation">
+        @for (item of navItems(); track item.id) {
+          @if (item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="is-active"
+              (click)="closeMenu()"
+              class="ea-drawer__item ea-label-lg"
+            >
+              <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+              <span>{{ item.label }}</span>
+            </a>
+          } @else {
+            <button
+              type="button"
+              (click)="onNavClick(item)"
+              class="ea-drawer__item ea-label-lg"
+            >
+              <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+              <span>{{ item.label }}</span>
+            </button>
+          }
+        }
+
+        @if (isSuperAdmin()) {
+          <div class="ea-drawer__divider" role="separator"></div>
+          <span class="ea-drawer__section ea-label-sm">Super Admin</span>
+          @for (item of adminNavItems; track item.id) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="is-active"
+              (click)="closeMenu()"
+              class="ea-drawer__item ea-label-lg"
+            >
+              <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        }
+      </nav>
+    </div>
+
+    <div class="ea-drawer__footer">
+      <div class="ea-drawer__user">
+        <div class="ea-drawer__avatar ea-label-md">{{ initials() }}</div>
+        <div class="ea-drawer__user-text">
+          <span class="ea-title-md">{{ displayName() }}</span>
+          <span class="ea-body-sm ea-auth-muted">{{ roleLabel() }}</span>
+        </div>
+        <button
+          type="button"
+          class="ea-icon-btn"
+          (click)="toggleTheme()"
+          [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+        >
+          <ion-icon [name]="isDark() ? 'sunny-outline' : 'moon-outline'"></ion-icon>
+        </button>
+      </div>
+
+      <button type="button" class="ea-btn-secondary ea-drawer__logout" (click)="logout()">
+        <ion-icon name="log-out-outline"></ion-icon>
+        <span>Sign Out</span>
+      </button>
+    </div>
+  </aside>
+</ion-menu>

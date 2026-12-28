@@ -1,0 +1,44 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title class="ea-headline-sm">Easy Album</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        fill="clear"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+      >
+        <ion-icon
+          slot="icon-only"
+          [name]="isDark() ? 'sunny-outline' : 'moon-outline'"
+        ></ion-icon>
+      </ion-button>
+      <ion-button fill="clear" (click)="logout()" aria-label="Sign out">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="ea-page ea-empty-shell">
+    <section class="ea-card ea-empty-card">
+      <span class="ea-badge ea-badge--primary">{{ user()?.role || 'Signed in' }}</span>
+      <h1 class="ea-headline-md">
+        {{ user()?.studioName || user()?.fullName || 'Easy Album' }}
+      </h1>
+      <p class="ea-body-md ea-muted">
+        Signed in as {{ user()?.phoneNumber || user()?.email || 'authenticated user' }}.
+      </p>
+      <button type="button" class="ea-btn-secondary" (click)="logout()">
+        <ion-icon name="log-out-outline"></ion-icon>
+        <span>Sign out</span>
+      </button>
+    </section>
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>

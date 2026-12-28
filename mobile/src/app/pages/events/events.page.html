@@ -1,0 +1,485 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="openMenu()"
+        aria-label="Open navigation"
+      >
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-md ea-m-topbar__title">Events</h1>
+    </div>
+
+    <div class="ea-m-topbar__right">
+      <button
+        type="button"
+        class="ea-icon-btn ea-notif-btn"
+        (click)="openNotifications()"
+        [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' unread'"
+      >
+        <ion-icon name="notifications-outline"></ion-icon>
+        @if (notifications.unreadCount() > 0) {
+          <span class="ea-notif-badge ea-tabular">{{ notifications.unreadCount() }}</span>
+          <span class="ea-notif-dot" aria-hidden="true"></span>
+        }
+      </button>
+
+      <button type="button" class="ea-btn-primary ea-m-cta" (click)="openCreateDrawer()">
+        <ion-icon name="add-outline"></ion-icon>
+        <span class="ea-label-md">Add Event</span>
+      </button>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="ea-page">
+    <!-- Search Bar + Count -->
+    <section class="ea-events-search">
+      <div class="ea-search-wrap">
+        <ion-icon name="search-outline" class="ea-search-icon" aria-hidden="true"></ion-icon>
+        <input
+          type="search"
+          class="ea-input ea-search-input"
+          placeholder="Search event, client, phone, or ID..."
+          aria-label="Search events"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+      <div class="ea-events-meta">
+        <span class="ea-body-sm ea-auth-muted ea-tabular">{{ countLabel() }}</span>
+        <span class="ea-body-sm ea-auth-muted">{{ studioName() }}</span>
+      </div>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="ea-loading-box">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span class="ea-body-sm ea-auth-muted">Loading events...</span>
+      </div>
+    } @else if (filteredEvents().length === 0) {
+      <section class="ea-card ea-empty-events">
+        <div class="ea-event-thumb" aria-hidden="true">
+          <ion-icon name="calendar-outline"></ion-icon>
+        </div>
+        <h2 class="ea-headline-sm">
+          {{ searchQuery() ? 'No matching events' : 'No events yet' }}
+        </h2>
+        <p class="ea-body-sm ea-auth-muted">
+          {{
+            searchQuery()
+              ? 'Try another search term for event, client, or phone.'
+              : 'Tap Add Event to schedule your first upcoming shoot.'
+          }}
+        </p>
+        @if (!searchQuery()) {
+          <button type="button" class="ea-btn-primary" (click)="openCreateDrawer()">
+            <ion-icon name="add-outline"></ion-icon>
+            <span>Add Event</span>
+          </button>
+        }
+      </section>
+    } @else {
+      <section class="ea-events-list" aria-label="Upcoming events">
+        @for (ev of filteredEvents(); track ev.id) {
+          <article class="ea-card ea-event-card">
+            <div class="ea-event-card__head">
+              <div class="ea-event-thumb" aria-hidden="true">
+                <ion-icon name="calendar-outline"></ion-icon>
+              </div>
+              <div class="ea-event-card__title-block">
+                <div class="ea-event-card__title-row">
+                  <h2 class="ea-title-lg">{{ ev.eventName || ev.client?.name || 'Event' }}</h2>
+                  <span class="ea-title-lg ea-event-fee ea-tabular">
+                    ₹{{ ev.feeAmount | number: '1.0-2' }}
+                  </span>
+                </div>
+                <div class="ea-event-card__sub-row">
+                  <button
+                    type="button"
+                    class="ea-id-chip"
+                    (click)="copyEventId(ev.id)"
+                    title="Copy Event ID"
+                  >
+                    <span class="ea-mono-sm">{{ shortId(ev.id) }}</span>
+                    <ion-icon
+                      [name]="copiedIdEventId() === ev.id ? 'checkmark-outline' : 'copy-outline'"
+                    ></ion-icon>
+                  </button>
+                  <span class="ea-body-sm ea-auth-muted ea-tabular">
+                    {{ ev.eventDate | date: 'mediumDate' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ea-event-details">
+              <div class="ea-event-details__row">
+                <span class="ea-title-md">{{ ev.client?.name || 'Client' }}</span>
+                <span class="ea-body-sm ea-auth-muted">{{ ev.eventLocation }}</span>
+              </div>
+              <div class="ea-event-details__phones ea-body-sm ea-auth-muted ea-tabular">
+                <span>Primary: {{ ev.eventContact }}</span>
+                <span>Alt: {{ ev.alternatePhone || '—' }}</span>
+              </div>
+            </div>
+
+            @if (ev.services.length > 0) {
+              <div class="ea-event-services">
+                @for (svc of ev.services; track svc) {
+                  <span class="ea-badge ea-badge--primary">{{ svc }}</span>
+                }
+              </div>
+            }
+
+            @if (ev.notes) {
+              <p class="ea-event-notes ea-body-sm">
+                <strong>Notes:</strong> {{ ev.notes }}
+              </p>
+            }
+
+            <footer class="ea-event-actions">
+              <button
+                type="button"
+                class="ea-btn-primary ea-event-share-btn"
+                [disabled]="sharingEventId() === ev.id"
+                (click)="shareJoinLink(ev)"
+              >
+                @if (sharingEventId() === ev.id) {
+                  <ion-spinner name="dots"></ion-spinner>
+                } @else {
+                  <ion-icon
+                    [name]="
+                      copiedLinkEventId() === ev.id ? 'checkmark-outline' : 'share-social-outline'
+                    "
+                  ></ion-icon>
+                  <span>
+                    {{ copiedLinkEventId() === ev.id ? 'Copied!' : 'Share Join Link' }}
+                  </span>
+                }
+              </button>
+
+              <div class="ea-event-btn-grid">
+                <button
+                  type="button"
+                  class="ea-btn-secondary ea-event-sm-btn"
+                  (click)="openPayments(ev.id)"
+                >
+                  <ion-icon name="card-outline"></ion-icon>
+                  <span>Payments</span>
+                </button>
+                <button
+                  type="button"
+                  class="ea-btn-secondary ea-event-sm-btn"
+                  (click)="openGallery(ev)"
+                >
+                  <ion-icon name="images-outline"></ion-icon>
+                  <span>View Photos</span>
+                </button>
+              </div>
+
+              <div class="ea-event-btn-grid">
+                <button
+                  type="button"
+                  class="ea-btn-secondary ea-event-sm-btn"
+                  (click)="openEditDrawer(ev)"
+                >
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  class="ea-btn-danger-soft ea-event-sm-btn"
+                  (click)="confirmDelete(ev)"
+                >
+                  <span>Delete</span>
+                </button>
+              </div>
+            </footer>
+          </article>
+        }
+      </section>
+    }
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>
+
+<!-- Notifications Modal -->
+<ion-modal [isOpen]="isNotifOpen()" (didDismiss)="isNotifOpen.set(false)">
+  <ng-template>
+    <div class="ea-sheet">
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">Notifications</h2>
+          <p class="ea-body-sm ea-auth-muted ea-tabular">
+            {{ notifications.unreadCount() }} unread
+          </p>
+        </div>
+        <div class="ea-sheet__head-actions">
+          @if (notifications.unreadCount() > 0) {
+            <button
+              type="button"
+              class="ea-auth-link ea-label-sm"
+              (click)="markAllNotificationsRead()"
+            >
+              Mark all read
+            </button>
+          }
+          <button
+            type="button"
+            class="ea-drawer__close"
+            (click)="isNotifOpen.set(false)"
+            aria-label="Close notifications"
+          >
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+      </header>
+
+      <div class="ea-sheet__body">
+        @if (notifications.items().length === 0) {
+          <p class="ea-body-sm ea-auth-muted ea-empty-notif">No notifications yet.</p>
+        } @else {
+          <ul class="ea-notif-list">
+            @for (n of notifications.items(); track n.id) {
+              <li class="ea-notif-item" [class.is-unread]="!n.readAt">
+                <div class="ea-notif-item__row">
+                  <span class="ea-title-md">{{ n.title }}</span>
+                  @if (!n.readAt) {
+                    <span class="ea-badge ea-badge--primary">New</span>
+                  }
+                </div>
+                <p class="ea-body-sm ea-auth-muted">{{ n.body }}</p>
+                <span class="ea-body-sm ea-auth-muted ea-tabular">
+                  {{ n.createdAt | date: 'short' }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<!-- Add / Edit Event Drawer Modal -->
+<ion-modal [isOpen]="isDrawerOpen()" (didDismiss)="closeDrawer()">
+  <ng-template>
+    <form class="ea-sheet" (submit)="saveEvent($event)" novalidate>
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">
+            {{ editingEventId() ? 'Edit event' : 'Add new event' }}
+          </h2>
+          <p class="ea-body-sm ea-auth-muted">
+            Auto-fills primary phone from Client Master.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="ea-drawer__close"
+          (click)="closeDrawer()"
+          aria-label="Close drawer"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="ea-sheet__body ea-auth-form">
+        @if (drawerError()) {
+          <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+            {{ drawerError() }}
+          </div>
+        }
+
+        <!-- Client Dropdown + Quick Add -->
+        <div class="ea-field">
+          <div class="ea-field-row">
+            <label for="ev-client" class="ea-label-md">Client *</label>
+            <button
+              type="button"
+              class="ea-auth-link ea-label-sm"
+              (click)="showQuickClient.set(!showQuickClient())"
+            >
+              {{ showQuickClient() ? 'Cancel' : '+ New Client' }}
+            </button>
+          </div>
+          <select
+            id="ev-client"
+            class="ea-input"
+            [value]="eventModel().clientId"
+            (change)="onClientChange($event)"
+          >
+            <option value="">Select client...</option>
+            @for (c of clients(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+
+        @if (showQuickClient()) {
+          <div class="ea-quick-client">
+            <span class="ea-label-md">Quick-add client</span>
+            @if (quickClientError()) {
+              <div class="ea-auth-alert ea-auth-alert--error ea-body-sm">
+                {{ quickClientError() }}
+              </div>
+            }
+            <input
+              type="text"
+              class="ea-input"
+              placeholder="Client name *"
+              [formField]="quickClientForm.name"
+            />
+            <input
+              type="tel"
+              class="ea-input ea-tabular"
+              placeholder="Mobile number"
+              [formField]="quickClientForm.phoneNumber"
+            />
+            <input
+              type="email"
+              class="ea-input"
+              placeholder="Email (optional)"
+              [formField]="quickClientForm.email"
+            />
+            <input
+              type="text"
+              class="ea-input"
+              placeholder="Address (optional)"
+              [formField]="quickClientForm.address"
+            />
+            <button
+              type="button"
+              class="ea-btn-secondary"
+              [disabled]="isCreatingClient()"
+              (click)="saveQuickClient()"
+            >
+              {{ isCreatingClient() ? 'Adding...' : 'Add & Select Client' }}
+            </button>
+          </div>
+        }
+
+        <div class="ea-field">
+          <label for="ev-name" class="ea-label-md">Event Name</label>
+          <input
+            id="ev-name"
+            type="text"
+            class="ea-input"
+            placeholder="e.g., Kapoor Reception"
+            [formField]="eventForm.eventName"
+          />
+        </div>
+
+        <div class="ea-form-grid-2">
+          <div class="ea-field">
+            <label for="ev-date" class="ea-label-md">Event Date *</label>
+            <input
+              id="ev-date"
+              type="date"
+              class="ea-input ea-tabular"
+              [formField]="eventForm.eventDate"
+            />
+          </div>
+          <div class="ea-field">
+            <label for="ev-fee" class="ea-label-md">Fee Amount (₹)</label>
+            <input
+              id="ev-fee"
+              type="number"
+              class="ea-input ea-tabular"
+              [formField]="eventForm.feeAmount"
+            />
+          </div>
+        </div>
+
+        <div class="ea-field">
+          <label for="ev-phone" class="ea-label-md">Primary Phone Number *</label>
+          <input
+            id="ev-phone"
+            type="tel"
+            class="ea-input ea-tabular"
+            placeholder="+91 98200 88412"
+            [formField]="eventForm.eventContact"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="ev-alt-phone" class="ea-label-md">Alternative Phone Number</label>
+          <input
+            id="ev-alt-phone"
+            type="tel"
+            class="ea-input ea-tabular"
+            placeholder="Optional"
+            [formField]="eventForm.alternatePhone"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="ev-loc" class="ea-label-md">Event Location *</label>
+          <input
+            id="ev-loc"
+            type="text"
+            class="ea-input"
+            placeholder="City Palace, Udaipur"
+            [formField]="eventForm.eventLocation"
+          />
+        </div>
+
+        <div class="ea-field">
+          <span class="ea-label-md">Coverage</span>
+          <div class="ea-coverage-grid">
+            @for (svc of allServices; track svc) {
+              <label class="ea-coverage-item" [class.is-checked]="isServiceChecked(svc)">
+                <input
+                  type="checkbox"
+                  [checked]="isServiceChecked(svc)"
+                  (change)="toggleService(svc)"
+                />
+                <span class="ea-body-sm">{{ svc }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <div class="ea-field">
+          <label for="ev-notes" class="ea-label-md">Notes</label>
+          <textarea
+            id="ev-notes"
+            rows="3"
+            class="ea-input ea-textarea"
+            placeholder="Timings, venue instructions, special requests..."
+            [formField]="eventForm.notes"
+          ></textarea>
+        </div>
+      </div>
+
+      <footer class="ea-sheet__foot">
+        <button type="button" class="ea-btn-secondary" (click)="closeDrawer()">Cancel</button>
+        <button type="submit" class="ea-btn-primary" [disabled]="isSaving()">
+          @if (isSaving()) {
+            <ion-spinner name="dots"></ion-spinner>
+          } @else {
+            <span>{{ editingEventId() ? 'Update Event' : 'Save Event' }}</span>
+          }
+        </button>
+      </footer>
+    </form>
+  </ng-template>
+</ion-modal>

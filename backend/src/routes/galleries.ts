@@ -259,7 +259,7 @@ const galleryRoutes: FastifyPluginAsync = async (fastify) => {
     return shoot;
   });
 
-  fastify.delete('/:shootId', { preValidation: [fastify.authenticate] }, async (request, reply) => {
+  fastify.delete('/:shootId', { preValidation: [fastify.authenticateSuperAdmin] }, async (request, reply) => {
     const { shootId } = request.params as { shootId: string };
     if (!objectIdSchema.safeParse(shootId).success) return reply.code(400).send({ error: 'Invalid shoot id' });
     const shoot = await Shoot.findOne(photographerScope(request.user, { _id: shootId }));

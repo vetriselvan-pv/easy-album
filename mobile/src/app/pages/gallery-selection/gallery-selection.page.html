@@ -1,0 +1,169 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="goBack()"
+        aria-label="Back to galleries"
+      >
+        <ion-icon name="arrow-back-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-sm ea-m-topbar__title">{{ eventTitle() }}</h1>
+    </div>
+
+    <span class="ea-badge" [class]="statusBadgeClass(status())">
+      {{ statusLabels[status()] }}
+    </span>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="ea-page ea-cust-page">
+    @if (errorMessage()) {
+      <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="ea-loading-box">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span class="ea-body-sm ea-auth-muted">Loading photos...</span>
+      </div>
+    } @else {
+      <div class="ea-cust-grid-head">
+        @if (studioName()) {
+          <span class="ea-label-sm ea-cred-label-primary">{{ studioName() }}</span>
+        }
+        <span class="ea-body-sm ea-auth-muted ea-tabular">
+          @if (eventDate()) {
+            {{ eventDate() | date: 'mediumDate' }} ·
+          }
+          {{ photoTotal() }} {{ photoTotal() === 1 ? 'photo' : 'photos' }} ·
+          {{
+            canEditSelection()
+              ? 'Check images to select, then tap Submit'
+              : 'View only'
+          }}
+        </span>
+      </div>
+
+      @if (photos().length === 0) {
+        <div class="ea-card ea-empty-events">
+          <p class="ea-body-sm ea-auth-muted">No photos available in this gallery yet.</p>
+        </div>
+      } @else {
+        <div class="ea-photo-grid">
+          @for (photo of photos(); track photo.id) {
+            <div
+              class="ea-select-tile"
+              [class.is-selected]="isPhotoSelected(photo.id)"
+              (click)="lightboxPhoto.set(photo)"
+            >
+              <img [src]="photo.url" [alt]="photo.fileName" loading="lazy" />
+
+              <label
+                class="ea-tile-checkbox"
+                [class.is-checked]="isPhotoSelected(photo.id)"
+                (click)="$event.stopPropagation()"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isPhotoSelected(photo.id)"
+                  [disabled]="!canEditSelection()"
+                  [attr.aria-label]="'Select ' + photo.fileName"
+                  (change)="onCheckboxChange(photo, $event)"
+                />
+              </label>
+
+              <span class="ea-tile-name">{{ photo.fileName }}</span>
+            </div>
+          }
+        </div>
+      }
+    }
+  </main>
+
+  <ion-infinite-scroll
+    threshold="120px"
+    [disabled]="!hasMorePhotos() || isLoading()"
+    (ionInfinite)="onInfiniteScroll($event)"
+  >
+    <ion-infinite-scroll-content
+      loadingSpinner="crescent"
+      loadingText="Loading more photos..."
+    ></ion-infinite-scroll-content>
+  </ion-infinite-scroll>
+</ion-content>
+
+@if (!isLoading() && !errorMessage()) {
+  <ion-footer>
+    <div class="ea-selection-bar">
+      <div class="ea-selection-bar__left">
+        <span class="ea-share-card__icon ea-selection-heart" aria-hidden="true">
+          <ion-icon name="heart-outline"></ion-icon>
+        </span>
+        <div class="ea-selection-bar__copy">
+          <p class="ea-title-md ea-tabular">
+            {{ selectedCount() }} / {{ selectionLimit() }} selected
+          </p>
+          <p class="ea-body-sm ea-auth-muted">{{ studioName() }}</p>
+        </div>
+      </div>
+
+      @if (canEditSelection()) {
+        <div class="ea-selection-bar__actions">
+          <button
+            type="button"
+            class="ea-btn-secondary ea-sel-btn"
+            [disabled]="isSaving() || isSubmitting()"
+            (click)="saveProgress()"
+          >
+            {{ isSaving() ? '...' : 'Save' }}
+          </button>
+          <button
+            type="button"
+            class="ea-btn-primary ea-sel-btn"
+            [disabled]="isSubmitting() || isSaving()"
+            (click)="submitSelections()"
+          >
+            @if (isSubmitting()) {
+              <ion-spinner name="dots"></ion-spinner>
+            } @else {
+              <span>{{ isAlreadySubmitted() ? 'Update' : 'Submit' }}</span>
+            }
+          </button>
+        </div>
+      } @else {
+        <span class="ea-badge" [class]="statusBadgeClass(status())">
+          {{ statusLabels[status()] }}
+        </span>
+      }
+    </div>
+  </ion-footer>
+}
+
+<!-- Lightbox Modal -->
+<ion-modal [isOpen]="lightboxPhoto() !== null" (didDismiss)="lightboxPhoto.set(null)">
+  <ng-template>
+    @if (lightboxPhoto(); as photo) {
+      <div class="ea-lightbox">
+        <button
+          type="button"
+          class="ea-lightbox__close"
+          (click)="lightboxPhoto.set(null)"
+          aria-label="Close preview"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+        <img [src]="photo.url" [alt]="photo.fileName" class="ea-lightbox__img" />
+        <div class="ea-lightbox__caption ea-mono-sm">{{ photo.fileName }}</div>
+      </div>
+    }
+  </ng-template>
+</ion-modal>

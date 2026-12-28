@@ -143,6 +143,15 @@
                 <span class="ea-icon text-[15px]" aria-hidden="true">share</span>
                 <span>Share</span>
               </button>
+              @if (isSuperAdmin) {
+                <button
+                  type="button"
+                  (click)="deleteGallery(gallery)"
+                  class="ea-btn ea-btn--danger ea-btn--sm">
+                  <span class="ea-icon text-[15px]" aria-hidden="true">delete</span>
+                  <span>Delete</span>
+                </button>
+              }
             </div>
 
             @if (nextAction(gallery.status); as action) {

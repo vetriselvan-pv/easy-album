@@ -9,7 +9,11 @@ import {
   PhotographerSummary,
 } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { ShootStatus, getShootStatusLabel } from '../../../core/services/gallery.service';
+import {
+  GalleryService,
+  ShootStatus,
+  getShootStatusLabel,
+} from '../../../core/services/gallery.service';
 import { EVENT_SERVICE_OPTIONS, EventServiceType } from '../../../core/services/event.service';
 import { PhotographerFormModel } from '../../../core/model/admin.model';
 import { Drawer } from '../../../shared/ui/drawer/drawer';
@@ -23,6 +27,7 @@ export type PhotographerDetailTab = 'events' | 'clients' | 'galleries';
 })
 export class Photographers implements OnInit {
   private adminService = inject(AdminService);
+  private galleryService = inject(GalleryService);
   private authService = inject(AuthService);
   private router = inject(Router);
 
@@ -196,6 +201,58 @@ export class Photographers implements OnInit {
         }
         this.detailsError.set(httpErr.error?.error || 'Failed to load photographer details.');
         this.isLoadingDetails.set(false);
+      },
+    });
+  }
+
+  deleteGallery(gal: { id: string; title: string; photoCount: number }) {
+    if (!confirm(`Delete "${gal.title}" and all its uploaded photos?`)) {
+      return;
+    }
+    this.detailsError.set('');
+    this.galleryService.deleteShoot(gal.id).subscribe({
+      next: () => {
+        const pgId = this.photographerDetails()?.photographer.id;
+        this.photographerDetails.update((prev) =>
+          prev
+            ? {
+                ...prev,
+                photographer: {
+                  ...prev.photographer,
+                  shootCount: Math.max(0, prev.photographer.shootCount - 1),
+                  photoCount: Math.max(0, (prev.photographer.photoCount ?? 0) - gal.photoCount),
+                },
+                galleries: prev.galleries.filter((g) => g.id !== gal.id),
+              }
+            : prev,
+        );
+        if (pgId) {
+          this.photographers.update((list) =>
+            list.map((p) =>
+              p.id === pgId ? { ...p, shootCount: Math.max(0, p.shootCount - 1) } : p,
+            ),
+          );
+        }
+        this.overview.update((o) =>
+          o
+            ? {
+                ...o,
+                shoots: Math.max(0, o.shoots - 1),
+                photos: Math.max(0, o.photos - gal.photoCount),
+              }
+            : o,
+        );
+        this.successMessage.set(`Gallery "${gal.title}" deleted.`);
+        setTimeout(() => this.successMessage.set(''), 3000);
+      },
+      error: (err) => {
+        const httpErr = err as { status?: number; error?: { error?: string } };
+        if (httpErr.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.detailsError.set(httpErr.error?.error || 'Failed to delete gallery.');
       },
     });
   }

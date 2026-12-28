@@ -1,0 +1,441 @@
+<ion-header>
+  <div class="ea-m-topbar">
+    <div class="ea-m-topbar__left">
+      <button
+        type="button"
+        class="ea-icon-btn"
+        (click)="openMenu()"
+        aria-label="Open navigation"
+      >
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 class="ea-headline-sm ea-m-topbar__title">Photographers</h1>
+    </div>
+
+    <div class="ea-m-topbar__right">
+      <button
+        type="button"
+        class="ea-icon-btn ea-notif-btn ea-notif-round"
+        (click)="openNotifications()"
+        [attr.aria-label]="'Notifications, ' + notifications.unreadCount() + ' unread'"
+      >
+        <ion-icon name="notifications-outline"></ion-icon>
+        @if (notifications.unreadCount() > 0) {
+          <span class="ea-notif-badge ea-tabular">{{ notifications.unreadCount() }}</span>
+          <span class="ea-notif-dot" aria-hidden="true"></span>
+        }
+      </button>
+
+      <button type="button" class="ea-btn-primary ea-m-cta" (click)="openAddDrawer()">
+        <ion-icon name="person-add-outline"></ion-icon>
+        <span class="ea-label-md">Add</span>
+      </button>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="ea-page">
+    @if (errorMessage()) {
+      <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <!-- 6 KPI Cards in 2-Column Grid -->
+    <section class="ea-pay-kpis" aria-label="Platform overview metrics">
+      <div class="ea-card ea-pay-kpi">
+        <span class="ea-label-sm ea-auth-muted">Photographers</span>
+        <p class="ea-headline-md ea-event-fee ea-tabular">{{ overview().photographers }}</p>
+      </div>
+      <div class="ea-card ea-pay-kpi">
+        <span class="ea-label-sm ea-auth-muted">Customers</span>
+        <p class="ea-headline-md ea-tabular">{{ overview().customers }}</p>
+      </div>
+      <div class="ea-card ea-pay-kpi">
+        <span class="ea-label-sm ea-auth-muted">Clients</span>
+        <p class="ea-headline-md ea-tabular">{{ overview().clients }}</p>
+      </div>
+      <div class="ea-card ea-pay-kpi">
+        <span class="ea-label-sm ea-auth-muted">Events</span>
+        <p class="ea-headline-md ea-tabular">{{ overview().events }}</p>
+      </div>
+      <div class="ea-card ea-pay-kpi">
+        <span class="ea-label-sm ea-auth-muted">Galleries</span>
+        <p class="ea-headline-md ea-tabular">{{ overview().shoots }}</p>
+      </div>
+      <div class="ea-card ea-pay-kpi">
+        <span class="ea-label-sm ea-auth-muted">Photos</span>
+        <p class="ea-headline-md ea-tabular">{{ overview().photos }}</p>
+      </div>
+    </section>
+
+    <!-- All Photographers Mobile Cards -->
+    <section class="ea-pay-history" aria-labelledby="all-pg-heading">
+      <div class="ea-events-meta">
+        <h2 id="all-pg-heading" class="ea-headline-sm">All Photographers</h2>
+        <span class="ea-pg-total ea-label-sm ea-tabular">{{ totalBadge() }}</span>
+      </div>
+
+      @if (isLoading()) {
+        <div class="ea-loading-box">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span class="ea-body-sm ea-auth-muted">Loading photographers...</span>
+        </div>
+      } @else if (photographers().length === 0) {
+        <div class="ea-card ea-empty-events">
+          <ion-icon name="camera-outline" class="ea-pg-empty-icon" aria-hidden="true"></ion-icon>
+          <h3 class="ea-title-md">No photographers yet</h3>
+          <p class="ea-body-sm ea-auth-muted">
+            Tap Add to onboard your first studio account.
+          </p>
+        </div>
+      } @else {
+        @for (pg of photographers(); track pg.id) {
+          <article class="ea-card ea-pg-card" (click)="openDetails(pg)">
+            <div class="ea-pg-card__head">
+              <div class="ea-pg-card__copy">
+                <h3 class="ea-title-md">{{ pg.studioName || pg.fullName || 'Studio' }}</h3>
+                <p class="ea-body-sm ea-auth-muted ea-tabular">
+                  {{ pg.fullName || '—' }} · {{ pg.phoneNumber || pg.email || '—' }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="ea-btn-danger-soft ea-pg-del-btn ea-label-sm"
+                (click)="confirmDelete(pg, $event)"
+              >
+                Delete
+              </button>
+            </div>
+
+            <div class="ea-event-services">
+              <span class="ea-badge ea-badge--primary ea-tabular">
+                {{ pg.clientCount }} clients
+              </span>
+              <span class="ea-badge ea-badge--neutral ea-tabular">
+                {{ pg.eventCount }} events
+              </span>
+              <span class="ea-badge ea-badge--neutral ea-tabular">
+                {{ pg.shootCount }} galleries
+              </span>
+            </div>
+          </article>
+        }
+      }
+    </section>
+  </main>
+</ion-content>
+
+<ion-footer>
+  <div class="ea-footer ea-body-sm">
+    © 2026 Vetriselvan Panneerselvam . All rights reserved.
+  </div>
+</ion-footer>
+
+<!-- Notifications Modal -->
+<ion-modal [isOpen]="isNotifOpen()" (didDismiss)="isNotifOpen.set(false)">
+  <ng-template>
+    <div class="ea-sheet">
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">Notifications</h2>
+          <p class="ea-body-sm ea-auth-muted ea-tabular">
+            {{ notifications.unreadCount() }} unread
+          </p>
+        </div>
+        <div class="ea-sheet__head-actions">
+          @if (notifications.unreadCount() > 0) {
+            <button
+              type="button"
+              class="ea-auth-link ea-label-sm"
+              (click)="markAllNotificationsRead()"
+            >
+              Mark all read
+            </button>
+          }
+          <button
+            type="button"
+            class="ea-drawer__close"
+            (click)="isNotifOpen.set(false)"
+            aria-label="Close notifications"
+          >
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+      </header>
+
+      <div class="ea-sheet__body">
+        @if (notifications.items().length === 0) {
+          <p class="ea-body-sm ea-auth-muted ea-empty-notif">No notifications yet.</p>
+        } @else {
+          <ul class="ea-notif-list">
+            @for (n of notifications.items(); track n.id) {
+              <li class="ea-notif-item" [class.is-unread]="!n.readAt">
+                <div class="ea-notif-item__row">
+                  <span class="ea-title-md">{{ n.title }}</span>
+                  @if (!n.readAt) {
+                    <span class="ea-badge ea-badge--primary">New</span>
+                  }
+                </div>
+                <p class="ea-body-sm ea-auth-muted">{{ n.body }}</p>
+                <span class="ea-body-sm ea-auth-muted ea-tabular">
+                  {{ n.createdAt | date: 'short' }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<!-- Add Photographer Drawer Modal -->
+<ion-modal [isOpen]="isAddOpen()" (didDismiss)="closeAddDrawer()">
+  <ng-template>
+    <form class="ea-sheet" (submit)="createPhotographer($event)" novalidate>
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">Add Photographer</h2>
+          <p class="ea-body-sm ea-auth-muted">Create a new studio account.</p>
+        </div>
+        <button
+          type="button"
+          class="ea-drawer__close"
+          (click)="closeAddDrawer()"
+          aria-label="Close drawer"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="ea-sheet__body ea-auth-form">
+        @if (formError()) {
+          <div class="ea-auth-alert ea-auth-alert--error ea-body-sm" role="alert">
+            {{ formError() }}
+          </div>
+        }
+
+        <div class="ea-field">
+          <label for="pg-full-name" class="ea-label-md">Full Name *</label>
+          <input
+            id="pg-full-name"
+            type="text"
+            class="ea-input ea-pg-input"
+            placeholder="Arun Studio"
+            [formField]="photographerForm.fullName"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="pg-studio-name" class="ea-label-md">Studio Name</label>
+          <input
+            id="pg-studio-name"
+            type="text"
+            class="ea-input ea-pg-input"
+            placeholder="Arun Photography"
+            [formField]="photographerForm.studioName"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="pg-mobile" class="ea-label-md">Mobile Number</label>
+          <input
+            id="pg-mobile"
+            type="tel"
+            class="ea-input ea-pg-input ea-tabular"
+            placeholder="9876543210"
+            [formField]="photographerForm.phoneNumber"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="pg-email" class="ea-label-md">Email</label>
+          <input
+            id="pg-email"
+            type="email"
+            class="ea-input ea-pg-input"
+            placeholder="studio@arunphotography.in"
+            [formField]="photographerForm.email"
+          />
+        </div>
+
+        <div class="ea-field">
+          <label for="pg-password" class="ea-label-md">Password *</label>
+          <div class="ea-pw-wrap">
+            <input
+              id="pg-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="ea-input ea-pg-input ea-input--pw"
+              placeholder="Minimum 10 characters"
+              [formField]="photographerForm.password"
+            />
+            <button
+              type="button"
+              class="ea-pw-toggle"
+              (click)="showPassword.set(!showPassword())"
+              aria-label="Toggle password visibility"
+            >
+              <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="ea-sheet__foot">
+        <button type="button" class="ea-btn-secondary" (click)="closeAddDrawer()">Cancel</button>
+        <button type="submit" class="ea-btn-primary" [disabled]="isSaving()">
+          @if (isSaving()) {
+            <ion-spinner name="dots"></ion-spinner>
+          } @else {
+            <span>Create</span>
+          }
+        </button>
+      </footer>
+    </form>
+  </ng-template>
+</ion-modal>
+
+<!-- Photographer Details Modal (Events / Clients / Galleries) -->
+<ion-modal [isOpen]="isDetailsOpen()" (didDismiss)="isDetailsOpen.set(false)">
+  <ng-template>
+    <div class="ea-sheet">
+      <header class="ea-sheet__head">
+        <div>
+          <h2 class="ea-headline-sm">
+            {{
+              details()?.photographer?.studioName ||
+                details()?.photographer?.fullName ||
+                'Photographer Details'
+            }}
+          </h2>
+          @if (details(); as d) {
+            <p class="ea-body-sm ea-auth-muted ea-tabular">
+              {{ d.photographer.fullName }} · {{ d.photographer.photoCount || 0 }} photos
+            </p>
+          }
+        </div>
+        <button
+          type="button"
+          class="ea-drawer__close"
+          (click)="isDetailsOpen.set(false)"
+          aria-label="Close details"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="ea-sheet__body ea-auth-form">
+        @if (isLoadingDetails()) {
+          <div class="ea-loading-box">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+        } @else if (details(); as d) {
+          <div class="ea-join-states" role="tablist" aria-label="Photographer records">
+            <button
+              type="button"
+              role="tab"
+              class="ea-join-state-btn ea-label-sm ea-tabular"
+              [class.is-active]="detailsTab() === 'events'"
+              (click)="detailsTab.set('events')"
+            >
+              Events ({{ d.events.length }})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ea-join-state-btn ea-label-sm ea-tabular"
+              [class.is-active]="detailsTab() === 'clients'"
+              (click)="detailsTab.set('clients')"
+            >
+              Clients ({{ d.clients.length }})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ea-join-state-btn ea-label-sm ea-tabular"
+              [class.is-active]="detailsTab() === 'galleries'"
+              (click)="detailsTab.set('galleries')"
+            >
+              Galleries ({{ d.galleries.length }})
+            </button>
+          </div>
+
+          @if (detailsTab() === 'events') {
+            @if (d.events.length === 0) {
+              <p class="ea-body-sm ea-auth-muted ea-empty-notif">No events yet.</p>
+            } @else {
+              @for (ev of d.events; track ev.id) {
+                <article class="ea-card ea-pg-detail-card">
+                  <div class="ea-gallery-card__head">
+                    <h3 class="ea-title-md">{{ ev.eventName }}</h3>
+                    <span class="ea-title-md ea-event-fee ea-tabular">
+                      ₹{{ ev.feeAmount | number: '1.0-2' }}
+                    </span>
+                  </div>
+                  <p class="ea-body-sm ea-auth-muted ea-tabular">
+                    {{ ev.clientName || 'Client' }} · {{ ev.eventDate | date: 'mediumDate' }} ·
+                    {{ ev.eventLocation }}
+                  </p>
+                </article>
+              }
+            }
+          } @else if (detailsTab() === 'clients') {
+            @if (d.clients.length === 0) {
+              <p class="ea-body-sm ea-auth-muted ea-empty-notif">No clients yet.</p>
+            } @else {
+              @for (c of d.clients; track c.id) {
+                <article class="ea-card ea-pg-detail-card">
+                  <div class="ea-gallery-card__head">
+                    <h3 class="ea-title-md">{{ c.name }}</h3>
+                    <span
+                      class="ea-badge"
+                      [class]="c.loginEnabled ? 'ea-badge--success' : 'ea-badge--neutral'"
+                    >
+                      {{ c.loginEnabled ? 'Login Ready' : 'Draft' }}
+                    </span>
+                  </div>
+                  <p class="ea-body-sm ea-auth-muted ea-tabular">
+                    {{ c.phoneNumber || c.email || '—' }}
+                  </p>
+                </article>
+              }
+            }
+          } @else {
+            @if (d.galleries.length === 0) {
+              <p class="ea-body-sm ea-auth-muted ea-empty-notif">No galleries yet.</p>
+            } @else {
+              @for (g of d.galleries; track g.id) {
+                <article class="ea-card ea-pg-detail-card">
+                  <div class="ea-gallery-card__head">
+                    <h3 class="ea-title-md">{{ g.title }}</h3>
+                    <span class="ea-badge" [class]="statusBadgeClass(g.status)">
+                      {{ statusLabels[g.status] }}
+                    </span>
+                  </div>
+                  <div class="ea-events-meta">
+                    <p class="ea-body-sm ea-auth-muted ea-tabular">
+                      {{ g.clientName }} · {{ g.photoCount }} photos · Limit {{ g.selectionLimit }}
+                    </p>
+                    <button
+                      type="button"
+                      class="ea-btn-danger-soft ea-pg-del-btn ea-label-sm"
+                      (click)="confirmDeleteGallery(g)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              }
+            }
+          }
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
